@@ -1,5 +1,28 @@
 # Changelog
 
+## Batch 18 — Second task posts, a way out of a taken job, area only until accepted
+
+Step 1 of the owner's second review (numbers 1, 2 and 3 of its table).
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| A second task posted without leaving the customer side is really posted | The wizard's view model outlives the wizard, and its "success" state was never cleared. The review step of the next task saw it and went straight to "Task posted"; the task stayed behind as a draft. `onSubmitHandled` clears it before navigating, and starting a new task clears it too. | None. |
+| The customer can cancel an accepted or in-progress task, or tap **Find another helper** | Neither was possible once a helper had accepted, and the helper could not give a job up, so a helper who never came left the customer with a task they could not cancel, delete or offer to anyone else. Replacing opens the job to everyone except that helper. | Medium: reverses the old rule "no cancelling once accepted". The helper sees the job as cancelled, with the reason. |
+| The helper can tap **I can't do this job** | A job taken by mistake, or one they could not reach, stayed theirs for good. The customer is told the helper could not do it and that it is open again. | None. |
+| Until a helper takes the job they see only the area | "Use my current location" writes the whole address line, house number included, into the text every helper reads, and pinned the exact coordinates on every helper's map. `publicArea` shows the last parts of the address; pins are rounded to about a kilometre. This applies to tasks already posted. The location step shows the customer the exact text helpers will see. | Low. An address typed as one unbroken line cannot be split, so it is shown as typed; the preview makes that visible. |
+| Turning "Use my current location" off removes the position | Only the switch went off. The coordinates stayed in the task and on the map. | None. |
+| A job another helper has taken leaves the list of a helper who declined it | It stayed there as "Accepted", with the customer's full address and a call button. | None. |
+
+**No schema change.** `cancelReason` on an open task holds `helper_left` when its helper gave it up,
+and `declinedBy` marks a replaced helper with a `replaced:` entry; older builds ignore both.
+
+**Destructive operations:** replacing a helper, or giving a job up, deletes that task's chat, and
+both dialogs say so first. Messages belong to the task and not to one helper, so the next helper
+would otherwise read the conversation with the previous one.
+
+`CustomerJourneyTest` taps through the real screens for all three: it is the first test in the
+project that does.
+
 ## Batch 17 — Who is coming, how it went, and an app that is easier to use
 
 Phase C of the design review: what a customer and a helper need to trust each other once a job is

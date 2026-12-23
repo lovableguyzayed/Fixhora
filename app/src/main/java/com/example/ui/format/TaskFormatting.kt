@@ -135,14 +135,55 @@ fun taskLocation(locationQuery: String, hasCoordinates: Boolean): TaskLocation =
   }
 
 /**
+ * The part of an address anyone may see: the area, never the house.
+ *
+ * Every open job is shown to every helper, and "Use my current location" fills in the whole address
+ * line — house number, street and all. Until someone takes the job, only the last parts of it are
+ * shown: "H-No 42, Block B, Sector 62, Noida, Uttar Pradesh 201309, India" becomes "Sector 62,
+ * Noida, Uttar Pradesh 201309". A part that still reads like a door number is dropped as well.
+ *
+ * An address typed as one unbroken line cannot be told apart, so it stays as it is; the location
+ * step shows the customer exactly what this returns before they post.
+ */
+fun publicArea(address: String): String {
+  val parts =
+    address.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() && it.lowercase() !in COUNTRY_NAMES }
+  if (parts.size <= 1) return parts.firstOrNull() ?: address.trim()
+  var area = parts.takeLast(PUBLIC_ADDRESS_PARTS)
+  while (area.size > 1 && DOOR_NUMBER.containsMatchIn(area.first())) area = area.drop(1)
+  return area.joinToString(", ")
+}
+
+/** Area, city, and state with PIN code. */
+private const val PUBLIC_ADDRESS_PARTS = 3
+
+private val COUNTRY_NAMES = setOf("india", "bharat", "भारत")
+
+/**
+ * The start of an address part that names one door: "42 MG Road", "B-204", "#12", "Flat 3", a map
+ * plus code. "12th Main" and "Sector 62" are areas and do not match.
+ */
+private val DOOR_NUMBER =
+  Regex(
+    """^(#|\d+[A-Za-z]?([/-]\w+)*(?=[\s.]|$)|[A-Za-z]{1,2}\s?[-/]?\s?\d+(?=\W|$)|(h\.?\s?no|house|flat|plot|shop|door|makan|मकान|फ्लैट|फ़्लैट|प्लॉट|दुकान)(?=[\s.:-]|$)|[23456789CFGHJMPQRVWX]{4,}\+\w+)""",
+    RegexOption.IGNORE_CASE,
+  )
+
+/**
+ * A coordinate rounded to about a kilometre, for showing where an open job roughly is. Rounded, not
+ * moved at random: random points around a home average out to the home.
+ */
+fun approximateCoordinate(value: Double): Double = Math.round(value * 100) / 100.0
+
+/**
  * Whether the customer can still call this task off.
  *
- * Once a helper has started, cancelling from the app would leave them working on something the
- * customer thinks is dead, and there is no channel to tell them beyond the chat — so the app does
- * not offer it.
+ * Any time before the work is marked done. It used to stop at "accepted", and the helper had no way
+ * to give a job up either, so a helper who never came left the customer with a task they could not
+ * cancel, delete or offer to anyone else. The helper now sees that it was cancelled, and why.
  */
 fun isCancellableByCustomer(status: TaskStatus): Boolean =
-  status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED
+  status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED || status.isActiveEngagement
 
 /**
  * Whether the customer may remove the task from the app altogether.

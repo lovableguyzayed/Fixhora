@@ -4,6 +4,7 @@ import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedHelperIds
 import com.example.ui.format.RatingSummary
+import com.example.ui.format.publicArea
 import com.example.ui.format.ratingSummaryOf
 
 /**
@@ -38,7 +39,9 @@ fun TaskEntity.matchesQuery(query: String, categoryTitles: Map<String, String> =
   val trimmed = query.trim()
   if (trimmed.isEmpty()) return true
   val categoryTitle = categoryTitles[categoryId].orEmpty()
-  return listOf(descriptionTitle, descriptionDetails, locationQuery, categoryTitle).any {
+  // Only the area is searchable: matching the full address would let a search confirm a house
+  // number the card deliberately hides.
+  return listOf(descriptionTitle, descriptionDetails, publicArea(locationQuery), categoryTitle).any {
     it.contains(trimmed, ignoreCase = true)
   }
 }
@@ -65,6 +68,19 @@ fun TaskEntity.isDeclinedBy(helperId: String): Boolean =
   helperId in declinedHelperIds() || (status == TaskStatus.REJECTED && declinedBy == null)
 
 /**
+ * Turned down by this helper and still waiting for someone.
+ *
+ * Once another helper takes the job it is theirs. It used to stay in the list of the one who
+ * declined, now "Accepted", with the customer's full address and a call button.
+ */
+fun TaskEntity.isDeclinedAndOpen(helperId: String): Boolean =
+  isDeclinedBy(helperId) && (status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED)
+
+/** Taken by this helper and then called off by the customer, so the helper finds out. */
+fun TaskEntity.wasCancelledOn(helperId: String): Boolean =
+  status == TaskStatus.CANCELLED && acceptedByHelperId == helperId
+
+/**
  * Applies the selected tab and the search box together.
  *
  * With a [helperId], each tab shows that helper's view: open jobs they have not declined, jobs they
@@ -82,9 +98,13 @@ fun List<TaskEntity>.filterFor(
         tab.status == null || task.status == tab.status
       } else {
         when (tab) {
-          TaskTab.ALL -> task.isOpenFor(helperId) || task.isTakenBy(helperId) || task.isDeclinedBy(helperId)
+          TaskTab.ALL ->
+            task.isOpenFor(helperId) ||
+              task.isTakenBy(helperId) ||
+              task.isDeclinedAndOpen(helperId) ||
+              task.wasCancelledOn(helperId)
           TaskTab.NEW -> task.isOpenFor(helperId)
-          TaskTab.DECLINED -> task.isDeclinedBy(helperId) && !task.isTakenBy(helperId)
+          TaskTab.DECLINED -> task.isDeclinedAndOpen(helperId)
           else -> task.isTakenBy(helperId) && task.status == tab.status
         }
       }
@@ -132,6 +152,6 @@ fun List<TaskEntity>.toHelperStats(helperId: String) =
     accepted = count { it.isTakenBy(helperId) && it.status == TaskStatus.ACCEPTED },
     inProgress = count { it.isTakenBy(helperId) && it.status == TaskStatus.IN_PROGRESS },
     completed = count { it.isTakenBy(helperId) && it.status == TaskStatus.COMPLETED },
-    declined = count { it.isDeclinedBy(helperId) && !it.isTakenBy(helperId) },
+    declined = count { it.isDeclinedAndOpen(helperId) },
     rating = ratingSummaryOf(filter { it.acceptedByHelperId == helperId }.mapNotNull { it.rating }),
   )

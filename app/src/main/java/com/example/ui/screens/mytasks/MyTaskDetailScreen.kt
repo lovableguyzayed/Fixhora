@@ -57,6 +57,7 @@ import com.example.data.room.ChatMessageEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.fullAddress
+import com.example.data.room.helperLeft
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
 import com.example.ui.components.BentoCard
@@ -111,12 +112,14 @@ fun MyTaskDetailScreen(
   helper: AssignedHelper? = null,
   onConfirmCompletion: (rating: Int, review: String) -> Unit = { _, _ -> },
   onReopenTask: () -> Unit = {},
+  onFindAnotherHelper: () -> Unit = {},
 ) {
   val colors = FixTheme.colors
   val context = LocalContext.current
   var draft by rememberSaveable { mutableStateOf("") }
   var confirmingCancel by rememberSaveable { mutableStateOf(false) }
   var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+  var confirmingReplace by rememberSaveable { mutableStateOf(false) }
 
   if (confirmingDelete) {
     AlertDialog(
@@ -144,8 +147,37 @@ fun MyTaskDetailScreen(
     )
   }
 
+  if (confirmingReplace) {
+    AlertDialog(
+      onDismissRequest = { confirmingReplace = false },
+      containerColor = colors.surface,
+      titleContentColor = colors.textPrimary,
+      textContentColor = colors.textSecondary,
+      title = { Text(stringResource(R.string.mytasks_replace_title), fontWeight = FontWeight.SemiBold) },
+      text = {
+        Text(stringResource(R.string.mytasks_replace_body, helper?.name ?: stringResource(R.string.helper_fallback_name)))
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            confirmingReplace = false
+            onFindAnotherHelper()
+          }
+        ) {
+          Text(stringResource(R.string.mytasks_replace_confirm), color = colors.danger, fontWeight = FontWeight.SemiBold)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { confirmingReplace = false }) {
+          Text(stringResource(R.string.mytasks_cancel_keep), color = colors.textSecondary)
+        }
+      },
+    )
+  }
+
   if (confirmingCancel) {
     CancelTaskDialog(
+      helperAssigned = task.status.isActiveEngagement,
       onDismiss = { confirmingCancel = false },
       onConfirm = { reason ->
         confirmingCancel = false
@@ -158,6 +190,8 @@ fun MyTaskDetailScreen(
   // someone accepted, so the question went unanswered; any message now opens the conversation.
   val chatOpen = hasAssignedHelper(task.status) || messages.isNotEmpty()
   val showHelper = hasAssignedHelper(task.status) && task.acceptedByHelperId != null
+  // Nobody is reading the thread of a cancelled task, so it can be read back but not added to.
+  val canWrite = chatOpen && task.status != TaskStatus.CANCELLED
 
   Scaffold(
     containerColor = colors.background,
@@ -207,7 +241,7 @@ fun MyTaskDetailScreen(
           )
         }
 
-        if (messages.isEmpty()) {
+        if (messages.isEmpty() && task.status != TaskStatus.CANCELLED) {
           item(key = "chat-note") {
             Text(
               // No thread before a helper is assigned: there is nobody on the other end, and an
@@ -223,6 +257,7 @@ fun MyTaskDetailScreen(
         item(key = "summary") {
           TaskSummary(
             task = task,
+            onRequestReplace = { confirmingReplace = true },
             onRequestCancel = { confirmingCancel = true },
             onRequestDelete = { confirmingDelete = true },
             modifier = Modifier.padding(bottom = Spacing.sm),
@@ -230,7 +265,7 @@ fun MyTaskDetailScreen(
         }
       }
 
-      if (chatOpen) {
+      if (canWrite) {
         ChatInputBar(
           value = draft,
           onValueChange = { draft = it },
@@ -389,11 +424,19 @@ private fun ConfirmCompletionCard(
   }
 }
 
-/** "Called off" was all a customer could say; a reason takes one tap and tells the helper why. */
+/**
+ * "Called off" was all a customer could say; a reason takes one tap and tells the helper why. The
+ * reasons follow the situation: "nobody took it" makes no sense once somebody has.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CancelTaskDialog(onDismiss: () -> Unit, onConfirm: (CancelReason?) -> Unit) {
+private fun CancelTaskDialog(
+  helperAssigned: Boolean,
+  onDismiss: () -> Unit,
+  onConfirm: (CancelReason?) -> Unit,
+) {
   val colors = FixTheme.colors
+  val notOffered = if (helperAssigned) CancelReason.NO_RESPONSE else CancelReason.HELPER_NO_SHOW
   var reason by rememberSaveable { mutableStateOf<CancelReason?>(null) }
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -403,7 +446,9 @@ private fun CancelTaskDialog(onDismiss: () -> Unit, onConfirm: (CancelReason?) -
     title = { Text(stringResource(R.string.mytasks_cancel_title), fontWeight = FontWeight.SemiBold) },
     text = {
       Column {
-        Text(stringResource(R.string.mytasks_cancel_body))
+        Text(
+          stringResource(if (helperAssigned) R.string.mytasks_cancel_body_assigned else R.string.mytasks_cancel_body)
+        )
         Spacer(Modifier.height(Spacing.lg))
         Text(
           stringResource(R.string.cancel_reason_label),
@@ -415,7 +460,7 @@ private fun CancelTaskDialog(onDismiss: () -> Unit, onConfirm: (CancelReason?) -
           horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
           verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-          CancelReason.entries.forEach { option ->
+          CancelReason.entries.filter { it != notOffered }.forEach { option ->
             PillChip(
               text = option.label(),
               selected = reason == option,
@@ -441,6 +486,7 @@ private fun CancelTaskDialog(onDismiss: () -> Unit, onConfirm: (CancelReason?) -
 @Composable
 private fun TaskSummary(
   task: TaskEntity,
+  onRequestReplace: () -> Unit,
   onRequestCancel: () -> Unit,
   onRequestDelete: () -> Unit,
   modifier: Modifier = Modifier,
@@ -468,10 +514,11 @@ private fun TaskSummary(
     Spacer(Modifier.height(Spacing.sm))
     Text(
       text =
-        if (task.status == TaskStatus.COMPLETED && task.confirmedAt != null) {
-          stringResource(R.string.status_detail_confirmed)
-        } else {
-          customerStatusDetail(task.status)
+        when {
+          task.status == TaskStatus.COMPLETED && task.confirmedAt != null ->
+            stringResource(R.string.status_detail_confirmed)
+          task.helperLeft() -> stringResource(R.string.status_detail_helper_left)
+          else -> customerStatusDetail(task.status)
         },
       style = MaterialTheme.typography.bodyMedium,
       color = bento.onFill,
@@ -537,6 +584,13 @@ private fun TaskSummary(
     if (canCancel || canDelete) {
       // One action per row: side by side, "Cancel this task" and "Delete task" were both cut off.
       Spacer(Modifier.height(Spacing.lg))
+      if (task.status.isActiveEngagement) {
+        // For a helper who never came: the job opens to others without being typed in again.
+        BentoActionRow {
+          BentoAction(stringResource(R.string.mytasks_find_another), onRequestReplace, bento, filled = true)
+        }
+        Spacer(Modifier.height(Spacing.sm))
+      }
       if (canCancel) {
         BentoActionRow {
           BentoAction(stringResource(R.string.mytasks_cancel_action), onRequestCancel, bento, filled = false)

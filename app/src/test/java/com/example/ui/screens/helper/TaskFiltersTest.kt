@@ -3,6 +3,8 @@ package com.example.ui.screens.helper
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedByHelper
+import com.example.data.room.replacingHelper
+import com.example.data.room.wasReplaced
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -221,5 +223,43 @@ class TaskFiltersTest {
 
     assertEquals(com.example.ui.format.RatingSummary(average = 4.5, count = 2), rating)
     assertEquals(null, listOf(task(34)).toHelperStats("me").rating)
+  }
+
+  /** The one who declined kept the card, full address and call button included. */
+  @Test
+  fun `a job I declined leaves my list once another helper takes it`() {
+    val waiting = task(40).declinedByHelper("me")
+    val taken = task(41, TaskStatus.ACCEPTED).declinedByHelper("me").copy(acceptedByHelperId = "other")
+
+    assertEquals(listOf(40), listOf(waiting, taken).filterFor(TaskTab.DECLINED, "", helperId = "me").map { it.id })
+    assertEquals(listOf(40), listOf(waiting, taken).filterFor(TaskTab.ALL, "", helperId = "me").map { it.id })
+  }
+
+  @Test
+  fun `a helper sees a job the customer cancelled on them, and nobody else's`() {
+    val mine = task(42, TaskStatus.CANCELLED).copy(acceptedByHelperId = "me")
+    val others = task(43, TaskStatus.CANCELLED).copy(acceptedByHelperId = "other")
+    val never = task(44, TaskStatus.CANCELLED)
+
+    assertEquals(listOf(42), listOf(mine, others, never).filterFor(TaskTab.ALL, "", helperId = "me").map { it.id })
+  }
+
+  @Test
+  fun `a replaced helper is not offered the job again, others are`() {
+    val job = task(45).replacingHelper("me")
+
+    assertTrue(job.wasReplaced("me"))
+    assertFalse(job.isOpenFor("me"))
+    assertFalse(job.wasReplaced("other"))
+    assertTrue(job.isOpenFor("other"))
+    assertFalse("an ordinary no is not a replacement", task(46).declinedByHelper("me").wasReplaced("me"))
+  }
+
+  @Test
+  fun `search finds the area but cannot confirm a house number`() {
+    val job = task(47, location = "H-No 42, Block B, Sector 62, Noida, Uttar Pradesh 201309, India")
+
+    assertTrue(job.matchesQuery("sector 62"))
+    assertFalse(job.matchesQuery("H-No 42"))
   }
 }

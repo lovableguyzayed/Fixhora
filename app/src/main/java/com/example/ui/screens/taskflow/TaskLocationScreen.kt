@@ -40,6 +40,7 @@ import com.example.ui.components.BottomActionBar
 import com.example.ui.components.FixButton
 import com.example.ui.components.FixCard
 import com.example.ui.components.StylizedMap
+import com.example.ui.format.publicArea
 import com.example.ui.theme.Bento
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.MinTouchTarget
@@ -113,6 +114,18 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                     }
                 }
             )
+
+            // What strangers will be able to read, word for word, while there is still time to
+            // change it.
+            val area = publicArea(uiState.locationQuery)
+            if (area.isNotEmpty() && suggestions.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.loc_public_preview, area),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs)
+                )
+            }
 
             // Real suggestions from the device geocoder. This used to be a hardcoded list of five
             // Indian addresses filtered by substring, presented as though it were address lookup.

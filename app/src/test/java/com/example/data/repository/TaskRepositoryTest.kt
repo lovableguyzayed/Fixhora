@@ -5,8 +5,12 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.room.AppDatabase
+import com.example.data.room.ChatMessageEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
+import com.example.data.room.declinedHelperIds
+import com.example.data.room.helperLeft
+import com.example.data.room.wasReplaced
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -14,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -205,5 +210,66 @@ class TaskRepositoryTest {
       listOf("Anita's task"),
       repository.tasksForOwner("anita").first().map { it.descriptionTitle },
     )
+  }
+
+  // ---------------------------------------------------------------- leaving a job
+
+  private suspend fun takenJob(status: TaskStatus = TaskStatus.ACCEPTED): Int {
+    val id = database.taskDao().insertTask(draft("Leak").copy(status = status, acceptedByHelperId = "h1")).toInt()
+    database.chatDao().insertMessage(ChatMessageEntity(taskId = id, senderId = "worker", text = "On my way"))
+    return id
+  }
+
+  private suspend fun messages(id: Int) = database.chatDao().getMessagesForTask(id).first()
+
+  @Test
+  fun `a helper giving up a job opens it to others and the customer is told`() = runBlocking {
+    val id = takenJob()
+
+    repository.releaseByHelper(id, "h1")
+
+    val task = database.taskDao().findById(id)!!
+    assertEquals(TaskStatus.SUBMITTED, task.status)
+    assertNull(task.acceptedByHelperId)
+    assertTrue(task.helperLeft())
+    assertTrue("h1" in task.declinedHelperIds())
+    // The next helper must not read a conversation with somebody else.
+    assertTrue(messages(id).isEmpty())
+  }
+
+  @Test
+  fun `a helper cannot give up a job someone else holds`() = runBlocking {
+    val id = takenJob()
+
+    repository.releaseByHelper(id, "h2")
+
+    val task = database.taskDao().findById(id)!!
+    assertEquals(TaskStatus.ACCEPTED, task.status)
+    assertEquals("h1", task.acceptedByHelperId)
+    assertEquals(1, messages(id).size)
+  }
+
+  @Test
+  fun `the customer can replace a helper who never came`() = runBlocking {
+    val id = takenJob(TaskStatus.IN_PROGRESS)
+
+    repository.replaceHelper(id)
+
+    val task = database.taskDao().findById(id)!!
+    assertEquals(TaskStatus.SUBMITTED, task.status)
+    assertNull(task.acceptedByHelperId)
+    assertTrue(task.wasReplaced("h1"))
+    assertFalse("the helper did not leave, they were replaced", task.helperLeft())
+  }
+
+  @Test
+  fun `a finished job is not reopened by a late tap`() = runBlocking {
+    val id = takenJob(TaskStatus.COMPLETED)
+
+    repository.replaceHelper(id)
+    repository.releaseByHelper(id, "h1")
+
+    assertEquals(TaskStatus.COMPLETED, database.taskDao().findById(id)!!.status)
+    assertEquals(1, messages(id).size)
   }
 }

@@ -41,6 +41,9 @@ interface TaskDao {
   @Query("SELECT rating FROM tasks WHERE acceptedByHelperId = :helperId AND rating IS NOT NULL")
   fun observeRatingsFor(helperId: String): Flow<List<Int?>>
 
+  /** One task as it is right now, for changes that must not act on a stale copy. */
+  @Query("SELECT * FROM tasks WHERE id = :id") suspend fun findById(id: Int): TaskEntity?
+
   @Query("SELECT * FROM tasks WHERE id = :id") fun observeTask(id: Int): Flow<TaskEntity?>
 
   /** A customer has at most one draft in flight at a time. */

@@ -63,7 +63,11 @@ fun TaskReviewScreen(
 
     // The success screen is reached because the task was written, not because a button was tapped.
     LaunchedEffect(submitState) {
-        if (submitState == SubmitState.SUCCESS) onSubmit()
+        if (submitState == SubmitState.SUCCESS) {
+            // Before navigating, so the next task's review step does not see this success.
+            viewModel.onSubmitHandled()
+            onSubmit()
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {

@@ -126,7 +126,9 @@ fun WorkerMapScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onBac
                     text = when {
                         locations.resolving && locations.points.isEmpty() -> stringResource(R.string.map_locating)
                         locations.points.isEmpty() -> stringResource(R.string.map_none_placed)
-                        else -> stringResource(R.string.map_placed_count, locations.points.size, tasks.size)
+                        else ->
+                            stringResource(R.string.map_placed_count, locations.points.size, tasks.size) + " " +
+                                stringResource(R.string.map_area_note)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = FixTheme.colors.textSecondary,

@@ -146,8 +146,8 @@ class MyTasksViewModel(
    * Calls the task off.
    *
    * Guarded on the current row rather than on what the list showed, because a worker may have
-   * accepted it in the meantime — cancelling then would leave someone working on a task the
-   * customer believes is dead.
+   * finished it in the meantime. A helper who had taken it stays on the row, so it shows up on
+   * their side as cancelled, with the reason.
    */
   fun cancelOpenTask(reason: CancelReason? = null) {
     val task = openTask.value ?: return
@@ -155,6 +155,13 @@ class MyTasksViewModel(
     viewModelScope.launch {
       taskRepository.updateTask(task.copy(status = TaskStatus.CANCELLED, cancelReason = reason?.storageValue))
     }
+  }
+
+  /** Takes the current helper off the open task and offers it to everyone else again. */
+  fun findAnotherHelper() {
+    val task = openTask.value ?: return
+    if (!task.status.isActiveEngagement) return
+    viewModelScope.launch { taskRepository.replaceHelper(task.id) }
   }
 
   /**

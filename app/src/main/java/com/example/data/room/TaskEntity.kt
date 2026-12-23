@@ -46,7 +46,10 @@ data class TaskEntity(
   /** House or flat number and building. Shown to a helper only once they have taken the job. */
   val addressLine: String? = null,
   val landmark: String? = null,
-  /** Why the customer called the task off, when they did. */
+  /**
+   * Why the customer called the task off, when they did. On a task that is open again it is
+   * [HELPER_LEFT] when the helper who had taken it gave it up.
+   */
   val cancelReason: String? = null,
   /** The customer's 1–5 rating of the helper, given when they confirm the job is done. */
   val rating: Int? = null,
@@ -62,6 +65,14 @@ data class TaskEntity(
 
     /** Separator for [declinedBy]. Account ids are UUIDs or [GUEST_OWNER_ID], never a newline. */
     const val ID_SEPARATOR = "\n"
+
+    /** Marks an entry of [declinedBy] as a helper the customer replaced, not one who said no. */
+    private const val REPLACED_PREFIX = "replaced:"
+
+    internal fun replacedMark(helperId: String) = REPLACED_PREFIX + helperId
+
+    /** Value of [cancelReason] on a task its helper gave up. */
+    const val HELPER_LEFT = "helper_left"
   }
 }
 
@@ -72,6 +83,19 @@ fun TaskEntity.declinedHelperIds(): Set<String> =
 /** This task with [helperId] added to the helpers who declined it. */
 fun TaskEntity.declinedByHelper(helperId: String): TaskEntity =
   copy(declinedBy = (declinedHelperIds() + helperId).joinToString(TaskEntity.ID_SEPARATOR))
+
+/**
+ * This task with [helperId] taken off it by the customer: out of that helper's feed, and marked so
+ * they are not offered it again.
+ */
+fun TaskEntity.replacingHelper(helperId: String): TaskEntity =
+  declinedByHelper(helperId).declinedByHelper(TaskEntity.replacedMark(helperId))
+
+/** Whether the customer took [helperId] off this task to find somebody else. */
+fun TaskEntity.wasReplaced(helperId: String): Boolean = TaskEntity.replacedMark(helperId) in declinedHelperIds()
+
+/** Whether this task is waiting again because the helper who had it gave it up. */
+fun TaskEntity.helperLeft(): Boolean = status == TaskStatus.SUBMITTED && cancelReason == TaskEntity.HELPER_LEFT
 
 /** Splits [TaskEntity.photoUris] back into individual URIs, dropping empties. */
 fun TaskEntity.photoUriList(): List<String> =

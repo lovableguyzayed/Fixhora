@@ -10,6 +10,7 @@ enum class CancelReason(val storageValue: String) {
   FOUND_SOMEONE("found_someone"),
   NOT_NEEDED("not_needed"),
   NO_RESPONSE("no_response"),
+  HELPER_NO_SHOW("helper_no_show"),
   WRONG_DETAILS("wrong_details"),
   OTHER("other");
 

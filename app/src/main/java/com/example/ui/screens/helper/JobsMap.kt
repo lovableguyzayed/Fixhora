@@ -29,6 +29,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.FixhoraApplication
 import com.example.R
 import com.example.data.room.TaskEntity
+import com.example.ui.format.approximateCoordinate
+import com.example.ui.format.publicArea
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.Radius
 import com.example.ui.theme.Spacing
@@ -79,10 +81,12 @@ fun rememberJobLocations(tasks: List<TaskEntity>): JobLocations {
         val lat = task.latitude
         val lon = task.longitude
         if (lat != null && lon != null) {
-          points[task.id] = GeoPoint(lat, lon)
+          // The map only shows jobs nobody has taken, so a pin marks the area. The exact point is
+          // the customer's home, and it was visible to every helper before.
+          points[task.id] = GeoPoint(approximateCoordinate(lat), approximateCoordinate(lon))
           continue
         }
-        val query = task.locationQuery.trim()
+        val query = publicArea(task.locationQuery)
         if (query.isEmpty() || query in GeocodeCache.misses) continue
         val cached = GeocodeCache.results[query]
         val found =
@@ -161,7 +165,7 @@ fun JobsMap(
             Marker(view).apply {
               position = point
               title = task.descriptionTitle
-              snippet = task.locationQuery
+              snippet = publicArea(task.locationQuery)
               setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
               setOnMarkerClickListener { marker, _ ->
                 marker.showInfoWindow()

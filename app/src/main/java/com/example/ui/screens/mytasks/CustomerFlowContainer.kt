@@ -73,6 +73,7 @@ fun CustomerFlowContainer(
       helper = helper,
       onConfirmCompletion = viewModel::confirmCompletion,
       onReopenTask = viewModel::reopenTask,
+      onFindAnotherHelper = viewModel::findAnotherHelper,
     )
     return
   }

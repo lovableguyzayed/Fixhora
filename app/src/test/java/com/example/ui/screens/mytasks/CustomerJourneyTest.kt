@@ -1,0 +1,190 @@
+package com.example.ui.screens.mytasks
+
+import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.FixhoraApplication
+import com.example.R
+import com.example.data.room.TaskEntity
+import com.example.data.room.TaskStatus
+import com.example.ui.screens.helper.HelperFlowContainer
+import com.example.ui.screens.helper.HelperViewModel
+import com.example.ui.theme.MyApplicationTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The real screens, tapped through the way a customer and a helper use them.
+ *
+ * Every earlier test stopped at the view model or below, so nothing noticed that the second task a
+ * customer posted showed "Task posted" without being posted, or that a job nobody came for could
+ * not be cancelled.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w400dp-h900dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CustomerJourneyTest {
+
+  @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+  private val app
+    get() = compose.activity.applicationContext as FixhoraApplication
+
+  private enum class Side {
+    CUSTOMER,
+    HELPER,
+  }
+
+  private var side by mutableStateOf(Side.CUSTOMER)
+
+  private fun text(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
+
+  @Before
+  fun open() {
+    val customer = MyTasksViewModel(app.taskRepository, app.chatRepository, app.sessionManager, app.taskPhotoStore, app.userRepository)
+    val helper = HelperViewModel(app.taskRepository, app.chatRepository, app.userRepository, app.sessionManager)
+    compose.setContent {
+      MyApplicationTheme {
+        when (side) {
+          Side.CUSTOMER -> CustomerFlowContainer(viewModel = customer, onBackToRoles = {})
+          Side.HELPER -> HelperFlowContainer(onBackToRoles = {}, viewModel = helper)
+        }
+      }
+    }
+  }
+
+  private fun waitForText(value: String) =
+    compose.waitUntil(15_000) { compose.onAllNodesWithText(value).fetchSemanticsNodes().isNotEmpty() }
+
+  private fun tap(value: String) {
+    waitForText(value)
+    compose.onAllNodesWithText(value).onLast().performClick()
+    compose.waitForIdle()
+  }
+
+  private fun postTask(@StringRes category: Int, title: String) {
+    tap(text(category))
+    tap(text(R.string.action_continue))
+    waitForText(text(R.string.loc_title))
+    compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Sector 62, Noida")
+    tap(text(R.string.action_continue))
+    waitForText(text(R.string.details_title))
+    compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput(title)
+    tap(text(R.string.action_continue))
+    // The bug: for a second task this step was never seen, only its success screen.
+    tap(text(R.string.review_post_task))
+    waitForText(text(R.string.success_title))
+  }
+
+  private fun posted() = runBlocking {
+    app.taskRepository.tasksForOwner(TaskEntity.GUEST_OWNER_ID).first().map { it.descriptionTitle }
+  }
+
+  @Test
+  fun `two tasks posted one after the other are both really posted`() {
+    postTask(R.string.cat_repairs_title, "Kitchen tap leaks")
+    tap(text(R.string.success_view_tasks))
+    waitForText("Kitchen tap leaks")
+    tap(text(R.string.mytasks_post_a_task))
+
+    postTask(R.string.cat_cleaning_title, "Clean two rooms")
+    tap(text(R.string.success_view_tasks))
+
+    waitForText("Clean two rooms")
+    compose.onNodeWithText("Kitchen tap leaks").assertIsDisplayed()
+    assertEquals(setOf("Kitchen tap leaks", "Clean two rooms"), posted().toSet())
+  }
+
+  private fun seedJob(status: TaskStatus, helperId: String? = null): Int = runBlocking {
+    app.database
+      .taskDao()
+      .insertTask(
+        TaskEntity(
+          status = status,
+          ownerId = TaskEntity.GUEST_OWNER_ID,
+          acceptedByHelperId = helperId,
+          categoryId = "repairs",
+          locationQuery = "H-No 42, Block B, Sector 62, Noida, Uttar Pradesh 201309, India",
+          useCurrentLocation = true,
+          latitude = 28.62711,
+          longitude = 77.36512,
+          selectedDistance = 5,
+          descriptionTitle = "Fix the geyser",
+          descriptionDetails = "",
+          minBudget = "",
+          maxBudget = "500",
+          photoUris = "",
+          addressLine = "Second floor",
+          createdAt = System.currentTimeMillis() + 60_000,
+        )
+      )
+      .toInt()
+  }
+
+  private fun row(id: Int) = runBlocking { app.taskRepository.observeTask(id).first()!! }
+
+  @Test
+  fun `a customer whose helper never came can offer the job to others`() {
+    val id = seedJob(TaskStatus.ACCEPTED, helperId = "h1")
+    tap(text(R.string.customer_tab_my_tasks))
+    tap("Fix the geyser")
+    waitForText(text(R.string.mytasks_find_another))
+    compose.onNodeWithText(text(R.string.mytasks_cancel_action)).assertExists()
+
+    tap(text(R.string.mytasks_find_another))
+    tap(text(R.string.mytasks_replace_confirm))
+
+    compose.waitUntil(15_000) { row(id).status == TaskStatus.SUBMITTED }
+    assertNull(row(id).acceptedByHelperId)
+  }
+
+  @Test
+  fun `a helper sees only the area until they take the job, and can give it back`() {
+    val id = seedJob(TaskStatus.SUBMITTED)
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
+    waitForText("Fix the geyser")
+
+    compose.onNodeWithText("Sector 62, Noida, Uttar Pradesh 201309").assertExists()
+    compose.onAllNodesWithText("H-No 42", substring = true).assertCountEquals(0)
+    compose.onAllNodesWithText("Second floor", substring = true).assertCountEquals(0)
+
+    compose.onAllNodesWithText(text(R.string.action_accept)).onFirst().performClick()
+    compose.waitUntil(15_000) { row(id).status == TaskStatus.ACCEPTED }
+    waitForText(text(R.string.worker_release_action))
+    compose.onAllNodesWithText("H-No 42", substring = true).assertCountEquals(1)
+
+    compose.onNodeWithText(text(R.string.worker_release_action)).performScrollTo().performClick()
+    tap(text(R.string.worker_release_confirm))
+
+    compose.waitUntil(15_000) { row(id).status == TaskStatus.SUBMITTED }
+    compose.waitUntil(15_000) {
+      compose.onAllNodesWithText("H-No 42", substring = true).fetchSemanticsNodes().isEmpty()
+    }
+  }
+}

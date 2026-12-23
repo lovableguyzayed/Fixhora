@@ -17,11 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.room.CancelReason
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.fullAddress
+import com.example.data.room.wasReplaced
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
 import com.example.ui.components.EmptyState
@@ -30,6 +33,7 @@ import com.example.ui.components.PillChip
 import com.example.ui.components.SearchField
 import com.example.ui.components.StatusTone
 import com.example.ui.format.awaitsCustomerConfirmation
+import com.example.ui.format.label
 import com.example.ui.format.posterText
 import com.example.ui.theme.*
 import com.example.util.dialMobile
@@ -45,6 +49,17 @@ fun WorkerTasksScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onB
     val ownerMobiles by viewModel.ownerMobiles.collectAsState()
     val helperId by viewModel.helperId.collectAsState()
     val context = LocalContext.current
+    var releasing by remember { mutableStateOf<TaskEntity?>(null) }
+
+    releasing?.let { task ->
+        ReleaseJobDialog(
+            onDismiss = { releasing = null },
+            onConfirm = {
+                releasing = null
+                viewModel.releaseTask(task)
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -119,7 +134,9 @@ fun WorkerTasksScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onB
                             onComplete = { viewModel.completeTask(task) },
                             onChat = { onOpenChat(task.id) },
                             onNavigate = { context.openDirectionsTo(task) },
-                            onCall = { mobile -> context.dialMobile(mobile) }
+                            onCall = { mobile -> context.dialMobile(mobile) },
+                            onRelease = { releasing = task },
+                            replaced = task.wasReplaced(helperId)
                         )
                     }
                 }
@@ -154,6 +171,30 @@ private fun android.content.Context.openDirectionsTo(task: TaskEntity) {
     }
 }
 
+/** Giving up a job cannot be taken back by accident, so it asks, and says what will happen. */
+@Composable
+private fun ReleaseJobDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val colors = FixTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textSecondary,
+        title = { Text(stringResource(R.string.worker_release_title), fontWeight = FontWeight.SemiBold) },
+        text = { Text(stringResource(R.string.worker_release_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.worker_release_confirm), color = colors.danger, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.mytasks_cancel_keep), color = colors.textSecondary)
+            }
+        }
+    )
+}
+
 @Composable
 fun WorkerTaskCard(
     task: TaskEntity,
@@ -165,7 +206,10 @@ fun WorkerTaskCard(
     onChat: () -> Unit,
     onNavigate: () -> Unit,
     customerMobile: String? = null,
-    onCall: (String) -> Unit = {}
+    onCall: (String) -> Unit = {},
+    onRelease: () -> Unit = {},
+    /** The customer took this helper off the job, so it is not offered to them again. */
+    replaced: Boolean = false
 ) {
     // Chat exists from acceptance onwards; before that there is nobody to talk to yet.
     val canChat = task.status == TaskStatus.ACCEPTED ||
@@ -184,10 +228,15 @@ fun WorkerTaskCard(
     ) { bento ->
         // Each state offers only actions that actually do something in this build.
         when (task.status) {
-            TaskStatus.SUBMITTED -> BentoActionRow {
-                BentoAction(stringResource(R.string.action_decline), onDecline, bento, filled = false)
-                BentoAction(stringResource(R.string.action_accept), onAccept, bento, filled = true)
-            }
+            TaskStatus.SUBMITTED ->
+                if (replaced) {
+                    CardNote(stringResource(R.string.worker_replaced), bento)
+                } else {
+                    BentoActionRow {
+                        BentoAction(stringResource(R.string.action_decline), onDecline, bento, filled = false)
+                        BentoAction(stringResource(R.string.action_accept), onAccept, bento, filled = true)
+                    }
+                }
             TaskStatus.ACCEPTED -> BentoActionRow {
                 BentoAction(stringResource(R.string.action_directions), onNavigate, bento, filled = false, icon = Icons.Default.Navigation)
                 BentoAction(stringResource(R.string.action_start), onStart, bento, filled = true)
@@ -215,13 +264,28 @@ fun WorkerTaskCard(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
-            else -> Text(
-                stringResource(R.string.worker_no_actions),
-                style = MaterialTheme.typography.bodySmall,
-                color = bento.onFillSecondary
-            )
+            TaskStatus.CANCELLED -> {
+                CardNote(stringResource(R.string.worker_cancelled_by_customer), bento)
+                CancelReason.fromStorage(task.cancelReason)?.let { reason ->
+                    CardNote(stringResource(R.string.cancel_reason_shown, reason.label()), bento)
+                }
+            }
+            else -> CardNote(stringResource(R.string.worker_no_actions), bento)
+        }
+        if (task.status.isActiveEngagement) {
+            // A way out for the helper. Without one, a job taken by mistake, or one they could not
+            // reach, stayed theirs for good and the customer kept waiting.
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            BentoActionRow {
+                BentoAction(stringResource(R.string.worker_release_action), onRelease, bento, filled = false)
+            }
         }
     }
+}
+
+@Composable
+private fun CardNote(text: String, bento: BentoColors) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = bento.onFill)
 }
 
 /**

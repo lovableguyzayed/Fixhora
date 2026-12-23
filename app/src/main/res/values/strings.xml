@@ -30,7 +30,7 @@
     <string name="welcome_terms_notice">By continuing, you agree to our Terms of Service and Privacy Policy.</string>
     <string name="legal_terms_title">Terms of Service</string>
     <string name="legal_privacy_title">Privacy Policy</string>
-    <string name="legal_updated">Last updated: 5 November 2026</string>
+    <string name="legal_updated">Last updated: 23 December 2026</string>
     <string name="legal_terms_s1_title">What FixoraX is</string>
     <string name="legal_terms_s1_body">FixoraX helps people post small jobs and helps local helpers find them. FixoraX does not employ helpers and is not part of the agreement between a customer and a helper.</string>
     <string name="legal_terms_s2_title">Your account</string>
@@ -50,7 +50,7 @@
     <string name="legal_privacy_s3_title">Location</string>
     <string name="legal_privacy_s3_body">With your permission the app reads your location to fill in a task\'s address and to show jobs on the map. To do this it uses your phone\'s address lookup and OpenStreetMap\'s map tiles.</string>
     <string name="legal_privacy_s4_title">Who can see what</string>
-    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Your house number and landmark are shown to a helper only after they take your job.</string>
+    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Until a helper takes your job, they see only your area. Your full address, house number and landmark are shown to a helper only after they take it.</string>
     <string name="legal_privacy_s5_title">Internet use</string>
     <string name="legal_privacy_s5_body">The app goes online only to check for updates on GitHub, to load OpenStreetMap map tiles, and for address search on your phone.</string>
     <string name="legal_privacy_s6_title">Your choices</string>
@@ -300,6 +300,7 @@
     <string name="status_no_helper_yet">No helper yet</string>
     <string name="status_detail_draft">Not posted yet. Finish the steps to publish it.</string>
     <string name="status_detail_waiting">Your task is visible to helpers. Check back to see if it was picked up.</string>
+    <string name="status_detail_helper_left">The helper could not do this job. It is open to other helpers again.</string>
     <string name="status_detail_assigned">A helper has taken this on. You can message them below.</string>
     <string name="status_detail_in_progress">The helper has started work.</string>
     <string name="status_detail_completed">The helper marked this done.</string>
@@ -326,6 +327,7 @@
     <string name="loc_title">Where do you need help?</string>
     <string name="loc_subtitle">Set the location for your task</string>
     <string name="loc_search">Search address or area</string>
+    <string name="loc_public_preview">Before taking the job, helpers see only: %1$s</string>
     <string name="loc_use_current">Use my current location</string>
     <string name="loc_map_preview">Map preview — not an interactive map yet</string>
     <string name="loc_finding_you">Finding you…</string>
@@ -462,6 +464,7 @@
     <string name="map_locating">Finding job locations on the map…</string>
     <string name="map_none_placed">None of these addresses could be found on the map. The jobs are listed below.</string>
     <string name="map_placed_count">%1$d of %2$d jobs shown on the map. Tap a pin to see the job.</string>
+    <string name="map_area_note">Pins show the area, not the exact house.</string>
     <string name="cd_jobs_map">Map of open jobs</string>
 
     <!-- Worker: home -->
@@ -504,6 +507,12 @@
     <string name="action_mark_done">Done</string>
     <string name="worker_finished">Finished</string>
     <string name="worker_no_actions">No actions available for this task.</string>
+    <string name="worker_replaced">The customer is looking for another helper for this job.</string>
+    <string name="worker_cancelled_by_customer">The customer cancelled this job.</string>
+    <string name="worker_release_action">I can\'t do this job</string>
+    <string name="worker_release_title">Give up this job?</string>
+    <string name="worker_release_body">It opens to other helpers and the customer sees that you gave it up. Your chat about it will be deleted. If you can, call the customer first.</string>
+    <string name="worker_release_confirm">Yes, give it up</string>
 
     <!-- Worker: status badges (the worker\'s own vocabulary, not the customer\'s) -->
     <string name="worker_status_draft">Draft</string>
@@ -535,8 +544,13 @@
     <string name="mytasks_tap_to_message">Tap to message your helper</string>
     <string name="mytasks_cancel_title">Cancel this task?</string>
     <string name="mytasks_cancel_body">It stops being visible to helpers. This cannot be undone — you would have to post it again.</string>
+    <string name="mytasks_cancel_body_assigned">Your helper will see that you cancelled, and why. This cannot be undone.</string>
     <string name="mytasks_cancel_confirm">Cancel task</string>
     <string name="mytasks_cancel_keep">Keep it</string>
+    <string name="mytasks_find_another">Find another helper</string>
+    <string name="mytasks_replace_title">Find another helper?</string>
+    <string name="mytasks_replace_body">%1$s will be taken off this job and it opens to other helpers again. Your chat with them will be deleted. If they are only late, try calling first.</string>
+    <string name="mytasks_replace_confirm">Yes, find another</string>
     <string name="cd_back_to_my_tasks">Back to my tasks</string>
     <string name="mytasks_chat_locked">Messaging opens once a helper takes this task on.</string>
     <string name="helper_card_title">Your helper</string>
@@ -556,6 +570,7 @@
     <string name="cancel_reason_found_someone">Found someone else</string>
     <string name="cancel_reason_not_needed">Not needed any more</string>
     <string name="cancel_reason_no_response">Nobody took it</string>
+    <string name="cancel_reason_helper_no_show">Helper did not come</string>
     <string name="cancel_reason_wrong_details">Details were wrong</string>
     <string name="cancel_reason_other">Something else</string>
     <string name="cancel_reason_shown">Reason: %1$s</string>

@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import com.example.data.room.AppDatabase
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
+import com.example.data.room.declinedByHelper
+import com.example.data.room.replacingHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -80,6 +82,45 @@ class TaskRepository(private val database: AppDatabase) {
     database.withTransaction {
       database.chatDao().deleteMessagesForTask(taskId)
       taskDao.deleteTaskById(taskId)
+    }
+  }
+
+  /**
+   * The helper gives up a job they had taken: it opens to everyone else again, and the customer is
+   * told why it went back to waiting. Does nothing if [helperId] no longer holds it.
+   */
+  suspend fun releaseByHelper(taskId: Int, helperId: String) {
+    reopen(taskId) { task ->
+      if (task.acceptedByHelperId != null && task.acceptedByHelperId != helperId) null
+      else task.declinedByHelper(helperId).copy(cancelReason = TaskEntity.HELPER_LEFT)
+    }
+  }
+
+  /**
+   * The customer looks for someone else, because the helper who took the job did not come or could
+   * not do it. That helper cannot take it a second time.
+   */
+  suspend fun replaceHelper(taskId: Int) {
+    reopen(taskId) { task ->
+      val replaced = task.acceptedByHelperId
+      (if (replaced == null) task else task.replacingHelper(replaced)).copy(cancelReason = null)
+    }
+  }
+
+  /**
+   * Puts a job someone is holding back on the open list.
+   *
+   * The row is read again inside the transaction, so a job finished a moment ago is not reopened.
+   * The thread is removed with it: messages belong to the task rather than to one helper, and the
+   * next helper must not read a conversation the customer had with somebody else.
+   */
+  private suspend fun reopen(taskId: Int, change: (TaskEntity) -> TaskEntity?) {
+    database.withTransaction {
+      val task = taskDao.findById(taskId) ?: return@withTransaction
+      if (!task.status.isActiveEngagement) return@withTransaction
+      val changed = change(task) ?: return@withTransaction
+      taskDao.updateTask(changed.copy(status = TaskStatus.SUBMITTED, acceptedByHelperId = null))
+      database.chatDao().deleteMessagesForTask(taskId)
     }
   }
 

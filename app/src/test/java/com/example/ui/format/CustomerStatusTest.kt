@@ -18,12 +18,12 @@ class CustomerStatusTest {
    * else, so the customer may still call it off.
    */
   @Test
-  fun `a task can be cancelled only while nobody is working on it`() {
+  fun `a task can be cancelled any time before the work is marked done`() {
     assertTrue(isCancellableByCustomer(TaskStatus.SUBMITTED))
     assertTrue(isCancellableByCustomer(TaskStatus.REJECTED))
+    assertTrue(isCancellableByCustomer(TaskStatus.ACCEPTED))
+    assertTrue(isCancellableByCustomer(TaskStatus.IN_PROGRESS))
 
-    assertFalse(isCancellableByCustomer(TaskStatus.ACCEPTED))
-    assertFalse(isCancellableByCustomer(TaskStatus.IN_PROGRESS))
     assertFalse(isCancellableByCustomer(TaskStatus.COMPLETED))
     assertFalse(isCancellableByCustomer(TaskStatus.CANCELLED))
     assertFalse(isCancellableByCustomer(TaskStatus.DRAFT))
@@ -54,16 +54,18 @@ class CustomerStatusTest {
   }
 
   /**
-   * Cancelling a task someone is already working on would leave them building something the
-   * customer thinks is dead, with no channel to tell them. The two must never both be offered.
+   * The rule used to be the opposite: once accepted, a task could be neither cancelled nor deleted,
+   * and the helper could not give it up. A helper who never came left the customer stuck for good.
    */
   @Test
-  fun `no status offers cancel and chat at the same time`() {
-    TaskStatus.entries.forEach { status ->
-      assertFalse(
-        "${status.name} offers both cancel and chat",
-        isCancellableByCustomer(status) && hasAssignedHelper(status),
-      )
-    }
+  fun `no posted task is ever left without a way out for the customer`() {
+    TaskStatus.entries
+      .filter { it != TaskStatus.DRAFT }
+      .forEach { status ->
+        assertTrue(
+          "${status.name} can be neither cancelled nor deleted",
+          isCancellableByCustomer(status) || isDeletableByCustomer(status),
+        )
+      }
   }
 }

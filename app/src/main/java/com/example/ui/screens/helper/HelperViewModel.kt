@@ -199,8 +199,15 @@ class HelperViewModel(
   /** Takes the job, recording who took it so the customer can see and reach them. */
   fun acceptTask(task: TaskEntity) {
     viewModelScope.launch {
-      repository.updateTask(task.copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = helperId.value))
+      repository.updateTask(
+        task.copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = helperId.value, cancelReason = null)
+      )
     }
+  }
+
+  /** "I can't do this job": gives a taken job back, so the customer is not left waiting. */
+  fun releaseTask(task: TaskEntity) {
+    viewModelScope.launch { repository.releaseByHelper(task.id, helperId.value) }
   }
 
   /**

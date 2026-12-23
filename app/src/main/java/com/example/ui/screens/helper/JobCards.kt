@@ -40,6 +40,7 @@ import com.example.ui.components.BentoCard
 import com.example.ui.components.BentoTag
 import com.example.ui.components.CircleIconButton
 import com.example.ui.format.budgetText
+import com.example.ui.format.publicArea
 import com.example.ui.format.relativeTimeText
 import com.example.ui.format.scheduleText
 import com.example.ui.format.taskLocationText
@@ -135,15 +136,20 @@ fun JobBentoCard(
     // When first: it decides whether a helper can take the job at all.
     JobMeta(Icons.Default.Event, scheduleText(task.scheduledDate, task.timeSlot), bento, emphasise = true)
     Spacer(Modifier.height(Spacing.xs))
-    JobMeta(Icons.Default.LocationOn, taskLocationText(task.locationQuery, task.latitude != null), bento)
+    // Only the area until this helper holds the job: a location taken from the phone carries the
+    // house number and street in the same line.
+    val area = publicArea(task.locationQuery)
+    val shownLocation = if (showFullAddress) task.locationQuery else area
+    JobMeta(Icons.Default.LocationOn, taskLocationText(shownLocation, task.latitude != null), bento)
     val address = fullAddress(task)
-    if (address != null) {
-      Spacer(Modifier.height(Spacing.xs))
-      if (showFullAddress) {
+    if (showFullAddress) {
+      if (address != null) {
+        Spacer(Modifier.height(Spacing.xs))
         JobMeta(Icons.Default.Home, stringResource(R.string.job_full_address, address), bento, emphasise = true)
-      } else {
-        JobMeta(Icons.Default.Lock, stringResource(R.string.job_address_after_accept), bento)
       }
+    } else if (address != null || area != task.locationQuery.trim()) {
+      Spacer(Modifier.height(Spacing.xs))
+      JobMeta(Icons.Default.Lock, stringResource(R.string.job_address_after_accept), bento)
     }
     Spacer(Modifier.height(Spacing.xs))
     // The customer's search radius, worded as theirs: "Within 5 km" read as the helper's own

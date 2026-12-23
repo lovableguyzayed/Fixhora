@@ -186,6 +186,7 @@ fun CancelReason.label(): String =
       CancelReason.FOUND_SOMEONE -> R.string.cancel_reason_found_someone
       CancelReason.NOT_NEEDED -> R.string.cancel_reason_not_needed
       CancelReason.NO_RESPONSE -> R.string.cancel_reason_no_response
+      CancelReason.HELPER_NO_SHOW -> R.string.cancel_reason_helper_no_show
       CancelReason.WRONG_DETAILS -> R.string.cancel_reason_wrong_details
       CancelReason.OTHER -> R.string.cancel_reason_other
     }

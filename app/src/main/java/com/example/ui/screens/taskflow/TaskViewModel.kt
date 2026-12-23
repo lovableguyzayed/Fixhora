@@ -87,6 +87,9 @@ class TaskViewModel(
   /** Whose draft this is. Null until the session has been read for the first time. */
   private var ownerId: String? = null
 
+  /** The address the last location fix filled in, so switching location off can take it back out. */
+  private var resolvedAddress: String? = null
+
   private var saveJob: Job? = null
   private var searchJob: Job? = null
 
@@ -158,6 +161,9 @@ class TaskViewModel(
 
   /** Debounced so that typing does not queue a database write per keystroke. */
   private fun saveDraft() {
+    // Editing means a new task has begun, even if the last success was never shown because the
+    // customer switched tabs while it was being written.
+    onSubmitHandled()
     val currentState = _uiState.value
     saveJob?.cancel()
     saveJob =
@@ -196,6 +202,17 @@ class TaskViewModel(
           SubmitState.ERROR
         }
     }
+  }
+
+  /**
+   * Called once the success screen is on its way.
+   *
+   * This view model outlives the wizard: it stays while the customer moves between "Post a task"
+   * and "My tasks". Left at [SubmitState.SUCCESS], the state made the review step of the *next* task
+   * jump straight to "Task posted" with nothing posted, and the task stayed behind as a draft.
+   */
+  fun onSubmitHandled() {
+    if (_submitState.value == SubmitState.SUCCESS) _submitState.value = SubmitState.IDLE
   }
 
   /** Clears a failed submission so the user can correct something and try again. */
@@ -289,6 +306,7 @@ class TaskViewModel(
     viewModelScope.launch {
       when (val outcome = locationProvider.currentLocation()) {
         is LocationOutcome.Resolved -> {
+          resolvedAddress = outcome.address
           _uiState.update {
             it.copy(
               useCurrentLocation = true,
@@ -323,8 +341,22 @@ class TaskViewModel(
     }
   }
 
+  /**
+   * Forgets the position as well as the switch. The coordinates used to stay in the task after the
+   * switch went off, so the customer's home was still pinned on every helper's map. An address the
+   * customer typed themselves is kept.
+   */
   fun stopUsingCurrentLocation() {
-    _uiState.update { it.copy(useCurrentLocation = false) }
+    val filledIn = resolvedAddress
+    resolvedAddress = null
+    _uiState.update {
+      it.copy(
+        useCurrentLocation = false,
+        latitude = null,
+        longitude = null,
+        locationQuery = if (filledIn != null && it.locationQuery == filledIn) "" else it.locationQuery,
+      )
+    }
     _locationFetchState.value = LocationFetchState.IDLE
     saveDraft()
   }
