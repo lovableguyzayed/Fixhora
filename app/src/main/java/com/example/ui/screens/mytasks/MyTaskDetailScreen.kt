@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +57,7 @@ import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.fullAddress
 import com.example.data.room.helperLeft
+import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
 import com.example.ui.components.BentoCard
@@ -122,11 +122,8 @@ fun MyTaskDetailScreen(
   var confirmingReplace by rememberSaveable { mutableStateOf(false) }
 
   if (confirmingDelete) {
-    AlertDialog(
+    AppDialog(
       onDismissRequest = { confirmingDelete = false },
-      containerColor = colors.surface,
-      titleContentColor = colors.textPrimary,
-      textContentColor = colors.textSecondary,
       title = { Text(stringResource(R.string.mytasks_delete_title), fontWeight = FontWeight.SemiBold) },
       text = { Text(stringResource(R.string.mytasks_delete_body)) },
       confirmButton = {
@@ -148,11 +145,8 @@ fun MyTaskDetailScreen(
   }
 
   if (confirmingReplace) {
-    AlertDialog(
+    AppDialog(
       onDismissRequest = { confirmingReplace = false },
-      containerColor = colors.surface,
-      titleContentColor = colors.textPrimary,
-      textContentColor = colors.textSecondary,
       title = { Text(stringResource(R.string.mytasks_replace_title), fontWeight = FontWeight.SemiBold) },
       text = {
         Text(stringResource(R.string.mytasks_replace_body, helper?.name ?: stringResource(R.string.helper_fallback_name)))
@@ -438,11 +432,8 @@ private fun CancelTaskDialog(
   val colors = FixTheme.colors
   val notOffered = if (helperAssigned) CancelReason.NO_RESPONSE else CancelReason.HELPER_NO_SHOW
   var reason by rememberSaveable { mutableStateOf<CancelReason?>(null) }
-  AlertDialog(
+  AppDialog(
     onDismissRequest = onDismiss,
-    containerColor = colors.surface,
-    titleContentColor = colors.textPrimary,
-    textContentColor = colors.textSecondary,
     title = { Text(stringResource(R.string.mytasks_cancel_title), fontWeight = FontWeight.SemiBold) },
     text = {
       Column {

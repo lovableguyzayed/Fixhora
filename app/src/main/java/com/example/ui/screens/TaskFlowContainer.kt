@@ -27,6 +27,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.FixhoraApplication
 import com.example.R
+import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoCard
 import com.example.ui.components.FixButton
 import com.example.ui.components.FixButtonStyle
@@ -92,9 +93,8 @@ fun TaskFlowContainer(onBackToRoles: () -> Unit, onTaskPosted: () -> Unit = {}) 
     BackHandler(enabled = currentRoute != "success") { goBack() }
 
     if (showDiscardDialog) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { showDiscardDialog = false },
-            containerColor = FixTheme.colors.surface,
             title = { Text(stringResource(R.string.discard_title), color = FixTheme.colors.textPrimary) },
             text = {
                 Text(stringResource(R.string.discard_body), color = FixTheme.colors.textSecondary)

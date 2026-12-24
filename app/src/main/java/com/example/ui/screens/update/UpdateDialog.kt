@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.update.UpdateChannel
+import com.example.ui.components.AppDialog
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.Spacing
 
@@ -64,11 +64,8 @@ fun UpdateDialog(viewModel: UpdateViewModel) {
 
   val release = state.release
 
-  AlertDialog(
+  AppDialog(
     onDismissRequest = viewModel::dismiss,
-    containerColor = colors.surface,
-    titleContentColor = colors.textPrimary,
-    textContentColor = colors.textSecondary,
     title = {
       Text(
         text =

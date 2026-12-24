@@ -3,12 +3,15 @@ package com.example.ui.i18n
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.R
 import com.example.data.session.AppLanguage
+import com.example.ui.components.AppDialog
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -99,5 +102,22 @@ class LocalizedContentTest {
     val deviceDensity = compose.activity.resources.configuration.densityDpi
 
     assertEquals(deviceDensity, localizedDensity)
+  }
+
+  /** A dialog has its own window, and showed the phone's language instead of the app's. */
+  @Test
+  fun `a dialog speaks the chosen language too`() {
+    compose.setContent {
+      LocalizedContent(AppLanguage.HINDI) {
+        AppDialog(
+          onDismissRequest = {},
+          confirmButton = {},
+          title = { Text(stringResource(R.string.nav_home)) },
+        )
+      }
+    }
+
+    compose.onNodeWithText("होम").assertExists()
+    compose.onNodeWithText("Home").assertDoesNotExist()
   }
 }

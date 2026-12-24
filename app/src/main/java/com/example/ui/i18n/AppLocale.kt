@@ -6,6 +6,7 @@ import android.view.ContextThemeWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.session.AppLanguage
@@ -40,11 +41,24 @@ fun LocalizedContent(language: AppLanguage, content: @Composable () -> Unit) {
   // `LocalContext.resources` to do the lookup. Providing only one leaves the app either showing
   // stale text or never updating at all.
   CompositionLocalProvider(
+    LocalAppLanguage provides language,
     LocalContext provides localizedContext,
     LocalConfiguration provides localizedContext.resources.configuration,
     content = content,
   )
 }
+
+/** The language [LocalizedContent] last applied, for [InAppLanguage] to apply again. */
+private val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.ENGLISH }
+
+/**
+ * Puts the content of a separate window — a dialog — back into the app's language.
+ *
+ * A new window provides its own `LocalContext` and `LocalConfiguration`, taken from the activity, so
+ * what [LocalizedContent] set at the root stops at its edge. This value is ours, so it does not.
+ */
+@Composable
+fun InAppLanguage(content: @Composable () -> Unit) = LocalizedContent(LocalAppLanguage.current, content)
 
 /**
  * A view of this context whose resources are in [language], **still wrapping the original**.

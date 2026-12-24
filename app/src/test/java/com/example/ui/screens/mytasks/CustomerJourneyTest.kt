@@ -7,17 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.FixhoraApplication
@@ -161,6 +159,11 @@ class CustomerJourneyTest {
 
     compose.waitUntil(15_000) { row(id).status == TaskStatus.SUBMITTED }
     assertNull(row(id).acceptedByHelperId)
+
+    // Neither back button used to leave this screen.
+    compose.onNodeWithContentDescription(text(R.string.cd_back_to_my_tasks)).performClick()
+    waitForText(text(R.string.mytasks_post_a_task))
+    compose.onAllNodesWithText(text(R.string.mytasks_cancel_action)).assertCountEquals(0)
   }
 
   @Test

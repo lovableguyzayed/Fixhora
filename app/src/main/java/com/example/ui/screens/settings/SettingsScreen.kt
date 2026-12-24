@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +55,7 @@ import com.example.BuildConfig
 import com.example.R
 import com.example.data.session.AppLanguage
 import com.example.data.session.ThemePreference
+import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoCard
 import com.example.ui.components.FixButton
 import com.example.ui.components.FixButtonStyle
@@ -201,9 +201,8 @@ fun SettingsScreen(
   }
 
   if (confirmingDelete || state.isDeleting) {
-    AlertDialog(
+    AppDialog(
       onDismissRequest = { if (!state.isDeleting) confirmingDelete = false },
-      containerColor = colors.surface,
       title = {
         Text(stringResource(R.string.settings_delete_title), color = colors.textPrimary, fontWeight = FontWeight.Bold)
       },
@@ -231,9 +230,8 @@ fun SettingsScreen(
   }
 
   if (state.deleteFailed) {
-    AlertDialog(
+    AppDialog(
       onDismissRequest = onDismissDeleteError,
-      containerColor = colors.surface,
       text = { Text(stringResource(R.string.settings_delete_failed), color = colors.textPrimary) },
       confirmButton = {
         TextButton(onClick = onDismissDeleteError) {

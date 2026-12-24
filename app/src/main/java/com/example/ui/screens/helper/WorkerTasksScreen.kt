@@ -25,6 +25,7 @@ import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.fullAddress
 import com.example.data.room.wasReplaced
+import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
 import com.example.ui.components.EmptyState
@@ -175,11 +176,8 @@ private fun android.content.Context.openDirectionsTo(task: TaskEntity) {
 @Composable
 private fun ReleaseJobDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val colors = FixTheme.colors
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        containerColor = colors.surface,
-        titleContentColor = colors.textPrimary,
-        textContentColor = colors.textSecondary,
         title = { Text(stringResource(R.string.worker_release_title), fontWeight = FontWeight.SemiBold) },
         text = { Text(stringResource(R.string.worker_release_body)) },
         confirmButton = {

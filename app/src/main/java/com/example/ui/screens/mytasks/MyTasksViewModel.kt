@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -85,16 +84,18 @@ class MyTasksViewModel(
    * The open task, read from the database rather than captured from the list.
    *
    * The worker can accept or complete it while the customer is looking at it, and the status has
-   * to follow. Emits null when the row is gone, which is how the detail screen knows to close.
+   * to follow. Emits null when the row is gone or the task is closed, which is how the detail
+   * screen knows to go away. Closing used to switch to an empty flow, which emits nothing, so the
+   * last task stayed here and neither back button could leave the screen.
    */
   val openTask: StateFlow<TaskEntity?> =
     _openTaskId
-      .flatMapLatest { id -> if (id == null) emptyFlow() else taskRepository.observeTask(id) }
+      .flatMapLatest { id -> if (id == null) flowOf(null) else taskRepository.observeTask(id) }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
   val messages: StateFlow<List<ChatMessageEntity>> =
     _openTaskId
-      .flatMapLatest { id -> if (id == null) emptyFlow() else chatRepository.getMessagesForTask(id) }
+      .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else chatRepository.getMessagesForTask(id) }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
   /**

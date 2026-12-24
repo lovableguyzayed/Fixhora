@@ -33,6 +33,7 @@ import com.example.ui.format.label
 import com.example.ui.format.localTodayEpochDay
 import com.example.ui.format.utcMillisToEpochDay
 import com.example.ui.format.wantedDayText
+import com.example.ui.i18n.InAppLanguage
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.Spacing
 
@@ -111,27 +112,29 @@ fun WhenPicker(
             picking = false
           }
         ) {
-          Text(stringResource(R.string.update_action_ok), color = FixTheme.colors.primary)
+          InAppLanguage { Text(stringResource(R.string.update_action_ok), color = FixTheme.colors.primary) }
         }
       },
       dismissButton = {
         TextButton(onClick = { picking = false }) {
-          Text(stringResource(R.string.update_action_cancel), color = FixTheme.colors.textSecondary)
+          InAppLanguage { Text(stringResource(R.string.update_action_cancel), color = FixTheme.colors.textSecondary) }
         }
       },
       colors = DatePickerDefaults.colors(containerColor = FixTheme.colors.surface),
     ) {
-      DatePicker(
-        state = state,
-        colors =
-          DatePickerDefaults.colors(
-            containerColor = FixTheme.colors.surface,
-            selectedDayContainerColor = FixTheme.colors.highlight,
-            selectedDayContentColor = FixTheme.colors.onHighlight,
-            todayDateBorderColor = FixTheme.colors.primary,
-            todayContentColor = FixTheme.colors.textPrimary,
-          ),
-      )
+      InAppLanguage {
+        DatePicker(
+          state = state,
+          colors =
+            DatePickerDefaults.colors(
+              containerColor = FixTheme.colors.surface,
+              selectedDayContainerColor = FixTheme.colors.highlight,
+              selectedDayContentColor = FixTheme.colors.onHighlight,
+              todayDateBorderColor = FixTheme.colors.primary,
+              todayContentColor = FixTheme.colors.textPrimary,
+            ),
+        )
+      }
     }
   }
 }
