@@ -5,13 +5,9 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -25,10 +21,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,7 +37,6 @@ import com.example.ui.components.StylizedMap
 import com.example.ui.format.publicArea
 import com.example.ui.theme.Bento
 import com.example.ui.theme.FixTheme
-import com.example.ui.theme.MinTouchTarget
 import com.example.ui.theme.Radius
 import com.example.ui.theme.Spacing
 
@@ -303,48 +296,6 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
 
             Spacer(modifier = Modifier.height(Spacing.xl))
 
-            // Service area as direct choices. It used to be a card that read a hardcoded
-            // "Within 5 km" and did nothing; then a card with a chevron that opened a dialog of
-            // radio buttons. One tap is enough.
-            Text(
-                text = stringResource(R.string.loc_service_area_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.textPrimary
-            )
-            Spacer(modifier = Modifier.height(Spacing.xs))
-            Text(
-                text = stringResource(R.string.loc_service_area_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textSecondary
-            )
-            Spacer(modifier = Modifier.height(Spacing.md))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                TaskViewModel.DISTANCE_OPTIONS_KM.forEach { km ->
-                    val selected = uiState.selectedDistance == km
-                    // Radio semantics: exactly one distance is always chosen.
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(MinTouchTarget)
-                            .clip(CircleShape)
-                            .background(if (selected) colors.highlight else colors.surface)
-                            .then(if (selected) Modifier else Modifier.border(1.dp, colors.border, CircleShape))
-                            .selectable(selected = selected, role = Role.RadioButton) {
-                                viewModel.updateSelectedDistance(km)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            stringResource(R.string.loc_km_short, km),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (selected) colors.onHighlight else colors.textPrimary
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.xl))
             Surface(
                 color = Bento.Mint.fill,
                 shape = RoundedCornerShape(Radius.lg),

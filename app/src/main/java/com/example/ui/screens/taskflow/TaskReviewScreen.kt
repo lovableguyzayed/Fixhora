@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -167,24 +166,7 @@ fun TaskReviewScreen(
                     }
                 ).joinToString("\n").ifEmpty { null },
                 onEditClick = { onNavigateToStep(TaskScreen.Location.route) }
-            ) { bento ->
-                Row(
-                    modifier = Modifier
-                        .padding(top = Spacing.sm)
-                        .clip(CircleShape)
-                        .background(bento.onFill.copy(alpha = 0.1f))
-                        .padding(horizontal = Spacing.md, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = null, tint = bento.onFill, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text(
-                        stringResource(R.string.loc_within_km, uiState.selectedDistance),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = bento.onFill
-                    )
-                }
-            }
+            )
 
             Spacer(modifier = Modifier.height(Spacing.md))
             val hasBudget = budget(uiState.minBudget, uiState.maxBudget) != Budget.NotSet

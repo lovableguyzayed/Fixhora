@@ -48,6 +48,10 @@ data class TaskDraftState(
   val useCurrentLocation: Boolean = true,
   val latitude: Double? = null,
   val longitude: Double? = null,
+  /**
+   * Not asked for or shown any more: the app never knew where helpers are, so it limited nothing.
+   * Carried through because the column is still there, and older tasks hold what was chosen.
+   */
   val selectedDistance: Int = 5,
   val descriptionTitle: String = "",
   val descriptionDetails: String = "",
@@ -368,11 +372,6 @@ class TaskViewModel(
 
   fun hasLocationPermission(): Boolean = locationProvider.hasPermission()
 
-  fun updateSelectedDistance(distance: Int) {
-    _uiState.update { it.copy(selectedDistance = distance) }
-    saveDraft()
-  }
-
   /**
    * Copies picked photos into app storage and attaches the copies.
    *
@@ -469,8 +468,5 @@ class TaskViewModel(
     const val MAX_PHOTOS = 5
     private const val AUTOSAVE_DEBOUNCE_MS = 500L
     private const val ADDRESS_SEARCH_DEBOUNCE_MS = 450L
-
-    /** Distances offered by the service-area picker, in kilometres. */
-    val DISTANCE_OPTIONS_KM = listOf(5, 10, 25, 50)
   }
 }

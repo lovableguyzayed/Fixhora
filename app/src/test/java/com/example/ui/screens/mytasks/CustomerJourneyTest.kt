@@ -101,6 +101,8 @@ class CustomerJourneyTest {
     // The bug: for a second task this step was never seen, only its success screen.
     tap(text(R.string.review_post_task))
     waitForText(text(R.string.success_title))
+    // It used to say helpers can see it now; no other phone can.
+    compose.onNodeWithText(text(R.string.success_body)).assertExists()
   }
 
   private fun posted() = runBlocking {

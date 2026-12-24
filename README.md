@@ -1,7 +1,7 @@
 # Fixhora (FixoraX)
 
-An Android marketplace for local help. Someone with a job to be done posts a task; someone nearby
-picks it up.
+An Android marketplace for local help. Someone with a job to be done posts a task, helpers offer
+to do it, and the customer chooses one.
 
 Kotlin, Jetpack Compose, Material 3, Room. **Local-first** — the database on the device is the
 single source of truth, so both roles work on one phone and nothing is synced to a server.

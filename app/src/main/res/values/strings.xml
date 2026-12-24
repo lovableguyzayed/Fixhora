@@ -23,7 +23,8 @@
     <string name="cd_welcome_illustration">Welcome illustration</string>
     <string name="splash_tagline">Connecting skilled workers with people who need help.</string>
     <string name="welcome_headline">Get help. Give help.</string>
-    <string name="welcome_subtitle">Find trusted local workers or offer your skills to people nearby.</string>
+    <string name="welcome_subtitle">Find someone for a small job, or offer your own skills.</string>
+    <string name="welcome_demo_notice">Demo: everything stays on this phone.</string>
     <string name="action_sign_in">Sign In</string>
     <string name="action_create_account">Create Account</string>
     <string name="action_continue_as_guest">Continue as Guest</string>
@@ -32,7 +33,7 @@
     <string name="legal_privacy_title">Privacy Policy</string>
     <string name="legal_updated">Last updated: 24 December 2026</string>
     <string name="legal_terms_s1_title">What FixoraX is</string>
-    <string name="legal_terms_s1_body">FixoraX helps people post small jobs and helps local helpers find them. FixoraX does not employ helpers and is not part of the agreement between a customer and a helper.</string>
+    <string name="legal_terms_s1_body">FixoraX helps people post small jobs and helps helpers find them. FixoraX does not employ helpers and is not part of the agreement between a customer and a helper.</string>
     <string name="legal_terms_s2_title">Your account</string>
     <string name="legal_terms_s2_body">Use your real name and mobile number. You are responsible for what is done with your account on your phone.</string>
     <string name="legal_terms_s3_title">Posting and taking jobs</string>
@@ -96,9 +97,9 @@
     <string name="role_heading">How would you\nlike to get started?</string>
     <string name="role_subheading">Choose a role to continue</string>
     <string name="role_customer_title">I need help</string>
-    <string name="role_customer_description">Post a task and find trusted helpers nearby.</string>
+    <string name="role_customer_description">Post a task and choose who does it.</string>
     <string name="role_worker_title">I want to help</string>
-    <string name="role_worker_description">Find tasks nearby and earn by helping others.</string>
+    <string name="role_worker_description">Find tasks and earn by helping others.</string>
     <string name="role_get_started">Get Started</string>
     <string name="cd_selected">Selected</string>
     <string name="signed_in_as">Signed in as %1$s</string>
@@ -192,7 +193,7 @@
 
     <!-- Profile and permissions -->
     <string name="profile_title">Profile Setup</string>
-    <string name="profile_subtitle">This helps helpers nearby know who they are working with.</string>
+    <string name="profile_subtitle">This helps helpers know who they are working with.</string>
     <string name="action_continue">Continue</string>
     <string name="action_allow">Allow</string>
     <string name="action_skip">Skip</string>
@@ -300,7 +301,7 @@
     <string name="status_cancelled">Cancelled</string>
     <string name="status_no_helper_yet">No helper yet</string>
     <string name="status_detail_draft">Not posted yet. Finish the steps to publish it.</string>
-    <string name="status_detail_waiting">Helpers can see it. Those who can do it will show up here for you to choose from.</string>
+    <string name="status_detail_waiting">Saved on this phone. This is a demo, so it does not reach other phones. Anyone who offers to do it on this phone will show up here for you to choose from.</string>
     <string name="status_detail_choose">See who they are below, and choose one.</string>
     <string name="status_detail_helper_left">The helper could not do this job. It is open to other helpers again.</string>
     <string name="status_detail_assigned">You chose a helper for this. You can message them below.</string>
@@ -335,12 +336,7 @@
     <string name="loc_finding_you">Finding you…</string>
     <string name="loc_position_no_address">Position found, but no street address</string>
     <string name="loc_switch_off">Off — enter an address above, or turn this on</string>
-    <string name="loc_service_area_title">Set your service area</string>
-    <string name="loc_within_km">Within %1$d km</string>
-    <string name="job_radius">Wants a helper within %1$d km</string>
-    <string name="loc_km_short">%1$d km</string>
-    <string name="loc_service_area_body">Helpers within this distance will see your task.</string>
-    <string name="loc_safe_title">Your location is safe with us</string>
+    <string name="loc_safe_title">Who sees your address</string>
     <string name="loc_safe_body">Your full address is shown only to the helper you choose.</string>
     <string name="loc_address_line_label">House / flat no., building</string>
     <string name="loc_address_line_hint">e.g. Flat 4B, Shanti Apartments</string>
@@ -442,7 +438,7 @@
     <string name="flow_i_need_help">I need help</string>
     <string name="cd_back">Back</string>
     <string name="success_title">Task posted</string>
-    <string name="success_body">Helpers can see it now. Those who can do it will show up in My tasks, and you choose one.</string>
+    <string name="success_body">Saved on this phone. This is a demo, so it does not reach other phones. Anyone who offers to do it on this phone will show up in My tasks, and you choose one.</string>
     <string name="success_view_tasks">View my tasks</string>
     <string name="success_back_home">Back to home</string>
 
@@ -460,7 +456,7 @@
     <string name="map_empty_filtered_title">No open jobs match</string>
     <string name="map_empty_title">No open jobs right now</string>
     <string name="map_empty_filtered_body">Try another category, or clear the filters.</string>
-    <string name="map_empty_body">New requests appear here as soon as customers post them.</string>
+    <string name="map_empty_body">Jobs posted on this phone appear here.</string>
     <string name="action_clear_filters">Clear filters</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_locating">Finding job locations on the map…</string>
@@ -470,20 +466,20 @@
     <string name="cd_jobs_map">Map of open jobs</string>
 
     <!-- Worker: home -->
-    <string name="worker_home_title">Find work nearby</string>
+    <string name="worker_home_title">Find work</string>
     <string name="worker_no_jobs_in_progress">No jobs in progress</string>
     <plurals name="jobs_in_progress">
         <item quantity="one">%1$d job in progress</item>
         <item quantity="other">%1$d jobs in progress</item>
     </plurals>
-    <string name="worker_stat_open_nearby">Open nearby</string>
+    <string name="worker_stat_open">Open jobs</string>
     <string name="worker_stat_accepted">Chosen</string>
     <string name="worker_stat_in_progress">In progress</string>
     <string name="worker_stat_completed">Completed</string>
     <string name="worker_stat_declined">Declined</string>
-    <string name="worker_available_jobs">Available nearby jobs</string>
-    <string name="worker_empty_title">No jobs nearby right now</string>
-    <string name="worker_empty_body">New requests from customers appear here as soon as they are posted.</string>
+    <string name="worker_available_jobs">Available jobs</string>
+    <string name="worker_empty_title">No open jobs right now</string>
+    <string name="worker_empty_body">Jobs posted on this phone appear here.</string>
     <string name="job_status_open">Open</string>
     <string name="job_see_details">See full details</string>
     <string name="job_detail_title">Job details</string>
@@ -505,7 +501,7 @@
     <string name="worker_tasks_empty_all_title">No tasks yet</string>
     <string name="worker_tasks_empty_tab_title">Nothing in \"%1$s\"</string>
     <string name="worker_tasks_empty_query_body">Try a different word, or clear the search.</string>
-    <string name="worker_tasks_empty_all_body">Customer requests appear here as soon as they are posted.</string>
+    <string name="worker_tasks_empty_all_body">Jobs posted on this phone appear here.</string>
     <string name="worker_tasks_empty_tab_body">Tasks move here as their status changes.</string>
     <string name="action_clear_search">Clear search</string>
     <string name="map_query_fallback">Task location</string>
@@ -581,7 +577,7 @@
     <string name="helper_no_ratings">New, no ratings yet</string>
     <string name="cd_call_name">Call %1$s</string>
     <string name="confirm_title">Is the work done?</string>
-    <string name="confirm_body">%1$s marked this job as finished. If it is, confirm and rate the work. Other customers will see your rating.</string>
+    <string name="confirm_body">%1$s marked this job as finished. If it is, confirm and rate the work. Other people using the app on this phone will see your rating.</string>
     <string name="review_hint">Anything to add? (optional)</string>
     <string name="action_not_done">Not done yet</string>
     <string name="action_confirm_rate">Confirm &amp; rate</string>

@@ -55,7 +55,7 @@ older one without being refused.
 | C3 | Pick a category with TalkBack on | Announced as **selected** — not just "button" | |
 | C4 | Location step → toggle "Use my current location" **after granting** permission | Your real area appears, not a fixed "Sector 62, Noida" | |
 | C5 | Deny the permission instead | Falls back to manual entry with an explanation | |
-| C6 | Tap the "Within 5 km" card | A distance chooser opens and the value actually changes | |
+| C6 | Look over the location and review steps | No distance is asked for or shown | |
 | C7 | Add 2–3 photos from the gallery | Thumbnails appear | |
 | C8 | **Force-stop the app, reopen, return to the photos step** | Photos still load. They are copied into app storage, not held as picker URIs — this is the check that they survive process death | |
 | C9 | Tap a photo's **remove** button | Comfortable to hit on the first try (it is a 48dp target now, not 20dp) and the photo disappears | |

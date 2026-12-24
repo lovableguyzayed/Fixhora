@@ -13,7 +13,8 @@
     <string name="cd_welcome_illustration">स्वागत चित्र</string>
     <string name="splash_tagline">कुशल कारीगरों को उन लोगों से जोड़ना जिन्हें मदद चाहिए।</string>
     <string name="welcome_headline">मदद लें, मदद करें।</string>
-    <string name="welcome_subtitle">आस-पास भरोसेमंद कारीगर ढूंढें, या अपना हुनर दूसरों तक पहुँचाएँ।</string>
+    <string name="welcome_subtitle">छोटे काम के लिए हेल्पर ढूंढें, या अपना हुनर दूसरों तक पहुँचाएँ।</string>
+    <string name="welcome_demo_notice">डेमो: सब कुछ इसी फ़ोन पर रहता है।</string>
     <string name="action_sign_in">साइन इन</string>
     <string name="action_create_account">खाता बनाएँ</string>
     <string name="action_continue_as_guest">बिना खाते के आगे बढ़ें</string>
@@ -22,7 +23,7 @@
     <string name="legal_privacy_title">गोपनीयता नीति</string>
     <string name="legal_updated">पिछला अपडेट: 24 दिसंबर 2026</string>
     <string name="legal_terms_s1_title">FixoraX क्या है</string>
-    <string name="legal_terms_s1_body">FixoraX लोगों को छोटे काम पोस्ट करने और आस-पास के हेल्परों को वे काम ढूँढने में मदद करता है। FixoraX हेल्परों को नौकरी पर नहीं रखता और ग्राहक व हेल्पर के बीच के समझौते का हिस्सा नहीं है।</string>
+    <string name="legal_terms_s1_body">FixoraX लोगों को छोटे काम पोस्ट करने और हेल्परों को वे काम ढूँढने में मदद करता है। FixoraX हेल्परों को नौकरी पर नहीं रखता और ग्राहक व हेल्पर के बीच के समझौते का हिस्सा नहीं है।</string>
     <string name="legal_terms_s2_title">आपका खाता</string>
     <string name="legal_terms_s2_body">अपना असली नाम और मोबाइल नंबर इस्तेमाल करें। आपके फ़ोन पर आपके खाते से जो भी किया जाता है, उसकी ज़िम्मेदारी आपकी है।</string>
     <string name="legal_terms_s3_title">काम डालना और लेना</string>
@@ -86,9 +87,9 @@
     <string name="role_heading">आप कैसे शुरुआत\nकरना चाहेंगे?</string>
     <string name="role_subheading">जारी रखने के लिए एक भूमिका चुनें</string>
     <string name="role_customer_title">मुझे मदद चाहिए</string>
-    <string name="role_customer_description">एक काम पोस्ट करें और पास में भरोसेमंद हेल्पर खोजें।</string>
+    <string name="role_customer_description">एक काम पोस्ट करें और हेल्पर खुद चुनें।</string>
     <string name="role_worker_title">मुझे काम चाहिए</string>
-    <string name="role_worker_description">पास के काम खोजें और दूसरों की मदद करके कमाएं।</string>
+    <string name="role_worker_description">काम खोजें और दूसरों की मदद करके कमाएं।</string>
     <string name="role_get_started">शुरू करें</string>
     <string name="cd_selected">चुना गया</string>
     <string name="signed_in_as">साइन इन: %1$s</string>
@@ -179,7 +180,7 @@
 
     <!-- Profile and permissions -->
     <string name="profile_title">प्रोफ़ाइल सेटअप</string>
-    <string name="profile_subtitle">इससे आस-पास के हेल्परों को पता चलता है कि वे किसके साथ काम कर रहे हैं।</string>
+    <string name="profile_subtitle">इससे हेल्परों को पता चलता है कि वे किसके साथ काम कर रहे हैं।</string>
     <string name="action_continue">आगे बढ़ें</string>
     <string name="action_allow">अनुमति दें</string>
     <string name="action_skip">छोड़ें</string>
@@ -287,7 +288,7 @@
     <string name="status_cancelled">रद्द किया गया</string>
     <string name="status_no_helper_yet">अभी कोई हेल्पर नहीं</string>
     <string name="status_detail_draft">अभी पोस्ट नहीं हुआ। पूरा करने के लिए बाकी चरण भरें।</string>
-    <string name="status_detail_waiting">हेल्परों को यह दिख रहा है। जो तैयार होंगे वे यहाँ दिखेंगे, फिर आप चुन सकते हैं।</string>
+    <string name="status_detail_waiting">इस फ़ोन पर सेव हो गया। यह डेमो है, इसलिए काम दूसरे फ़ोन तक नहीं जाता। इसी फ़ोन पर जो हेल्पर तैयार होंगे वे यहाँ दिखेंगे, फिर आप चुन सकते हैं।</string>
     <string name="status_detail_choose">नीचे देखें कि वे कौन हैं, और एक को चुनें।</string>
     <string name="status_detail_helper_left">हेल्पर से यह काम नहीं हो पाया। काम फिर से बाकी हेल्परों के लिए खुला है।</string>
     <string name="status_detail_assigned">आपने इसके लिए हेल्पर चुन लिया है। नीचे मैसेज भेज सकते हैं।</string>
@@ -322,12 +323,7 @@
     <string name="loc_finding_you">आपको ढूंढ रहे हैं…</string>
     <string name="loc_position_no_address">जगह मिल गई, पर गली का पता नहीं</string>
     <string name="loc_switch_off">बंद है — ऊपर पता डालें, या इसे चालू करें</string>
-    <string name="loc_service_area_title">अपना सेवा क्षेत्र चुनें</string>
-    <string name="loc_within_km">%1$d किमी के अंदर</string>
-    <string name="job_radius">%1$d कि.मी. के अंदर हेल्पर चाहिए</string>
-    <string name="loc_km_short">%1$d कि.मी.</string>
-    <string name="loc_service_area_body">इस दूरी के अंदर के हेल्परों को आपका काम दिखेगा।</string>
-    <string name="loc_safe_title">आपकी जगह हमारे पास सुरक्षित है</string>
+    <string name="loc_safe_title">आपका पता कौन देखता है</string>
     <string name="loc_safe_body">आपका पूरा पता सिर्फ़ उसी हेल्पर को दिखता है जिसे आप चुनते हैं।</string>
     <string name="loc_address_line_label">मकान / फ़्लैट नं., बिल्डिंग</string>
     <string name="loc_address_line_hint">जैसे: फ़्लैट 4B, शांति अपार्टमेंट</string>
@@ -429,7 +425,7 @@
     <string name="flow_i_need_help">मुझे मदद चाहिए</string>
     <string name="cd_back">वापस</string>
     <string name="success_title">काम पोस्ट हो गया</string>
-    <string name="success_body">हेल्परों को अब यह दिख रहा है। जो तैयार होंगे वे “मेरे काम” में दिखेंगे, और आप एक को चुनेंगे।</string>
+    <string name="success_body">इस फ़ोन पर सेव हो गया। यह डेमो है, इसलिए काम दूसरे फ़ोन तक नहीं जाता। इसी फ़ोन पर जो हेल्पर तैयार होंगे वे “मेरे काम” में दिखेंगे, और आप एक को चुनेंगे।</string>
     <string name="success_view_tasks">मेरे काम देखें</string>
     <string name="success_back_home">होम पर वापस</string>
 
@@ -447,7 +443,7 @@
     <string name="map_empty_filtered_title">कोई मेल खाता काम नहीं</string>
     <string name="map_empty_title">अभी कोई खुला काम नहीं</string>
     <string name="map_empty_filtered_body">दूसरा प्रकार आज़माएँ, या फ़िल्टर हटा दें।</string>
-    <string name="map_empty_body">ग्राहक जैसे ही काम डालेंगे, वे यहाँ दिखने लगेंगे।</string>
+    <string name="map_empty_body">इस फ़ोन पर डाले गए काम यहाँ दिखेंगे।</string>
     <string name="action_clear_filters">फ़िल्टर हटाएँ</string>
     <string name="map_attribution">© OpenStreetMap योगदानकर्ता</string>
     <string name="map_locating">मैप पर काम की जगहें ढूँढी जा रही हैं…</string>
@@ -457,20 +453,20 @@
     <string name="cd_jobs_map">खुले कामों का मैप</string>
 
     <!-- Worker: home -->
-    <string name="worker_home_title">आस-पास काम खोजें</string>
+    <string name="worker_home_title">काम खोजें</string>
     <string name="worker_no_jobs_in_progress">कोई काम चल नहीं रहा</string>
     <plurals name="jobs_in_progress">
         <item quantity="one">%1$d काम चल रहा है</item>
         <item quantity="other">%1$d काम चल रहे हैं</item>
     </plurals>
-    <string name="worker_stat_open_nearby">आस-पास खुले</string>
+    <string name="worker_stat_open">खुले काम</string>
     <string name="worker_stat_accepted">चुने गए</string>
     <string name="worker_stat_in_progress">चल रहे</string>
     <string name="worker_stat_completed">पूरे हुए</string>
     <string name="worker_stat_declined">मना किए</string>
-    <string name="worker_available_jobs">आस-पास के काम</string>
-    <string name="worker_empty_title">अभी आस-पास कोई काम नहीं</string>
-    <string name="worker_empty_body">ग्राहक जैसे ही नया काम डालेंगे, वह यहाँ दिखने लगेगा।</string>
+    <string name="worker_available_jobs">खुले काम</string>
+    <string name="worker_empty_title">अभी कोई खुला काम नहीं</string>
+    <string name="worker_empty_body">इस फ़ोन पर डाले गए काम यहाँ दिखेंगे।</string>
     <string name="job_status_open">खुला</string>
     <string name="job_see_details">पूरी जानकारी देखें</string>
     <string name="job_detail_title">काम की जानकारी</string>
@@ -492,7 +488,7 @@
     <string name="worker_tasks_empty_all_title">अभी कोई काम नहीं</string>
     <string name="worker_tasks_empty_tab_title">\"%1$s\" में कुछ नहीं है</string>
     <string name="worker_tasks_empty_query_body">कोई दूसरा शब्द आज़माएँ, या खोज हटा दें।</string>
-    <string name="worker_tasks_empty_all_body">ग्राहक जैसे ही काम डालेंगे, वे यहाँ दिखने लगेंगे।</string>
+    <string name="worker_tasks_empty_all_body">इस फ़ोन पर डाले गए काम यहाँ दिखेंगे।</string>
     <string name="worker_tasks_empty_tab_body">काम की स्थिति बदलने पर वे यहाँ आ जाते हैं।</string>
     <string name="action_clear_search">खोज हटाएँ</string>
     <string name="map_query_fallback">काम की जगह</string>
@@ -568,7 +564,7 @@
     <string name="helper_no_ratings">नया, अभी कोई रेटिंग नहीं</string>
     <string name="cd_call_name">%1$s को कॉल करें</string>
     <string name="confirm_title">क्या काम पूरा हो गया?</string>
-    <string name="confirm_body">%1$s ने यह काम पूरा बताया है। अगर सच में पूरा है, तो पक्का करें और रेटिंग दें। आपकी रेटिंग दूसरे ग्राहक भी देखेंगे।</string>
+    <string name="confirm_body">%1$s ने यह काम पूरा बताया है। अगर सच में पूरा है, तो पक्का करें और रेटिंग दें। इस फ़ोन पर ऐप चलाने वाले दूसरे लोग भी आपकी रेटिंग देखेंगे।</string>
     <string name="review_hint">कुछ और कहना है? (ज़रूरी नहीं)</string>
     <string name="action_not_done">अभी पूरा नहीं</string>
     <string name="action_confirm_rate">पक्का करें</string>

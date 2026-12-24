@@ -153,6 +153,16 @@ fun WelcomeScreen(
         }
 
         Spacer(modifier = Modifier.height(Spacing.xl))
+        // Before the buttons, so nobody makes an account expecting real helpers to come.
+        Text(
+            text = stringResource(R.string.welcome_demo_notice),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(Spacing.md))
         FixButton(text = stringResource(R.string.action_sign_in), onClick = onSignInClick)
         Spacer(modifier = Modifier.height(Spacing.md))
         FixButton(

@@ -1,5 +1,22 @@
 # Changelog
 
+## The app says what it is, and the distance choice is gone
+
+Numbers 4 and 6 of the third product audit, and the demo label from number 1.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| The 5/10/25/50 km choice is gone from posting, along with its line on the review step and on job cards | It limited nothing: the app does not know where helpers are, and every helper saw every job. | Low. One less thing to fill in. |
+| "Nearby" and "trusted" are gone from the welcome, role, profile and helper screens and the Terms, in both languages | Nobody is checked, and nothing is sorted or limited by place. | None. |
+| After posting, and while a task waits, the app says it is saved on this phone and does not reach other phones | It said "Helpers can see it now", so a customer would wait for people who could never see it. | None. |
+| Welcome says "Demo: everything stays on this phone" above the buttons | So nobody makes an account expecting real helpers. | None. |
+| Empty helper lists and the rating prompt speak of this phone; "Your location is safe with us" is now "Who sees your address" | The first two promised customers on other phones; the last promised something the app cannot show. | None. |
+
+**No schema change.** `selectedDistance` stays in the database and keeps what older tasks and drafts
+hold; it is just not asked for or shown. Rollback is a plain commit revert.
+
+**Not run on a device.**
+
 ## Nobody can do, or rate, their own job
 
 Number 5 of the third product audit.

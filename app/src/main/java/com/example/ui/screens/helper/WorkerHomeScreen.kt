@@ -116,9 +116,9 @@ fun WorkSummaryGrid(stats: HelperStats) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         BentoStat(
             value = stats.availableNow.toString(),
-            label = stringResource(R.string.worker_stat_open_nearby),
+            label = stringResource(R.string.worker_stat_open),
             colors = Bento.Tangerine,
-            icon = Icons.Default.NearMe,
+            icon = Icons.Default.WorkOutline,
             caption = if (stats.activeNow > 0) {
                 pluralStringResource(R.plurals.jobs_in_progress, stats.activeNow, stats.activeNow)
             } else {

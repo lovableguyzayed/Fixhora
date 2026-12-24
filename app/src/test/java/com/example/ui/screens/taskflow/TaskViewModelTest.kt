@@ -9,6 +9,8 @@ import com.example.data.location.LocationProvider
 import com.example.data.media.TaskPhotoStore
 import com.example.data.repository.TaskRepository
 import com.example.data.room.AppDatabase
+import com.example.data.room.TaskEntity
+import com.example.data.room.TaskStatus
 import com.example.data.session.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -99,5 +101,37 @@ class TaskViewModelTest {
     assertNull(viewModel.uiState.value.longitude)
     // They chose this text themselves; only what the phone filled in is taken back out.
     assertEquals("Sector 62, Noida", viewModel.uiState.value.locationQuery)
+  }
+
+  /** The distance choice is gone from the screens, but drafts written before that still hold one. */
+  @Test
+  fun `a draft from when a distance was asked for still opens and posts`() = runBlocking {
+    val context: Context = ApplicationProvider.getApplicationContext()
+    val repository = TaskRepository(database)
+    repository.saveDraft(
+      TaskEntity(
+        status = TaskStatus.DRAFT,
+        ownerId = TaskEntity.GUEST_OWNER_ID,
+        categoryId = "repairs",
+        locationQuery = "Noida",
+        useCurrentLocation = false,
+        selectedDistance = 25,
+        descriptionTitle = "Old draft",
+        descriptionDetails = "",
+        minBudget = "",
+        maxBudget = "",
+        photoUris = "",
+      )
+    )
+    val reopened =
+      TaskViewModel(repository, SessionManager(context), TaskPhotoStore(context), LocationProvider(context))
+    withTimeout(10_000) { reopened.uiState.first { it.descriptionTitle == "Old draft" } }
+
+    reopened.submitTask()
+    withTimeout(10_000) { reopened.submitState.first { it == SubmitState.SUCCESS } }
+
+    val posted = database.taskDao().getAllPostedTasks().first().single()
+    assertEquals("Old draft", posted.descriptionTitle)
+    assertEquals(25, posted.selectedDistance)
   }
 }

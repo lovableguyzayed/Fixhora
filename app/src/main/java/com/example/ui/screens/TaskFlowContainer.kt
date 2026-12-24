@@ -5,7 +5,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
@@ -182,6 +184,8 @@ private fun TaskPostedScreen(onViewTasks: () -> Unit, onBackHome: () -> Unit) {
             .fillMaxSize()
             .background(colors.background)
             .systemBarsPadding()
+            // At a large font size the text alone can fill the screen and push the buttons off it.
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.xl),
         verticalArrangement = Arrangement.Center
     ) {
