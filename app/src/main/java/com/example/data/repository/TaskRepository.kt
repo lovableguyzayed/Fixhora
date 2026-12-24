@@ -2,16 +2,23 @@ package com.example.data.repository
 
 import androidx.room.withTransaction
 import com.example.data.room.AppDatabase
+import com.example.data.room.JobOfferEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedByHelper
+import com.example.data.room.declinedHelperIds
+import com.example.data.room.isOpenToHelpers
 import com.example.data.room.replacingHelper
+import com.example.data.room.wasReplaced
+import com.example.data.room.withoutDeclineBy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class TaskRepository(private val database: AppDatabase) {
 
   private val taskDao = database.taskDao()
+
+  private val offerDao = database.jobOfferDao()
 
   /** Tasks a helper can still pick up. */
   val openTasks: Flow<List<TaskEntity>> = taskDao.getTasksByStatus(TaskStatus.SUBMITTED)
@@ -81,9 +88,67 @@ class TaskRepository(private val database: AppDatabase) {
   suspend fun deleteTask(taskId: Int) {
     database.withTransaction {
       database.chatDao().deleteMessagesForTask(taskId)
+      offerDao.deleteForTask(taskId)
       taskDao.deleteTaskById(taskId)
     }
   }
+
+  // ------------------------------------------------------------------ offers
+
+  /** Everyone who wants [taskId], first to ask first. */
+  fun offersFor(taskId: Int): Flow<List<JobOfferEntity>> = offerDao.observeForTask(taskId)
+
+  /** The tasks [helperId] has offered to do. */
+  fun offeredTaskIds(helperId: String): Flow<List<Int>> = offerDao.observeTaskIdsFor(helperId)
+
+  /** How many helpers want each task; tasks nobody wants yet are absent. */
+  val offerCounts: Flow<Map<Int, Int>> =
+    offerDao.observeCounts().map { counts -> counts.associate { it.taskId to it.offers } }
+
+  /**
+   * [helperId] says they can do the job. Nothing about the customer is revealed by it. Does nothing
+   * on a job that is no longer open, or for a helper the customer has already replaced on it.
+   */
+  suspend fun offerToHelp(taskId: Int, helperId: String) {
+    database.withTransaction {
+      val task = taskDao.findById(taskId) ?: return@withTransaction
+      if (!task.isOpenToHelpers() || task.wasReplaced(helperId)) return@withTransaction
+      // Offering after an earlier "not for me" takes that back.
+      if (helperId in task.declinedHelperIds()) taskDao.updateTask(task.withoutDeclineBy(helperId))
+      offerDao.insert(JobOfferEntity(taskId, helperId))
+    }
+  }
+
+  suspend fun withdrawOffer(taskId: Int, helperId: String) = offerDao.delete(taskId, helperId)
+
+  /** "Not for me": out of this helper's feed, together with any offer they had made. */
+  suspend fun declineJob(taskId: Int, helperId: String) {
+    database.withTransaction {
+      offerDao.delete(taskId, helperId)
+      taskDao.findById(taskId)?.let { taskDao.updateTask(it.declinedByHelper(helperId)) }
+    }
+  }
+
+  /**
+   * The customer picks [helperId], which is what gives them the job, the address and the number.
+   *
+   * Returns false, changing nothing, if that helper has taken the offer back or the job is no longer
+   * open. The other offers are kept, in case this helper drops out.
+   */
+  suspend fun chooseHelper(taskId: Int, helperId: String): Boolean =
+    database.withTransaction {
+      val task = taskDao.findById(taskId)
+      if (task == null || !task.isOpenToHelpers() || offerDao.find(taskId, helperId) == null) {
+        false
+      } else {
+        taskDao.updateTask(
+          task.copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = helperId, cancelReason = null)
+        )
+        true
+      }
+    }
+
+  // ------------------------------------------------------------------ leaving a job
 
   /**
    * The helper gives up a job they had taken: it opens to everyone else again, and the customer is
@@ -119,6 +184,7 @@ class TaskRepository(private val database: AppDatabase) {
       val task = taskDao.findById(taskId) ?: return@withTransaction
       if (!task.status.isActiveEngagement) return@withTransaction
       val changed = change(task) ?: return@withTransaction
+      task.acceptedByHelperId?.let { offerDao.delete(taskId, it) }
       taskDao.updateTask(changed.copy(status = TaskStatus.SUBMITTED, acceptedByHelperId = null))
       database.chatDao().deleteMessagesForTask(taskId)
     }

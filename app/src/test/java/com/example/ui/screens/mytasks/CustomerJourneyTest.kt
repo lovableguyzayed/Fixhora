@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.FixhoraApplication
 import com.example.R
+import com.example.data.repository.AuthResult
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.ui.screens.helper.HelperFlowContainer
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +66,8 @@ class CustomerJourneyTest {
 
   @Before
   fun open() {
+    // The session outlives one test: its store is shared by the whole process.
+    runBlocking { app.sessionManager.signOut() }
     val customer = MyTasksViewModel(app.taskRepository, app.chatRepository, app.sessionManager, app.taskPhotoStore, app.userRepository)
     val helper = HelperViewModel(app.taskRepository, app.chatRepository, app.userRepository, app.sessionManager)
     compose.setContent {
@@ -166,28 +170,64 @@ class CustomerJourneyTest {
     compose.onAllNodesWithText(text(R.string.mytasks_cancel_action)).assertCountEquals(0)
   }
 
+  private fun signInAsHelper(): String = runBlocking {
+    val result = app.userRepository.register("Suresh Kumar", "9876500000", null, "password123")
+    val id = (result as AuthResult.Success).user.id
+    app.sessionManager.signIn(id)
+    id
+  }
+
   @Test
-  fun `a helper sees only the area until they take the job, and can give it back`() {
+  fun `a helper offers, the customer chooses, and only then is the address shown`() {
     val id = seedJob(TaskStatus.SUBMITTED)
+    val helperId = signInAsHelper()
     side = Side.HELPER
     tap(text(R.string.nav_tasks))
     waitForText("Fix the geyser")
-
     compose.onNodeWithText("Kavi Nagar, Ghaziabad, Uttar Pradesh 201002").assertExists()
+
+    compose.onAllNodesWithText(text(R.string.action_offer)).onFirst().performClick()
+    waitForText(text(R.string.worker_offer_sent))
+    assertEquals("an offer must not take the job", TaskStatus.SUBMITTED, row(id).status)
     compose.onAllNodesWithText("H-No 42", substring = true).assertCountEquals(0)
     compose.onAllNodesWithText("Second floor", substring = true).assertCountEquals(0)
 
-    compose.onAllNodesWithText(text(R.string.action_accept)).onFirst().performClick()
+    // The customer, who posted as a guest on this phone.
+    runBlocking { app.sessionManager.signOut() }
+    side = Side.CUSTOMER
+    tap(text(R.string.customer_tab_my_tasks))
+    waitForText(compose.activity.resources.getQuantityString(R.plurals.offers_ready, 1, 1))
+    tap("Fix the geyser")
+    waitForText("Suresh Kumar")
+    tap(text(R.string.action_choose_helper))
+    tap(text(R.string.choose_confirm))
     compose.waitUntil(15_000) { row(id).status == TaskStatus.ACCEPTED }
+    assertEquals(helperId, row(id).acceptedByHelperId)
+
+    runBlocking { app.sessionManager.signIn(helperId) }
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
     waitForText(text(R.string.worker_release_action))
     compose.onAllNodesWithText("H-No 42", substring = true).assertCountEquals(1)
 
     compose.onNodeWithText(text(R.string.worker_release_action)).performScrollTo().performClick()
     tap(text(R.string.worker_release_confirm))
-
     compose.waitUntil(15_000) { row(id).status == TaskStatus.SUBMITTED }
     compose.waitUntil(15_000) {
       compose.onAllNodesWithText("H-No 42", substring = true).fetchSemanticsNodes().isEmpty()
     }
+  }
+
+  @Test
+  fun `a guest is asked to sign in before offering`() {
+    seedJob(TaskStatus.SUBMITTED)
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
+    waitForText("Fix the geyser")
+
+    compose.onAllNodesWithText(text(R.string.action_offer)).onFirst().performClick()
+
+    waitForText(text(R.string.worker_signin_title))
+    assertTrue(runBlocking { app.taskRepository.offerCounts.first() }.isEmpty())
   }
 }

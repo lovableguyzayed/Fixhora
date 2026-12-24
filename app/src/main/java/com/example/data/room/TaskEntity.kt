@@ -84,6 +84,10 @@ fun TaskEntity.declinedHelperIds(): Set<String> =
 fun TaskEntity.declinedByHelper(helperId: String): TaskEntity =
   copy(declinedBy = (declinedHelperIds() + helperId).joinToString(TaskEntity.ID_SEPARATOR))
 
+/** This task with [helperId]'s earlier "not for me" taken back. A replacement by the customer stays. */
+fun TaskEntity.withoutDeclineBy(helperId: String): TaskEntity =
+  copy(declinedBy = (declinedHelperIds() - helperId).joinToString(TaskEntity.ID_SEPARATOR).ifEmpty { null })
+
 /**
  * This task with [helperId] taken off it by the customer: out of that helper's feed, and marked so
  * they are not offered it again.
@@ -93,6 +97,9 @@ fun TaskEntity.replacingHelper(helperId: String): TaskEntity =
 
 /** Whether the customer took [helperId] off this task to find somebody else. */
 fun TaskEntity.wasReplaced(helperId: String): Boolean = TaskEntity.replacedMark(helperId) in declinedHelperIds()
+
+/** Nobody has this task yet. `REJECTED` was written by builds before v4 and never closed a task. */
+fun TaskEntity.isOpenToHelpers(): Boolean = status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED
 
 /** Whether this task is waiting again because the helper who had it gave it up. */
 fun TaskEntity.helperLeft(): Boolean = status == TaskStatus.SUBMITTED && cancelReason == TaskEntity.HELPER_LEFT

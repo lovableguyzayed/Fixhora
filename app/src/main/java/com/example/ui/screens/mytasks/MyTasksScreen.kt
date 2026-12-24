@@ -35,12 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.room.TaskEntity
+import com.example.data.room.isOpenToHelpers
 import com.example.ui.components.BentoCard
 import com.example.ui.components.BentoTag
 import com.example.ui.components.EmptyState
@@ -74,6 +76,8 @@ fun MyTasksScreen(
   onPostTask: () -> Unit,
   onBack: () -> Unit = {},
   onOpenSettings: () -> Unit = {},
+  /** How many helpers have offered to do each task, by task id. */
+  offerCounts: Map<Int, Int> = emptyMap(),
 ) {
   Column(modifier = Modifier.fillMaxSize()) {
     // This tab had no heading and no way back to the role choice except the system back gesture.
@@ -109,7 +113,13 @@ fun MyTasksScreen(
         contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
       ) {
-        items(tasks, key = { it.id }) { task -> MyTaskCard(task = task, onClick = { onOpenTask(task.id) }) }
+        items(tasks, key = { it.id }) { task ->
+          MyTaskCard(
+            task = task,
+            offers = if (task.isOpenToHelpers()) offerCounts[task.id] ?: 0 else 0,
+            onClick = { onOpenTask(task.id) },
+          )
+        }
       }
     }
   }
@@ -117,7 +127,7 @@ fun MyTasksScreen(
 
 /** One posted task, as a card in its category's colour. The whole card opens the task. */
 @Composable
-private fun MyTaskCard(task: TaskEntity, onClick: () -> Unit) {
+private fun MyTaskCard(task: TaskEntity, offers: Int, onClick: () -> Unit) {
   val colors = FixTheme.colors
   val bento = categoryBento(task.categoryId)
   val category = dummyCategories.find { it.id == task.categoryId }
@@ -132,8 +142,12 @@ private fun MyTaskCard(task: TaskEntity, onClick: () -> Unit) {
         }
         BentoTag(
           text =
-            if (awaitsCustomerConfirmation(task)) stringResource(R.string.status_confirm_needed)
-            else customerStatusLabel(task.status),
+            when {
+              awaitsCustomerConfirmation(task) -> stringResource(R.string.status_confirm_needed)
+              // The task is waiting for the customer now, not for a helper.
+              offers > 0 -> pluralStringResource(R.plurals.offers_ready, offers, offers)
+              else -> customerStatusLabel(task.status)
+            },
           colors = bento,
         )
       }

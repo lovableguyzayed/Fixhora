@@ -11,7 +11,11 @@ import com.example.data.room.photoUriList
  * The privacy policy promises that deleting an account removes everything it posted; this is where
  * that promise is kept.
  */
-class AccountRepository(private val database: AppDatabase) {
+class AccountRepository(
+  private val database: AppDatabase,
+  /** Removes what lives outside the database, such as the copies kept before an upgrade. */
+  private val onAccountDeleted: () -> Unit = {},
+) {
 
   /**
    * Deletes [userId]'s account and everything it posted, in one transaction, and returns the stored
@@ -22,14 +26,22 @@ class AccountRepository(private val database: AppDatabase) {
    * too: the next helper must not inherit a conversation with somebody else. Finished jobs are left
    * as they are; they are the customer's record of work that was done.
    */
-  suspend fun deleteAccount(userId: String): List<String> =
+  suspend fun deleteAccount(userId: String): List<String> {
+    val photos = deleteRows(userId)
+    onAccountDeleted()
+    return photos
+  }
+
+  private suspend fun deleteRows(userId: String): List<String> =
     database.withTransaction {
       val taskDao = database.taskDao()
       val chatDao = database.chatDao()
+      val offerDao = database.jobOfferDao()
 
       val owned = taskDao.allTasksOwnedBy(userId)
       owned.forEach { task ->
         chatDao.deleteMessagesForTask(task.id)
+        offerDao.deleteForTask(task.id)
         taskDao.deleteTaskById(task.id)
       }
 
@@ -41,6 +53,7 @@ class AccountRepository(private val database: AppDatabase) {
           taskDao.updateTask(task.copy(status = TaskStatus.SUBMITTED, acceptedByHelperId = null))
         }
 
+      offerDao.deleteByHelper(userId)
       database.userDao().deleteById(userId)
       owned.flatMap { it.photoUriList() }
     }

@@ -9,8 +9,8 @@ import com.example.data.repository.UserRepository
 import com.example.data.room.ChatMessageEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
-import com.example.data.room.declinedByHelper
 import com.example.data.session.SessionManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,10 +18,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HelperViewModel(
   private val repository: TaskRepository,
   private val chatRepository: ChatRepository,
@@ -44,13 +46,19 @@ class HelperViewModel(
   /** Every posted task, whatever its state. */
   private val postedTasks: StateFlow<List<TaskEntity>> = repository.allPostedTasks.asState(emptyList())
 
+  /** The jobs this helper has said they can do. */
+  val offeredTaskIds: StateFlow<Set<Int>> =
+    helperId.flatMapLatest { repository.offeredTaskIds(it) }.map { it.toSet() }.asState(emptySet())
+
   /** Jobs open to this helper: not yet taken, and not ones they turned down. */
   val availableTasks: StateFlow<List<TaskEntity>> =
     combine(postedTasks, helperId) { tasks, me -> tasks.filter { it.isOpenFor(me) } }.asState(emptyList())
 
   /** This helper's world: what is open to them, what they took, and what they declined. */
   val allTasks: StateFlow<List<TaskEntity>> =
-    combine(postedTasks, helperId) { tasks, me -> tasks.filterFor(TaskTab.ALL, "", helperId = me) }
+    combine(postedTasks, helperId, offeredTaskIds) { tasks, me, offered ->
+        tasks.filterFor(TaskTab.ALL, "", helperId = me, offered = offered)
+      }
       .asState(emptyList())
 
   /**
@@ -78,8 +86,10 @@ class HelperViewModel(
 
   /** Mobile numbers of the customers whose jobs this helper holds, so the card can ring them. */
   val ownerMobiles: StateFlow<Map<String, String>> =
-    allTasks
-      .map { tasks -> tasks.filter { it.status.isActiveEngagement }.map { it.ownerId }.distinct().sorted() }
+    combine(allTasks, helperId) { tasks, me ->
+        // Theirs, not merely in their list: a job that went to another helper is in it too.
+        tasks.filter { it.status.isActiveEngagement && it.isTakenBy(me) }.map { it.ownerId }.distinct().sorted()
+      }
       .distinctUntilChanged()
       .map { ids ->
         ids.mapNotNull { id -> userRepository.findById(id)?.mobile?.takeIf { it.isNotBlank() }?.let { id to it } }.toMap()
@@ -110,8 +120,13 @@ class HelperViewModel(
   val selectedTab: StateFlow<TaskTab> = _selectedTab.asStateFlow()
 
   val filteredTasks: StateFlow<List<TaskEntity>> =
-    combine(allTasks, _selectedTab, _taskQuery, _categoryTitles, helperId) { tasks, tab, query, titles, me ->
-        tasks.filterFor(tab, query, titles, helperId = me)
+    combine(allTasks, _selectedTab, _taskQuery, _categoryTitles, combine(helperId, offeredTaskIds, ::Pair)) {
+        tasks,
+        tab,
+        query,
+        titles,
+        (me, offered) ->
+        tasks.filterFor(tab, query, titles, helperId = me, offered = offered)
       }
       .asState(emptyList())
 
@@ -196,13 +211,21 @@ class HelperViewModel(
 
   // ------------------------------------------------------------------ task actions
 
-  /** Takes the job, recording who took it so the customer can see and reach them. */
-  fun acceptTask(task: TaskEntity) {
-    viewModelScope.launch {
-      repository.updateTask(
-        task.copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = helperId.value, cancelReason = null)
-      )
-    }
+  /** The customer chooses by who is offering, and a guest is nobody they could tell apart. */
+  val canOffer: Boolean
+    get() = helperId.value != TaskEntity.GUEST_OWNER_ID
+
+  /**
+   * "I can do it". Asks for the job rather than taking it: the customer sees who is offering and
+   * picks one, and only that helper gets the address and the number.
+   */
+  fun offerToHelp(task: TaskEntity) {
+    if (!canOffer) return
+    viewModelScope.launch { repository.offerToHelp(task.id, helperId.value) }
+  }
+
+  fun withdrawOffer(task: TaskEntity) {
+    viewModelScope.launch { repository.withdrawOffer(task.id, helperId.value) }
   }
 
   /** "I can't do this job": gives a taken job back, so the customer is not left waiting. */
@@ -215,7 +238,7 @@ class HelperViewModel(
    * which took it off every helper's list while the customer was still told no one had taken it.
    */
   fun rejectTask(task: TaskEntity) {
-    viewModelScope.launch { repository.updateTask(task.declinedByHelper(helperId.value)) }
+    viewModelScope.launch { repository.declineJob(task.id, helperId.value) }
   }
 
   fun startTask(task: TaskEntity) = updateStatus(task, TaskStatus.IN_PROGRESS)

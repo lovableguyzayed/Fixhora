@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.room.TaskEntity
 import com.example.data.room.fullAddress
+import com.example.data.seed.DemoDataSeeder
+import com.example.ui.components.BentoAction
+import com.example.ui.components.BentoActionRow
 import com.example.ui.components.BentoCard
 import com.example.ui.components.BentoTag
 import com.example.ui.components.CircleIconButton
@@ -211,5 +214,38 @@ private fun JobMeta(icon: ImageVector, text: String, colors: BentoColors, emphas
       maxLines = 2,
       overflow = TextOverflow.Ellipsis,
     )
+  }
+}
+
+/**
+ * What a helper can do about a job nobody has yet: say they want it, or that they do not.
+ *
+ * Shared by Home, Map and Tasks, so an offer looks the same everywhere. Once [offered] the card
+ * stays where it is and says what happens next, instead of disappearing.
+ */
+@Composable
+fun ColumnScope.OpenJobActions(
+  task: TaskEntity,
+  offered: Boolean,
+  bento: BentoColors,
+  onOffer: () -> Unit,
+  onWithdraw: () -> Unit,
+  /** Left out where they have already said it. */
+  onDecline: (() -> Unit)?,
+) {
+  if (offered) {
+    val note =
+      // Nobody is behind a sample job, so waiting for its customer would be waiting for ever.
+      if (task.ownerId == DemoDataSeeder.DEMO_OWNER_ID) R.string.worker_offer_sent_demo else R.string.worker_offer_sent
+    Text(stringResource(note), style = MaterialTheme.typography.bodyMedium, color = bento.onFill)
+    Spacer(Modifier.height(Spacing.sm))
+    BentoActionRow { BentoAction(stringResource(R.string.action_withdraw_offer), onWithdraw, bento, filled = false) }
+  } else {
+    BentoActionRow {
+      if (onDecline != null) {
+        BentoAction(stringResource(R.string.action_not_for_me), onDecline, bento, filled = false)
+      }
+      BentoAction(stringResource(R.string.action_offer), onOffer, bento, filled = true)
+    }
   }
 }

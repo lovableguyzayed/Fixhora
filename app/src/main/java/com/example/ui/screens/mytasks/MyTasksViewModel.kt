@@ -20,6 +20,7 @@ import com.example.ui.format.isCancellableByCustomer
 import com.example.ui.format.isDeletableByCustomer
 import com.example.ui.format.ratingSummaryOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,9 @@ data class AssignedHelper(
   val about: String?,
   val rating: RatingSummary?,
 )
+
+/** A helper who has offered to do the open task, for the customer to choose from. */
+data class InterestedHelper(val helperId: String, val profile: AssignedHelper)
 
 /**
  * The customer's own tasks, and the conversation on each one.
@@ -107,23 +111,48 @@ class MyTasksViewModel(
       .map { it?.acceptedByHelperId }
       .distinctUntilChanged()
       .flatMapLatest { helperId ->
-        if (helperId == null) {
-          flowOf(null)
+        if (helperId == null) flowOf(null) else helperProfile(helperId)
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+  private fun helperProfile(helperId: String): Flow<AssignedHelper> {
+    val users = userRepository
+    val profile = if (users == null) flowOf(null) else users.observeUser(helperId)
+    return combine(profile, taskRepository.ratingsFor(helperId)) { user, ratings ->
+      AssignedHelper(
+        name = user?.fullName,
+        mobile = user?.mobile?.takeIf { it.isNotBlank() },
+        skills = user?.skillIds().orEmpty(),
+        about = user?.about?.trim()?.takeIf { it.isNotEmpty() },
+        rating = ratingSummaryOf(ratings),
+      )
+    }
+  }
+
+  /** Everyone who has said they can do the open task, first to offer first. */
+  val offers: StateFlow<List<InterestedHelper>> =
+    _openTaskId
+      .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else taskRepository.offersFor(id) }
+      .flatMapLatest { offers ->
+        if (offers.isEmpty()) {
+          flowOf(emptyList())
         } else {
-          val users = userRepository
-          val profile = if (users == null) flowOf(null) else users.observeUser(helperId)
-          combine(profile, taskRepository.ratingsFor(helperId)) { user, ratings ->
-            AssignedHelper(
-              name = user?.fullName,
-              mobile = user?.mobile?.takeIf { it.isNotBlank() },
-              skills = user?.skillIds().orEmpty(),
-              about = user?.about?.trim()?.takeIf { it.isNotEmpty() },
-              rating = ratingSummaryOf(ratings),
-            )
+          combine(offers.map { offer -> helperProfile(offer.helperId).map { InterestedHelper(offer.helperId, it) } }) {
+            it.toList()
           }
         }
       }
-      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+  /** How many helpers want each task, so the list can say which ones are waiting for a choice. */
+  val offerCounts: StateFlow<Map<Int, Int>> =
+    taskRepository.offerCounts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+  /** Gives the open task to [helperId]: from here on they see the address and can call. */
+  fun chooseHelper(helperId: String) {
+    val task = openTask.value ?: return
+    viewModelScope.launch { taskRepository.chooseHelper(task.id, helperId) }
+  }
 
   fun openTask(taskId: Int) {
     _openTaskId.value = taskId

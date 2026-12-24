@@ -3,6 +3,8 @@ package com.example.ui.screens.helper
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedHelperIds
+import com.example.data.room.isOpenToHelpers
+import com.example.data.room.wasReplaced
 import com.example.ui.format.RatingSummary
 import com.example.ui.format.publicArea
 import com.example.ui.format.ratingSummaryOf
@@ -17,6 +19,8 @@ import com.example.ui.format.ratingSummaryOf
 enum class TaskTab(val status: TaskStatus?) {
   ALL(null),
   NEW(TaskStatus.SUBMITTED),
+  /** Jobs this helper has offered to do, waiting for the customer to choose. */
+  OFFERED(TaskStatus.SUBMITTED),
   ACCEPTED(TaskStatus.ACCEPTED),
   IN_PROGRESS(TaskStatus.IN_PROGRESS),
   COMPLETED(TaskStatus.COMPLETED),
@@ -80,32 +84,68 @@ fun TaskEntity.isDeclinedAndOpen(helperId: String): Boolean =
 fun TaskEntity.wasCancelledOn(helperId: String): Boolean =
   status == TaskStatus.CANCELLED && acceptedByHelperId == helperId
 
+/** Where one helper stands on one job. Decides what their card says and what it may show. */
+enum class JobStanding {
+  /** Nobody has it, and this helper has not said anything yet. */
+  OPEN,
+  /** This helper said they can do it; the customer has not chosen. */
+  OFFERED,
+  /** The customer chose this helper. The only standing that opens the address, chat and number. */
+  TAKEN,
+  /** This helper offered and the customer chose somebody else. */
+  NOT_CHOSEN,
+  /** This helper said "not for me". */
+  DECLINED,
+  /** The customer took this helper off the job to find another. */
+  REPLACED,
+  /** The customer called it off after choosing this helper. */
+  CANCELLED,
+  /** Nothing to do with this helper. */
+  NONE,
+}
+
+/** [offered] is whether [helperId] has an offer on this task. */
+fun TaskEntity.standingFor(helperId: String, offered: Boolean): JobStanding =
+  when {
+    isTakenBy(helperId) -> JobStanding.TAKEN
+    wasCancelledOn(helperId) -> JobStanding.CANCELLED
+    isOpenToHelpers() ->
+      when {
+        wasReplaced(helperId) -> JobStanding.REPLACED
+        isDeclinedBy(helperId) -> JobStanding.DECLINED
+        offered -> JobStanding.OFFERED
+        else -> JobStanding.OPEN
+      }
+    // Said once, while the work is going on. After that it is somebody else's history.
+    offered && status.isActiveEngagement -> JobStanding.NOT_CHOSEN
+    else -> JobStanding.NONE
+  }
+
 /**
  * Applies the selected tab and the search box together.
  *
- * With a [helperId], each tab shows that helper's view: open jobs they have not declined, jobs they
- * took, and jobs they turned down. Without one it filters on status alone.
+ * With a [helperId], each tab shows that helper's view, by [JobStanding]; [offered] is the ids of
+ * the tasks they have offered to do. Without one it filters on status alone.
  */
 fun List<TaskEntity>.filterFor(
   tab: TaskTab,
   query: String,
   categoryTitles: Map<String, String> = emptyMap(),
   helperId: String? = null,
+  offered: Set<Int> = emptySet(),
 ): List<TaskEntity> =
   filter { task ->
     val inTab =
       if (helperId == null) {
         tab.status == null || task.status == tab.status
       } else {
+        val standing = task.standingFor(helperId, task.id in offered)
         when (tab) {
-          TaskTab.ALL ->
-            task.isOpenFor(helperId) ||
-              task.isTakenBy(helperId) ||
-              task.isDeclinedAndOpen(helperId) ||
-              task.wasCancelledOn(helperId)
-          TaskTab.NEW -> task.isOpenFor(helperId)
-          TaskTab.DECLINED -> task.isDeclinedAndOpen(helperId)
-          else -> task.isTakenBy(helperId) && task.status == tab.status
+          TaskTab.ALL -> standing != JobStanding.NONE
+          TaskTab.NEW -> standing == JobStanding.OPEN
+          TaskTab.OFFERED -> standing == JobStanding.OFFERED
+          TaskTab.DECLINED -> standing == JobStanding.DECLINED || standing == JobStanding.REPLACED
+          else -> standing == JobStanding.TAKEN && task.status == tab.status
         }
       }
     inTab && task.matchesQuery(query, categoryTitles)

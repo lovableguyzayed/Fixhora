@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.room.AppDatabase
 import com.example.data.room.ChatMessageEntity
+import com.example.data.room.JobOfferEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.UserEntity
@@ -92,7 +93,11 @@ class AccountRepositoryTest {
 
   @Test
   fun `deleting an account removes the user, everything they posted and its threads`() = runBlocking {
+    var cleared = 0
+    val repository = AccountRepository(database, onAccountDeleted = { cleared++ })
     database.userDao().insert(user("me", "9000000001"))
+    database.jobOfferDao().insert(JobOfferEntity(taskId = 1, helperId = "other"))
+    database.jobOfferDao().insert(JobOfferEntity(taskId = 9, helperId = "me"))
     database.taskDao().insertTask(task(1, "me", TaskStatus.SUBMITTED, photos = "file:///a.jpg\nfile:///b.jpg"))
     database.taskDao().insertTask(task(2, "me", TaskStatus.DRAFT, photos = "file:///c.jpg"))
     message(1)
@@ -103,6 +108,8 @@ class AccountRepositoryTest {
     assertTrue(database.taskDao().allTasksOwnedBy("me").isEmpty())
     assertEquals(0, messageCount(1))
     assertEquals(setOf("file:///a.jpg", "file:///b.jpg", "file:///c.jpg"), photos.toSet())
+    assertTrue("offers on their tasks and offers they made", database.jobOfferDao().observeCounts().first().isEmpty())
+    assertEquals("copies outside the database", 1, cleared)
   }
 
   @Test

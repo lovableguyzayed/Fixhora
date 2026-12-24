@@ -349,6 +349,7 @@ private fun AppNavHost(
       HelperFlowContainer(
         onBackToRoles = { navController.popBackStack() },
         onOpenSettings = { navController.navigate(Screen.Settings.route) },
+        onSignIn = { navController.navigateClearingBackStack(Screen.Welcome.route) },
         viewModel = helperViewModel,
       )
     }

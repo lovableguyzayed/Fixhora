@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +60,7 @@ import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.fullAddress
 import com.example.data.room.helperLeft
+import com.example.data.room.isOpenToHelpers
 import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
@@ -113,6 +117,8 @@ fun MyTaskDetailScreen(
   onConfirmCompletion: (rating: Int, review: String) -> Unit = { _, _ -> },
   onReopenTask: () -> Unit = {},
   onFindAnotherHelper: () -> Unit = {},
+  offers: List<InterestedHelper> = emptyList(),
+  onChooseHelper: (helperId: String) -> Unit = {},
 ) {
   val colors = FixTheme.colors
   val context = LocalContext.current
@@ -120,6 +126,38 @@ fun MyTaskDetailScreen(
   var confirmingCancel by rememberSaveable { mutableStateOf(false) }
   var confirmingDelete by rememberSaveable { mutableStateOf(false) }
   var confirmingReplace by rememberSaveable { mutableStateOf(false) }
+  var choosing by rememberSaveable { mutableStateOf<String?>(null) }
+  // Offers outlive the choice, in case the chosen helper drops out, but are only asked about while
+  // there is a choice to make.
+  val openOffers = if (task.isOpenToHelpers()) offers else emptyList()
+
+  openOffers.firstOrNull { it.helperId == choosing }?.let { chosen ->
+    AppDialog(
+      onDismissRequest = { choosing = null },
+      title = {
+        Text(
+          stringResource(R.string.choose_title, chosen.profile.name ?: stringResource(R.string.helper_fallback_name)),
+          fontWeight = FontWeight.SemiBold,
+        )
+      },
+      text = { Text(stringResource(R.string.choose_body)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            choosing = null
+            onChooseHelper(chosen.helperId)
+          }
+        ) {
+          Text(stringResource(R.string.choose_confirm), color = colors.primary, fontWeight = FontWeight.SemiBold)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { choosing = null }) {
+          Text(stringResource(R.string.update_action_not_now), color = colors.textSecondary)
+        }
+      },
+    )
+  }
 
   if (confirmingDelete) {
     AppDialog(
@@ -208,7 +246,14 @@ fun MyTaskDetailScreen(
         )
       }
 
+      val listState = rememberLazyListState()
+      // The list opens at its end, on the latest message. With a choice waiting, that end is the
+      // last helper on it, so start from the top instead.
+      LaunchedEffect(openOffers.isNotEmpty()) {
+        if (openOffers.isNotEmpty()) listState.scrollToItem(listState.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+      }
       LazyColumn(
+        state = listState,
         modifier = Modifier.weight(1f).fillMaxWidth(),
         // Newest first, matching the DAO's ORDER BY timestamp DESC, so the list opens on the latest
         // message. Top-aligned so a short thread sits under the summary instead of at the bottom.
@@ -248,9 +293,35 @@ fun MyTaskDetailScreen(
           }
         }
 
+        // The list is laid out from the bottom up, so the first to offer is added last.
+        items(openOffers.asReversed(), key = { "offer-" + it.helperId }) { offer ->
+          OfferCard(
+            helper = offer.profile,
+            onChoose = { choosing = offer.helperId },
+            modifier = Modifier.padding(bottom = Spacing.sm),
+          )
+        }
+        if (openOffers.isNotEmpty()) {
+          item(key = "offers-title") {
+            Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.md)) {
+              Text(
+                stringResource(R.string.offers_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+              )
+              Text(
+                stringResource(R.string.offers_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+              )
+            }
+          }
+        }
+
         item(key = "summary") {
           TaskSummary(
             task = task,
+            offers = openOffers.size,
             onRequestReplace = { confirmingReplace = true },
             onRequestCancel = { confirmingCancel = true },
             onRequestDelete = { confirmingDelete = true },
@@ -301,15 +372,7 @@ private fun HelperStrip(helper: AssignedHelper?, onCall: (String) -> Unit, modif
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
-        val skills = helper?.skills.orEmpty().mapNotNull { id -> dummyCategories.firstOrNull { it.id == id } }
-        val details = listOf(ratingText(helper?.rating)) + skills.take(2).map { stringResource(it.titleRes) }
-        Text(
-          details.joinToString(" · "),
-          style = MaterialTheme.typography.bodySmall,
-          color = Bento.Cream.onFillSecondary,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
+        HelperFacts(helper)
       }
       val mobile = helper?.mobile
       if (mobile != null) {
@@ -333,6 +396,52 @@ private fun HelperStrip(helper: AssignedHelper?, onCall: (String) -> Unit, modif
         overflow = TextOverflow.Ellipsis,
       )
     }
+  }
+}
+
+/** What other customers said, and the work they do. */
+@Composable
+private fun HelperFacts(helper: AssignedHelper?) {
+  val skills = helper?.skills.orEmpty().mapNotNull { id -> dummyCategories.firstOrNull { it.id == id } }
+  val details = listOf(ratingText(helper?.rating)) + skills.take(2).map { stringResource(it.titleRes) }
+  Text(
+    details.joinToString(" · "),
+    style = MaterialTheme.typography.bodySmall,
+    color = Bento.Cream.onFillSecondary,
+    maxLines = 2,
+    overflow = TextOverflow.Ellipsis,
+  )
+}
+
+/**
+ * One helper who wants the job. Everything there is to judge them by is on the card; their number is
+ * not, because until they are chosen neither side has the other's.
+ */
+@Composable
+private fun OfferCard(helper: AssignedHelper, onChoose: () -> Unit, modifier: Modifier = Modifier) {
+  val bento = Bento.Cream
+  BentoCard(colors = bento, modifier = modifier.fillMaxWidth()) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      InitialsAvatar(name = helper.name, size = 44.dp)
+      Spacer(Modifier.width(Spacing.md))
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          helper.name ?: stringResource(R.string.helper_guest_name),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.ExtraBold,
+          color = bento.onFill,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        HelperFacts(helper)
+      }
+    }
+    helper.about?.let { about ->
+      Spacer(Modifier.height(Spacing.sm))
+      Text(about, style = MaterialTheme.typography.bodyMedium, color = bento.onFillSecondary)
+    }
+    Spacer(Modifier.height(Spacing.md))
+    BentoActionRow { BentoAction(stringResource(R.string.action_choose_helper), onChoose, bento, filled = true) }
   }
 }
 
@@ -477,6 +586,8 @@ private fun CancelTaskDialog(
 @Composable
 private fun TaskSummary(
   task: TaskEntity,
+  /** Helpers waiting to be chosen from; zero once one has been. */
+  offers: Int,
   onRequestReplace: () -> Unit,
   onRequestCancel: () -> Unit,
   onRequestDelete: () -> Unit,
@@ -491,8 +602,11 @@ private fun TaskSummary(
     ) {
       BentoTag(
         text =
-          if (awaitsCustomerConfirmation(task)) stringResource(R.string.status_confirm_needed)
-          else customerStatusLabel(task.status),
+          when {
+            awaitsCustomerConfirmation(task) -> stringResource(R.string.status_confirm_needed)
+            offers > 0 -> pluralStringResource(R.plurals.offers_ready, offers, offers)
+            else -> customerStatusLabel(task.status)
+          },
         colors = bento,
       )
       Text(
@@ -508,6 +622,7 @@ private fun TaskSummary(
         when {
           task.status == TaskStatus.COMPLETED && task.confirmedAt != null ->
             stringResource(R.string.status_detail_confirmed)
+          offers > 0 -> stringResource(R.string.status_detail_choose)
           task.helperLeft() -> stringResource(R.string.status_detail_helper_left)
           else -> customerStatusDetail(task.status)
         },

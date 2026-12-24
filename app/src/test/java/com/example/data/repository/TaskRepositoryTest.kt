@@ -272,4 +272,89 @@ class TaskRepositoryTest {
     assertEquals(TaskStatus.COMPLETED, database.taskDao().findById(id)!!.status)
     assertEquals(1, messages(id).size)
   }
+
+  // ---------------------------------------------------------------- offers
+
+  private suspend fun openJob(): Int = database.taskDao().insertTask(draft("Leak").copy(status = TaskStatus.SUBMITTED)).toInt()
+
+  private suspend fun offerIds(id: Int) = repository.offersFor(id).first().map { it.helperId }
+
+  private suspend fun current(id: Int) = database.taskDao().findById(id)!!
+
+  @Test
+  fun `offering to help does not take the job`() = runBlocking {
+    val id = openJob()
+
+    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h2")
+
+    assertEquals(setOf("h1", "h2"), offerIds(id).toSet())
+    assertEquals(mapOf(id to 2), repository.offerCounts.first())
+    assertEquals(TaskStatus.SUBMITTED, current(id).status)
+    assertNull(current(id).acceptedByHelperId)
+  }
+
+  @Test
+  fun `the job goes to the helper the customer chooses, once`() = runBlocking {
+    val id = openJob()
+    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h2")
+
+    assertTrue(repository.chooseHelper(id, "h2"))
+    assertFalse("it was already given away", repository.chooseHelper(id, "h1"))
+
+    assertEquals(TaskStatus.ACCEPTED, current(id).status)
+    assertEquals("h2", current(id).acceptedByHelperId)
+  }
+
+  @Test
+  fun `a helper who did not offer, or took it back, cannot be given the job`() = runBlocking {
+    val id = openJob()
+    repository.offerToHelp(id, "h1")
+    repository.withdrawOffer(id, "h1")
+
+    assertFalse(repository.chooseHelper(id, "h1"))
+    assertFalse(repository.chooseHelper(id, "stranger"))
+    assertEquals(TaskStatus.SUBMITTED, current(id).status)
+  }
+
+  @Test
+  fun `when the chosen helper drops out the others are still there to choose`() = runBlocking {
+    val id = openJob()
+    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h2")
+    repository.chooseHelper(id, "h1")
+
+    repository.replaceHelper(id)
+
+    assertEquals(listOf("h2"), offerIds(id))
+    repository.offerToHelp(id, "h1")
+    assertEquals("a replaced helper cannot ask again", listOf("h2"), offerIds(id))
+    assertTrue(repository.chooseHelper(id, "h2"))
+  }
+
+  @Test
+  fun `saying not for me takes an offer back, and offering takes a no back`() = runBlocking {
+    val id = openJob()
+    repository.offerToHelp(id, "h1")
+
+    repository.declineJob(id, "h1")
+    assertTrue(offerIds(id).isEmpty())
+    assertTrue("h1" in current(id).declinedHelperIds())
+
+    repository.offerToHelp(id, "h1")
+    assertEquals(listOf("h1"), offerIds(id))
+    assertFalse("h1" in current(id).declinedHelperIds())
+  }
+
+  @Test
+  fun `deleting a task deletes its offers`() = runBlocking {
+    val id = openJob()
+    repository.offerToHelp(id, "h1")
+
+    repository.deleteTask(id)
+
+    assertTrue(repository.offerCounts.first().isEmpty())
+  }
 }

@@ -9,6 +9,7 @@ import com.example.data.repository.ChatRepository
 import com.example.data.repository.TaskRepository
 import com.example.data.repository.UserRepository
 import com.example.data.room.AppDatabase
+import com.example.data.room.DatabaseBackup
 import com.example.data.seed.DemoDataSeeder
 import com.example.data.session.SessionManager
 import com.example.data.update.ApkInstaller
@@ -59,27 +60,23 @@ class FixhoraApplication : Application() {
   override fun onCreate() {
     super.onCreate()
 
+    val databaseBackup = DatabaseBackup(this)
+    databaseBackup.beforeUpgrade(AppDatabase.DATABASE_NAME, AppDatabase.VERSION)
     database =
       Room.databaseBuilder(applicationContext, AppDatabase::class.java, AppDatabase.DATABASE_NAME)
-        .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
-        .apply {
-          if (BuildConfig.DEBUG) {
-            // Schema churn is expected while developing, and a wipe is preferable to a crash loop.
-            fallbackToDestructiveMigration(dropAllTables = true)
-          } else {
-            // Release must never silently delete a user's tasks, so only the pre-release v1
-            // schema — which no shipped build ever wrote — is allowed to be dropped. Any other
-            // missing migration surfaces as an error instead of as data loss.
-            fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
-          }
-        }
+        .addMigrations(*AppDatabase.MIGRATIONS)
+        // The app must never silently delete a user's tasks, so only the pre-release v1 schema —
+        // which no shipped build ever wrote — may be dropped. Any other missing migration surfaces
+        // as an error instead of as data loss. Debug builds used to wipe everything instead, and
+        // debug builds are what people have on their phones.
+        .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
         .build()
 
     taskRepository = TaskRepository(database)
     chatRepository = ChatRepository(database.chatDao())
     userRepository = UserRepository(database.userDao())
     sessionManager = SessionManager(this)
-    accountRepository = AccountRepository(database)
+    accountRepository = AccountRepository(database, onAccountDeleted = databaseBackup::deleteAll)
     taskPhotoStore = TaskPhotoStore(this)
     locationProvider = LocationProvider(this)
     updateRepository = UpdateRepository()

@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -21,8 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Runs [AppDatabase.MIGRATION_2_3] and [AppDatabase.MIGRATION_3_4] against real, populated older
- * databases.
+ * Runs [AppDatabase.MIGRATIONS] against real, populated older databases.
  *
  * Until this existed, the migration had never executed anywhere. It is the one code path in the app
  * that can destroy a user's data: it rebuilds `tasks` by hand — CREATE / INSERT…SELECT / DROP /
@@ -142,7 +142,7 @@ class AppDatabaseMigrationTest {
    */
   private fun openMigrated(): AppDatabase =
     Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
-      .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+      .addMigrations(*AppDatabase.MIGRATIONS)
       .build()
 
   /**
@@ -381,4 +381,61 @@ class AppDatabaseMigrationTest {
       preferredLanguage = "en",
       createdAt = 1_700_000_000_000L,
     )
+
+  /** Built from the committed `4.json`, which is what v1.0.45 to v1.0.52 have on people's phones. */
+  private fun createPopulatedV4Database() {
+    val schema = JSONObject(File("schemas/com.example.data.room.AppDatabase/4.json").readText()).getJSONObject("database")
+    val db = SQLiteDatabase.openOrCreateDatabase(databaseFile, null)
+    val entities = schema.getJSONArray("entities")
+    for (i in 0 until entities.length()) {
+      val entity = entities.getJSONObject(i)
+      val table = entity.getString("tableName")
+      db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+      val indices = entity.optJSONArray("indices") ?: continue
+      for (k in 0 until indices.length()) {
+        db.execSQL(indices.getJSONObject(k).getString("createSql").replace("\${TABLE_NAME}", table))
+      }
+    }
+    listOf(
+        """
+        INSERT INTO tasks (id, status, ownerId, acceptedByHelperId, categoryId, locationQuery, useCurrentLocation,
+                           selectedDistance, descriptionTitle, descriptionDetails, minBudget, maxBudget, photoUris,
+                           createdAt, addressLine, rating, declinedBy)
+        VALUES (3, 'accepted', 'u1', 'h1', 'repairs', 'Noida', 0, 5, 'Fix the tap', '', '', '500', '', 1700000000000,
+                'Flat 4B', NULL, NULL),
+               (4, 'completed', 'u1', 'h1', 'cleaning', 'Noida', 0, 5, 'Clean the flat', '', '', '', '', 1700000000001,
+                NULL, 4, 'h2'),
+               (5, 'submitted', 'guest', NULL, 'moving', 'Pune', 0, 10, 'Shift a sofa', '', '', '', '', 1700000000002,
+                NULL, NULL, NULL)
+        """,
+        "INSERT INTO chat_messages (id, taskId, senderId, text, timestamp, status) VALUES (1, 3, 'worker', 'On my way', 1, 'sent')",
+      )
+      .forEach { db.execSQL(it.trimIndent()) }
+    db.version = 4
+    db.close()
+  }
+
+  @Test
+  fun `moving from v4 adds offers and leaves every task, rating and message as it was`() = runBlocking {
+    createPopulatedV4Database()
+
+    val db = openMigrated()
+    try {
+      val tasks = db.taskDao().getAllPostedTasks().first().associateBy { it.id }
+      assertEquals(setOf(3, 4, 5), tasks.keys)
+      // A job already taken stays with the helper who has it.
+      assertEquals(TaskStatus.ACCEPTED, tasks.getValue(3).status)
+      assertEquals("h1", tasks.getValue(3).acceptedByHelperId)
+      assertEquals("Flat 4B", tasks.getValue(3).addressLine)
+      assertEquals(4, tasks.getValue(4).rating)
+      assertEquals(setOf("h2"), tasks.getValue(4).declinedHelperIds())
+      assertEquals("On my way", db.chatDao().getMessagesForTask(3).first().single().text)
+
+      assertTrue(db.jobOfferDao().observeForTask(5).first().isEmpty())
+      db.jobOfferDao().insert(JobOfferEntity(taskId = 5, helperId = "h1", createdAt = 1L))
+      assertEquals(listOf(OfferCount(5, 1)), db.jobOfferDao().observeCounts().first())
+    } finally {
+      db.close()
+    }
+  }
 }

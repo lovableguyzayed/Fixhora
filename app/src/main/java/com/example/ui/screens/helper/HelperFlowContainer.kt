@@ -15,8 +15,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.annotation.StringRes
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.example.R
+import com.example.data.room.TaskEntity
+import com.example.ui.components.AppDialog
 import com.example.ui.components.FloatingNavBar
 import com.example.ui.components.FloatingNavItem
 import com.example.ui.screens.taskflow.categoryTitles
@@ -45,7 +49,35 @@ fun HelperFlowContainer(
     onBackToRoles: () -> Unit,
     viewModel: HelperViewModel,
     onOpenSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
+    var askingToSignIn by rememberSaveable { mutableStateOf(false) }
+
+    fun offer(task: TaskEntity) {
+        if (viewModel.canOffer) viewModel.offerToHelp(task) else askingToSignIn = true
+    }
+
+    if (askingToSignIn) {
+        AppDialog(
+            onDismissRequest = { askingToSignIn = false },
+            title = { Text(stringResource(R.string.worker_signin_title), fontWeight = FontWeight.SemiBold) },
+            text = { Text(stringResource(R.string.worker_signin_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askingToSignIn = false
+                    onSignIn()
+                }) {
+                    Text(stringResource(R.string.settings_sign_in), color = FixTheme.colors.primary, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askingToSignIn = false }) {
+                    Text(stringResource(R.string.update_action_not_now), color = FixTheme.colors.textSecondary)
+                }
+            }
+        )
+    }
+
     // Search matches the category names the user can actually see, so the ViewModel is told what
     // they say in the active language. Recomposes when the language changes, because
     // stringResource does.
@@ -101,18 +133,19 @@ fun HelperFlowContainer(
                 WorkerHomeScreen(
                     viewModel = viewModel,
                     onOpenChat = ::openChat,
+                    onOffer = ::offer,
                     onBack = onBackToRoles,
                     onOpenSettings = onOpenSettings,
                 )
             }
             composable(HelperScreen.Map.route) {
-                WorkerMapScreen(viewModel = viewModel, onOpenChat = ::openChat, onBack = onBackToRoles)
+                WorkerMapScreen(viewModel = viewModel, onOpenChat = ::openChat, onOffer = ::offer, onBack = onBackToRoles)
             }
             composable(HelperScreen.Chat.route) {
                 WorkerChatScreen(viewModel = viewModel, onBack = onBackToRoles)
             }
             composable(HelperScreen.Tasks.route) {
-                WorkerTasksScreen(viewModel = viewModel, onOpenChat = ::openChat, onBack = onBackToRoles)
+                WorkerTasksScreen(viewModel = viewModel, onOpenChat = ::openChat, onOffer = ::offer, onBack = onBackToRoles)
             }
         }
     }

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.room.TaskEntity
 import com.example.ui.components.EmptyState
 import com.example.ui.components.FixTopBar
 import com.example.ui.components.PillChip
@@ -36,11 +37,17 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkerMapScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onBack: () -> Unit = {}) {
+fun WorkerMapScreen(
+    viewModel: HelperViewModel,
+    onOpenChat: (Int) -> Unit,
+    onOffer: (TaskEntity) -> Unit,
+    onBack: () -> Unit = {},
+) {
     val tasks by viewModel.mapTasks.collectAsState()
     val query by viewModel.mapQuery.collectAsState()
     val selectedCategoryId by viewModel.mapCategoryId.collectAsState()
     val ownerNames by viewModel.ownerNames.collectAsState()
+    val offered by viewModel.offeredTaskIds.collectAsState()
 
     Scaffold(
         topBar = {
@@ -144,7 +151,9 @@ fun WorkerMapScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onBac
                         WorkerJobCard(
                             task = task,
                             posterName = posterText(task.ownerId, ownerNames),
-                            onAccept = { viewModel.acceptTask(task) },
+                            offered = task.id in offered,
+                            onOffer = { onOffer(task) },
+                            onWithdraw = { viewModel.withdrawOffer(task) },
                             onDecline = { viewModel.rejectTask(task) },
                             onMessage = { onOpenChat(task.id) }
                         )

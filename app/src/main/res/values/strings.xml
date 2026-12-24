@@ -30,13 +30,13 @@
     <string name="welcome_terms_notice">By continuing, you agree to our Terms of Service and Privacy Policy.</string>
     <string name="legal_terms_title">Terms of Service</string>
     <string name="legal_privacy_title">Privacy Policy</string>
-    <string name="legal_updated">Last updated: 23 December 2026</string>
+    <string name="legal_updated">Last updated: 24 December 2026</string>
     <string name="legal_terms_s1_title">What FixoraX is</string>
     <string name="legal_terms_s1_body">FixoraX helps people post small jobs and helps local helpers find them. FixoraX does not employ helpers and is not part of the agreement between a customer and a helper.</string>
     <string name="legal_terms_s2_title">Your account</string>
     <string name="legal_terms_s2_body">Use your real name and mobile number. You are responsible for what is done with your account on your phone.</string>
     <string name="legal_terms_s3_title">Posting and taking jobs</string>
-    <string name="legal_terms_s3_body">Describe the work honestly and post only legal work. Helpers choose which jobs to take. Agree the price and the time with each other before the work starts.</string>
+    <string name="legal_terms_s3_body">Describe the work honestly and post only legal work. Helpers offer to do a job and the customer chooses one of them. Agree the price and the time with each other before the work starts.</string>
     <string name="legal_terms_s4_title">Payment</string>
     <string name="legal_terms_s4_body">FixoraX does not handle money. The customer pays the helper directly, in cash or by UPI, once the work is done.</string>
     <string name="legal_terms_s5_title">Safety</string>
@@ -50,7 +50,7 @@
     <string name="legal_privacy_s3_title">Location</string>
     <string name="legal_privacy_s3_body">With your permission the app reads your location to fill in a task\'s address and to show jobs on the map. To do this it uses your phone\'s address lookup and OpenStreetMap\'s map tiles.</string>
     <string name="legal_privacy_s4_title">Who can see what</string>
-    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Until a helper takes your job, they see only your area. Your full address, house number and landmark are shown to a helper only after they take it.</string>
+    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Helpers see only your area until you choose one of them. Your full address, house number, landmark and phone number are shown only to the helper you choose. When you offer to do a job, its customer sees your name, your ratings and what you wrote about yourself.</string>
     <string name="legal_privacy_s5_title">Internet use</string>
     <string name="legal_privacy_s5_body">The app goes online only to check for updates on GitHub, to load OpenStreetMap map tiles, and for address search on your phone.</string>
     <string name="legal_privacy_s6_title">Your choices</string>
@@ -78,11 +78,11 @@
     <string name="action_save">Save</string>
     <string name="help_title">Help &amp; questions</string>
     <string name="help_s1_title">How do I get a job done?</string>
-    <string name="help_s1_body">Choose “I need help”, pick the kind of work, describe it, say when and where, add a budget and post it. A helper who takes it can message you in the task\'s chat.</string>
+    <string name="help_s1_body">Choose “I need help”, pick the kind of work, describe it, say when and where, add a budget and post it. Helpers who can do it show up in My tasks. See who they are and choose one.</string>
     <string name="help_s2_title">How do I find work?</string>
-    <string name="help_s2_body">Choose “I want to help”, look through the open jobs and tap Accept on one that suits you. A job you decline is hidden only from you.</string>
+    <string name="help_s2_body">Choose “I want to help”, look through the open jobs and tap “I can do it” on one that suits you. The customer sees who is offering and chooses. If they choose you, you see the address and can call. You need an account for this.</string>
     <string name="help_s3_title">Who can see my task and address?</string>
-    <string name="help_s3_body">In this preview everything stays on this phone, so only people using the app on this phone see your task. Your house number and landmark are shown to a helper only after they take the job.</string>
+    <string name="help_s3_body">In this preview everything stays on this phone, so only people using the app on this phone see your task. Your full address and phone number are shown only to the helper you choose.</string>
     <string name="help_s4_title">How do I pay?</string>
     <string name="help_s4_body">Pay the helper directly, in cash or by UPI, once the work is done. The app never asks for your card, bank or UPI details.</string>
     <string name="help_s5_title">Why did I not get an OTP by SMS?</string>
@@ -248,7 +248,8 @@
     <!-- Worker task tabs. The enum keeps the status mapping; only the labels live here. -->
     <string name="tab_all">All</string>
     <string name="tab_new">New</string>
-    <string name="tab_accepted">Accepted</string>
+    <string name="tab_offered">Waiting</string>
+    <string name="tab_accepted">Chosen</string>
     <string name="tab_in_progress">In Progress</string>
     <string name="tab_completed">Completed</string>
     <string name="tab_declined">Declined</string>
@@ -299,9 +300,10 @@
     <string name="status_cancelled">Cancelled</string>
     <string name="status_no_helper_yet">No helper yet</string>
     <string name="status_detail_draft">Not posted yet. Finish the steps to publish it.</string>
-    <string name="status_detail_waiting">Your task is visible to helpers. Check back to see if it was picked up.</string>
+    <string name="status_detail_waiting">Helpers can see it. Those who can do it will show up here for you to choose from.</string>
+    <string name="status_detail_choose">See who they are below, and choose one.</string>
     <string name="status_detail_helper_left">The helper could not do this job. It is open to other helpers again.</string>
-    <string name="status_detail_assigned">A helper has taken this on. You can message them below.</string>
+    <string name="status_detail_assigned">You chose a helper for this. You can message them below.</string>
     <string name="status_detail_in_progress">The helper has started work.</string>
     <string name="status_detail_completed">The helper marked this done.</string>
     <string name="status_detail_confirmed">You confirmed the work was done.</string>
@@ -327,7 +329,7 @@
     <string name="loc_title">Where do you need help?</string>
     <string name="loc_subtitle">Set the location for your task</string>
     <string name="loc_search">Search address or area</string>
-    <string name="loc_public_preview">Before taking the job, helpers see only: %1$s</string>
+    <string name="loc_public_preview">Until you choose a helper, they see only: %1$s</string>
     <string name="loc_use_current">Use my current location</string>
     <string name="loc_map_preview">Map preview — not an interactive map yet</string>
     <string name="loc_finding_you">Finding you…</string>
@@ -339,14 +341,14 @@
     <string name="loc_km_short">%1$d km</string>
     <string name="loc_service_area_body">Helpers within this distance will see your task.</string>
     <string name="loc_safe_title">Your location is safe with us</string>
-    <string name="loc_safe_body">Your house number and landmark are shown only to the helper who takes your job.</string>
+    <string name="loc_safe_body">Your full address is shown only to the helper you choose.</string>
     <string name="loc_address_line_label">House / flat no., building</string>
     <string name="loc_address_line_hint">e.g. Flat 4B, Shanti Apartments</string>
     <string name="loc_landmark_label">Landmark (optional)</string>
     <string name="loc_landmark_hint">e.g. Near Hanuman Mandir</string>
-    <string name="loc_address_private">Only the helper who takes your job sees this.</string>
+    <string name="loc_address_private">Only the helper you choose sees this.</string>
     <string name="job_full_address">Address: %1$s</string>
-    <string name="job_address_after_accept">Full address is shown once you take the job</string>
+    <string name="job_address_after_accept">Full address is shown if the customer chooses you</string>
     <string name="loc_required">Enter an address, or turn on ‘Use my current location’</string>
     <string name="loc_finding">Finding your location…</string>
     <string name="loc_error_permission">Location access is off for this app. Allow it, or type the address above.</string>
@@ -374,7 +376,7 @@
     <string name="details_title_required">Title is required to post the task</string>
     <string name="details_field_description">Description</string>
     <string name="when_title">When do you need it?</string>
-    <string name="when_subtitle">Helpers see this before they accept.</string>
+    <string name="when_subtitle">Helpers see this before they offer.</string>
     <string name="when_today">Today</string>
     <string name="when_tomorrow">Tomorrow</string>
     <string name="when_pick_date">Pick a date</string>
@@ -418,9 +420,9 @@
         <item quantity="other">%d photos added</item>
     </plurals>
     <string name="review_your_budget">Budget</string>
-    <string name="review_budget_note">Helpers see this before they accept your task</string>
+    <string name="review_budget_note">Helpers see this before they offer</string>
     <string name="review_control_title">You stay in control</string>
-    <string name="review_control_body">You can cancel this task from My tasks any time before a helper accepts it.</string>
+    <string name="review_control_body">You choose the helper. You can cancel this task from My tasks any time before the work is done.</string>
     <string name="review_submit_failed">Your task could not be saved on this device. Nothing was lost — tap Try again.</string>
     <string name="review_posting">Posting…</string>
     <string name="review_try_again">Try again</string>
@@ -440,7 +442,7 @@
     <string name="flow_i_need_help">I need help</string>
     <string name="cd_back">Back</string>
     <string name="success_title">Task posted</string>
-    <string name="success_body">Helpers can see it now. Check My tasks to see whether someone has taken it on.</string>
+    <string name="success_body">Helpers can see it now. Those who can do it will show up in My tasks, and you choose one.</string>
     <string name="success_view_tasks">View my tasks</string>
     <string name="success_back_home">Back to home</string>
 
@@ -475,7 +477,7 @@
         <item quantity="other">%1$d jobs in progress</item>
     </plurals>
     <string name="worker_stat_open_nearby">Open nearby</string>
-    <string name="worker_stat_accepted">Accepted</string>
+    <string name="worker_stat_accepted">Chosen</string>
     <string name="worker_stat_in_progress">In progress</string>
     <string name="worker_stat_completed">Completed</string>
     <string name="worker_stat_declined">Declined</string>
@@ -484,7 +486,8 @@
     <string name="worker_empty_body">New requests from customers appear here as soon as they are posted.</string>
     <string name="job_status_open">Open</string>
     <string name="action_not_for_me">Not for me</string>
-    <string name="action_accept_job">Accept job</string>
+    <string name="action_offer">I can do it</string>
+    <string name="action_withdraw_offer">Take it back</string>
     <string name="action_ask_question">Ask a question</string>
 
     <!-- Worker: my tasks -->
@@ -499,14 +502,17 @@
     <string name="worker_tasks_empty_tab_body">Tasks move here as their status changes.</string>
     <string name="action_clear_search">Clear search</string>
     <string name="map_query_fallback">Task location</string>
-    <string name="action_decline">Decline</string>
-    <string name="action_accept">Accept</string>
     <string name="action_chat">Chat</string>
     <string name="action_directions">Directions</string>
     <string name="action_start">Start</string>
     <string name="action_mark_done">Done</string>
     <string name="worker_finished">Finished</string>
     <string name="worker_no_actions">No actions available for this task.</string>
+    <string name="worker_offer_sent">Sent. The customer will see who you are and choose.</string>
+    <string name="worker_offer_sent_demo">This is a sample job, so nobody will reply.</string>
+    <string name="worker_not_chosen">The customer chose another helper.</string>
+    <string name="worker_signin_title">Sign in to offer help</string>
+    <string name="worker_signin_body">The customer chooses by seeing who is offering, so you need an account with your name and mobile number.</string>
     <string name="worker_replaced">The customer is looking for another helper for this job.</string>
     <string name="worker_cancelled_by_customer">The customer cancelled this job.</string>
     <string name="worker_release_action">I can\'t do this job</string>
@@ -517,7 +523,9 @@
     <!-- Worker: status badges (the worker\'s own vocabulary, not the customer\'s) -->
     <string name="worker_status_draft">Draft</string>
     <string name="worker_status_new">New</string>
-    <string name="worker_status_accepted">Accepted</string>
+    <string name="worker_status_accepted">You\'re chosen</string>
+    <string name="worker_status_offered">Waiting for reply</string>
+    <string name="worker_status_not_chosen">Not chosen</string>
     <string name="worker_status_in_progress">In progress</string>
     <string name="worker_status_completed">Completed</string>
     <string name="worker_status_cancelled">Cancelled</string>
@@ -529,7 +537,7 @@
     <string name="chat_empty_query_title">Nothing matches \"%1$s\"</string>
     <string name="chat_empty_title">No conversations yet</string>
     <string name="chat_empty_query_body">Try a different word, or clear the search.</string>
-    <string name="chat_empty_body">Once you accept a job, your chat with that customer appears here.</string>
+    <string name="chat_empty_body">When a customer chooses you, your chat with them appears here.</string>
     <string name="cd_back_to_chats">Back to chats</string>
     <string name="chat_thread_empty_title">No messages yet</string>
     <string name="chat_thread_empty_body">Send the first message about this job.</string>
@@ -538,7 +546,7 @@
 
     <!-- Customer: my tasks -->
     <string name="mytasks_empty_title">No tasks yet</string>
-    <string name="mytasks_empty_body">Anything you post shows up here, with its status and a way to message the helper who takes it on.</string>
+    <string name="mytasks_empty_body">Anything you post shows up here, with the helpers who can do it for you to choose from.</string>
     <string name="mytasks_post_a_task">Post a task</string>
     <string name="mytasks_posted_ago">Posted %1$s</string>
     <string name="mytasks_tap_to_message">Tap to message your helper</string>
@@ -552,8 +560,14 @@
     <string name="mytasks_replace_body">%1$s will be taken off this job and it opens to other helpers again. Your chat with them will be deleted. If they are only late, try calling first.</string>
     <string name="mytasks_replace_confirm">Yes, find another</string>
     <string name="cd_back_to_my_tasks">Back to my tasks</string>
-    <string name="mytasks_chat_locked">Messaging opens once a helper takes this task on.</string>
+    <string name="mytasks_chat_locked">Messaging opens once you choose a helper.</string>
     <string name="helper_card_title">Your helper</string>
+    <string name="offers_title">Ready to do this job</string>
+    <string name="offers_subtitle">Only the one you choose sees your address and number.</string>
+    <string name="action_choose_helper">Choose</string>
+    <string name="choose_title">Choose %1$s?</string>
+    <string name="choose_body">They will see your full address and phone number, and you can call or message each other. You can still find someone else later.</string>
+    <string name="choose_confirm">Yes, choose</string>
     <string name="helper_guest_name">A helper without an account</string>
     <string name="helper_fallback_name">The helper</string>
     <string name="helper_no_ratings">New, no ratings yet</string>
@@ -569,7 +583,7 @@
     <string name="cancel_reason_label">Tell us why (optional)</string>
     <string name="cancel_reason_found_someone">Found someone else</string>
     <string name="cancel_reason_not_needed">Not needed any more</string>
-    <string name="cancel_reason_no_response">Nobody took it</string>
+    <string name="cancel_reason_no_response">Nobody offered</string>
     <string name="cancel_reason_helper_no_show">Helper did not come</string>
     <string name="cancel_reason_wrong_details">Details were wrong</string>
     <string name="cancel_reason_other">Something else</string>
@@ -622,5 +636,9 @@
     <plurals name="rating_summary">
         <item quantity="one">%1$s ★ · %2$d rating</item>
         <item quantity="other">%1$s ★ · %2$d ratings</item>
+    </plurals>
+    <plurals name="offers_ready">
+        <item quantity="one">%d helper is ready</item>
+        <item quantity="other">%d helpers are ready</item>
     </plurals>
 </resources>

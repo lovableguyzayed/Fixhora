@@ -54,6 +54,8 @@ fun CustomerFlowContainer(
   val openTask by viewModel.openTask.collectAsStateWithLifecycle()
   val messages by viewModel.messages.collectAsStateWithLifecycle()
   val helper by viewModel.assignedHelper.collectAsStateWithLifecycle()
+  val offers by viewModel.offers.collectAsStateWithLifecycle()
+  val offerCounts by viewModel.offerCounts.collectAsStateWithLifecycle()
 
   val task = openTask
   if (tab == CustomerTab.MY_TASKS && task != null) {
@@ -74,6 +76,8 @@ fun CustomerFlowContainer(
       onConfirmCompletion = viewModel::confirmCompletion,
       onReopenTask = viewModel::reopenTask,
       onFindAnotherHelper = viewModel::findAnotherHelper,
+      offers = offers,
+      onChooseHelper = viewModel::chooseHelper,
     )
     return
   }
@@ -102,6 +106,7 @@ fun CustomerFlowContainer(
         CustomerTab.MY_TASKS ->
           MyTasksScreen(
             tasks = tasks,
+            offerCounts = offerCounts,
             onOpenTask = viewModel::openTask,
             onPostTask = { tab = CustomerTab.POST },
             onBack = onBackToRoles,

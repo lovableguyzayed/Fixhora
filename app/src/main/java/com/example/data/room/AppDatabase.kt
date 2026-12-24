@@ -14,8 +14,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * change shows up in a diff and the next migration can be checked against it rather than guessed.
  */
 @Database(
-  entities = [TaskEntity::class, ChatMessageEntity::class, UserEntity::class],
-  version = 4,
+  entities = [TaskEntity::class, ChatMessageEntity::class, UserEntity::class, JobOfferEntity::class],
+  version = AppDatabase.VERSION,
   exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -26,7 +26,11 @@ abstract class AppDatabase : RoomDatabase() {
 
   abstract fun userDao(): UserDao
 
+  abstract fun jobOfferDao(): JobOfferDao
+
   companion object {
+    const val VERSION = 5
+
     const val DATABASE_NAME = "fixhora-database"
 
     /**
@@ -144,5 +148,23 @@ abstract class AppDatabase : RoomDatabase() {
           db.execSQL("ALTER TABLE `users` ADD COLUMN `about` TEXT")
         }
       }
+
+    /**
+     * v4 -> v5: who wants which job. One new table; nothing that exists is touched, so there is no
+     * row this can lose. Jobs already taken stay with the helper who has them.
+     */
+    val MIGRATION_4_5 =
+      object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `job_offers` (`taskId` INTEGER NOT NULL, " +
+              "`helperId` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`taskId`, `helperId`))"
+          )
+          db.execSQL("CREATE INDEX IF NOT EXISTS `index_job_offers_helperId` ON `job_offers` (`helperId`)")
+        }
+      }
+
+    /** Every step from the first schema a phone may still have. A new one must be added here. */
+    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
   }
 }

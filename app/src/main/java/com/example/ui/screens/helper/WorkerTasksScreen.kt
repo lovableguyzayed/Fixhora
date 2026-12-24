@@ -24,7 +24,6 @@ import com.example.data.room.CancelReason
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.fullAddress
-import com.example.data.room.wasReplaced
 import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
@@ -41,7 +40,12 @@ import com.example.util.dialMobile
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkerTasksScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onBack: () -> Unit = {}) {
+fun WorkerTasksScreen(
+    viewModel: HelperViewModel,
+    onOpenChat: (Int) -> Unit,
+    onOffer: (TaskEntity) -> Unit,
+    onBack: () -> Unit = {},
+) {
     val tasks by viewModel.filteredTasks.collectAsState()
     val query by viewModel.taskQuery.collectAsState()
     val selectedTab by viewModel.selectedTab.collectAsState()
@@ -49,6 +53,7 @@ fun WorkerTasksScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onB
     val ownerNames by viewModel.ownerNames.collectAsState()
     val ownerMobiles by viewModel.ownerMobiles.collectAsState()
     val helperId by viewModel.helperId.collectAsState()
+    val offered by viewModel.offeredTaskIds.collectAsState()
     val context = LocalContext.current
     var releasing by remember { mutableStateOf<TaskEntity?>(null) }
 
@@ -84,7 +89,7 @@ fun WorkerTasksScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onB
             ) {
                 items(TaskTab.entries.toList()) { tab ->
                     val isSelected = selectedTab == tab
-                    val count = allTasks.filterFor(tab, "", helperId = helperId).size
+                    val count = allTasks.filterFor(tab, "", helperId = helperId, offered = offered).size
                     PillChip(
                         text = stringResource(R.string.worker_tab_with_count, stringResource(tab.labelRes), count),
                         selected = isSelected,
@@ -129,15 +134,16 @@ fun WorkerTasksScreen(viewModel: HelperViewModel, onOpenChat: (Int) -> Unit, onB
                             task = task,
                             posterName = posterText(task.ownerId, ownerNames),
                             customerMobile = ownerMobiles[task.ownerId],
-                            onAccept = { viewModel.acceptTask(task) },
+                            standing = task.standingFor(helperId, task.id in offered),
+                            onOffer = { onOffer(task) },
+                            onWithdraw = { viewModel.withdrawOffer(task) },
                             onDecline = { viewModel.rejectTask(task) },
                             onStart = { viewModel.startTask(task) },
                             onComplete = { viewModel.completeTask(task) },
                             onChat = { onOpenChat(task.id) },
                             onNavigate = { context.openDirectionsTo(task) },
                             onCall = { mobile -> context.dialMobile(mobile) },
-                            onRelease = { releasing = task },
-                            replaced = task.wasReplaced(helperId)
+                            onRelease = { releasing = task }
                         )
                     }
                 }
@@ -197,7 +203,9 @@ private fun ReleaseJobDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 fun WorkerTaskCard(
     task: TaskEntity,
     posterName: String,
-    onAccept: () -> Unit,
+    standing: JobStanding,
+    onOffer: () -> Unit,
+    onWithdraw: () -> Unit,
     onDecline: () -> Unit,
     onStart: () -> Unit,
     onComplete: () -> Unit,
@@ -205,79 +213,96 @@ fun WorkerTaskCard(
     onNavigate: () -> Unit,
     customerMobile: String? = null,
     onCall: (String) -> Unit = {},
-    onRelease: () -> Unit = {},
-    /** The customer took this helper off the job, so it is not offered to them again. */
-    replaced: Boolean = false
+    onRelease: () -> Unit = {}
 ) {
-    // Chat exists from acceptance onwards; before that there is nobody to talk to yet.
-    val canChat = task.status == TaskStatus.ACCEPTED ||
-        task.status == TaskStatus.IN_PROGRESS ||
-        task.status == TaskStatus.COMPLETED
+    // Everything private hangs on this one thing: the customer chose this helper. The status alone
+    // is not enough, because a job somebody else was chosen for has the same status.
+    val mine = standing == JobStanding.TAKEN
     JobBentoCard(
         task = task,
         posterName = posterName,
-        statusLabel = task.status.displayLabel(),
-        onChat = if (canChat) onChat else null,
+        statusLabel = when (standing) {
+            JobStanding.OFFERED -> stringResource(R.string.worker_status_offered)
+            JobStanding.NOT_CHOSEN -> stringResource(R.string.worker_status_not_chosen)
+            JobStanding.DECLINED, JobStanding.REPLACED -> stringResource(R.string.worker_status_declined)
+            else -> task.status.displayLabel()
+        },
+        onChat = if (mine) onChat else null,
         chatLabel = stringResource(R.string.action_chat),
-        // Only once the helper holds the job — the same rule as the chat.
-        showFullAddress = canChat,
-        onCall = customerMobile?.takeIf { task.status.isActiveEngagement }?.let { mobile -> { onCall(mobile) } },
+        showFullAddress = mine,
+        onCall = customerMobile?.takeIf { mine && task.status.isActiveEngagement }?.let { mobile -> { onCall(mobile) } },
         callLabel = stringResource(R.string.cd_call_name, posterName)
     ) { bento ->
         // Each state offers only actions that actually do something in this build.
-        when (task.status) {
-            TaskStatus.SUBMITTED ->
-                if (replaced) {
-                    CardNote(stringResource(R.string.worker_replaced), bento)
-                } else {
-                    BentoActionRow {
-                        BentoAction(stringResource(R.string.action_decline), onDecline, bento, filled = false)
-                        BentoAction(stringResource(R.string.action_accept), onAccept, bento, filled = true)
-                    }
-                }
-            TaskStatus.ACCEPTED -> BentoActionRow {
-                BentoAction(stringResource(R.string.action_directions), onNavigate, bento, filled = false, icon = Icons.Default.Navigation)
-                BentoAction(stringResource(R.string.action_start), onStart, bento, filled = true)
-            }
-            TaskStatus.IN_PROGRESS -> BentoActionRow {
-                BentoAction(stringResource(R.string.action_directions), onNavigate, bento, filled = false, icon = Icons.Default.Navigation)
-                BentoAction(stringResource(R.string.action_mark_done), onComplete, bento, filled = true, icon = Icons.Default.Check)
-            }
-            TaskStatus.COMPLETED -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = bento.onFill,
-                    modifier = Modifier.size(18.dp)
+        when (standing) {
+            JobStanding.OPEN, JobStanding.OFFERED, JobStanding.DECLINED ->
+                OpenJobActions(
+                    task,
+                    offered = standing == JobStanding.OFFERED,
+                    bento = bento,
+                    onOffer = onOffer,
+                    onWithdraw = onWithdraw,
+                    onDecline = onDecline.takeIf { standing != JobStanding.DECLINED }
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                val rating = task.rating
-                Text(
-                    when {
-                        rating != null && rating in 1..5 -> stringResource(R.string.worker_rated, rating)
-                        awaitsCustomerConfirmation(task) -> stringResource(R.string.worker_awaiting_confirmation)
-                        else -> stringResource(R.string.worker_finished)
-                    },
-                    color = bento.onFill,
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-            TaskStatus.CANCELLED -> {
+            JobStanding.TAKEN -> TakenJobActions(task, bento, onNavigate, onStart, onComplete, onRelease)
+            JobStanding.NOT_CHOSEN -> CardNote(stringResource(R.string.worker_not_chosen), bento)
+            JobStanding.REPLACED -> CardNote(stringResource(R.string.worker_replaced), bento)
+            JobStanding.CANCELLED -> {
                 CardNote(stringResource(R.string.worker_cancelled_by_customer), bento)
                 CancelReason.fromStorage(task.cancelReason)?.let { reason ->
                     CardNote(stringResource(R.string.cancel_reason_shown, reason.label()), bento)
                 }
             }
-            else -> CardNote(stringResource(R.string.worker_no_actions), bento)
+            JobStanding.NONE -> CardNote(stringResource(R.string.worker_no_actions), bento)
         }
-        if (task.status.isActiveEngagement) {
-            // A way out for the helper. Without one, a job taken by mistake, or one they could not
-            // reach, stayed theirs for good and the customer kept waiting.
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            BentoActionRow {
-                BentoAction(stringResource(R.string.worker_release_action), onRelease, bento, filled = false)
-            }
+    }
+}
+
+/** The next step on a job the customer gave this helper, and the way out of it. */
+@Composable
+private fun ColumnScope.TakenJobActions(
+    task: TaskEntity,
+    bento: BentoColors,
+    onNavigate: () -> Unit,
+    onStart: () -> Unit,
+    onComplete: () -> Unit,
+    onRelease: () -> Unit
+) {
+    if (task.status == TaskStatus.COMPLETED) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = bento.onFill,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            val rating = task.rating
+            Text(
+                when {
+                    rating != null && rating in 1..5 -> stringResource(R.string.worker_rated, rating)
+                    awaitsCustomerConfirmation(task) -> stringResource(R.string.worker_awaiting_confirmation)
+                    else -> stringResource(R.string.worker_finished)
+                },
+                color = bento.onFill,
+                style = MaterialTheme.typography.labelLarge
+            )
         }
+        return
+    }
+    BentoActionRow {
+        BentoAction(stringResource(R.string.action_directions), onNavigate, bento, filled = false, icon = Icons.Default.Navigation)
+        if (task.status == TaskStatus.ACCEPTED) {
+            BentoAction(stringResource(R.string.action_start), onStart, bento, filled = true)
+        } else {
+            BentoAction(stringResource(R.string.action_mark_done), onComplete, bento, filled = true, icon = Icons.Default.Check)
+        }
+    }
+    // A way out for the helper. Without one, a job taken by mistake, or one they could not reach,
+    // stayed theirs for good and the customer kept waiting.
+    Spacer(modifier = Modifier.height(Spacing.sm))
+    BentoActionRow {
+        BentoAction(stringResource(R.string.worker_release_action), onRelease, bento, filled = false)
     }
 }
 

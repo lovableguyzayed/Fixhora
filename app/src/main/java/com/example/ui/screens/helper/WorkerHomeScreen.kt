@@ -17,8 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.room.TaskEntity
-import com.example.ui.components.BentoAction
-import com.example.ui.components.BentoActionRow
 import com.example.ui.components.BentoStat
 import com.example.ui.components.EmptyState
 import com.example.ui.components.FixTopBar
@@ -34,12 +32,14 @@ import com.example.ui.theme.*
 fun WorkerHomeScreen(
     viewModel: HelperViewModel,
     onOpenChat: (Int) -> Unit,
+    onOffer: (TaskEntity) -> Unit,
     onBack: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
     val tasks by viewModel.availableTasks.collectAsState()
     val stats by viewModel.stats.collectAsState()
     val ownerNames by viewModel.ownerNames.collectAsState()
+    val offered by viewModel.offeredTaskIds.collectAsState()
     var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
@@ -87,7 +87,9 @@ fun WorkerHomeScreen(
                     WorkerJobCard(
                         task = task,
                         posterName = posterText(task.ownerId, ownerNames),
-                        onAccept = { viewModel.acceptTask(task) },
+                        offered = task.id in offered,
+                        onOffer = { onOffer(task) },
+                        onWithdraw = { viewModel.withdrawOffer(task) },
                         onDecline = { viewModel.rejectTask(task) },
                         onMessage = { onOpenChat(task.id) }
                     )
@@ -192,21 +194,19 @@ fun JobCardSkeleton() {
 fun WorkerJobCard(
     task: TaskEntity,
     posterName: String,
-    onAccept: () -> Unit,
+    offered: Boolean,
+    onOffer: () -> Unit,
+    onWithdraw: () -> Unit,
     onDecline: () -> Unit,
     onMessage: () -> Unit
 ) {
     JobBentoCard(
         task = task,
         posterName = posterName,
-        statusLabel = stringResource(R.string.job_status_open),
+        statusLabel = stringResource(if (offered) R.string.worker_status_offered else R.string.job_status_open),
         onChat = onMessage,
         chatLabel = stringResource(R.string.action_ask_question)
     ) { bento ->
-        // "Place Bid" is gone: there is no bidding system for it to submit anything to.
-        BentoActionRow {
-            BentoAction(stringResource(R.string.action_not_for_me), onDecline, bento, filled = false)
-            BentoAction(stringResource(R.string.action_accept_job), onAccept, bento, filled = true)
-        }
+        OpenJobActions(task, offered, bento, onOffer = onOffer, onWithdraw = onWithdraw, onDecline = onDecline)
     }
 }

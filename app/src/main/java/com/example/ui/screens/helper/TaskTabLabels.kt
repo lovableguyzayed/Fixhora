@@ -17,6 +17,7 @@ val TaskTab.labelRes: Int
     when (this) {
       TaskTab.ALL -> R.string.tab_all
       TaskTab.NEW -> R.string.tab_new
+      TaskTab.OFFERED -> R.string.tab_offered
       TaskTab.ACCEPTED -> R.string.tab_accepted
       TaskTab.IN_PROGRESS -> R.string.tab_in_progress
       TaskTab.COMPLETED -> R.string.tab_completed

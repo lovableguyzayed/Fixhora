@@ -262,4 +262,31 @@ class TaskFiltersTest {
     assertTrue(job.matchesQuery("sector 62"))
     assertFalse(job.matchesQuery("H-No 42"))
   }
+
+  @Test
+  fun `each standing is told apart, and only being chosen counts as having the job`() {
+    val open = task(50)
+    val mine = task(51, TaskStatus.ACCEPTED).copy(acceptedByHelperId = "me")
+    val lost = task(52, TaskStatus.ACCEPTED).copy(acceptedByHelperId = "other")
+
+    assertEquals(JobStanding.OPEN, open.standingFor("me", offered = false))
+    assertEquals(JobStanding.OFFERED, open.standingFor("me", offered = true))
+    assertEquals(JobStanding.TAKEN, mine.standingFor("me", offered = true))
+    assertEquals(JobStanding.NOT_CHOSEN, lost.standingFor("me", offered = true))
+    assertEquals(JobStanding.NONE, lost.standingFor("me", offered = false))
+    assertEquals(JobStanding.NONE, lost.copy(status = TaskStatus.COMPLETED).standingFor("me", offered = true))
+    assertEquals(JobStanding.DECLINED, open.declinedByHelper("me").standingFor("me", offered = false))
+    assertEquals(JobStanding.REPLACED, open.replacingHelper("me").standingFor("me", offered = false))
+  }
+
+  @Test
+  fun `a job I offered for moves from new to waiting`() {
+    val world = listOf(task(60), task(61))
+
+    fun ids(tab: TaskTab) = world.filterFor(tab, "", helperId = "me", offered = setOf(61)).map { it.id }
+
+    assertEquals(listOf(60), ids(TaskTab.NEW))
+    assertEquals(listOf(61), ids(TaskTab.OFFERED))
+    assertEquals(listOf(60, 61), ids(TaskTab.ALL))
+  }
 }
