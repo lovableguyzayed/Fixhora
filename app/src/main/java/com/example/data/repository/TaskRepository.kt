@@ -8,6 +8,7 @@ import com.example.data.room.TaskStatus
 import com.example.data.room.declinedByHelper
 import com.example.data.room.declinedHelperIds
 import com.example.data.room.isOpenToHelpers
+import com.example.data.room.isOwnedBy
 import com.example.data.room.replacingHelper
 import com.example.data.room.wasReplaced
 import com.example.data.room.withoutDeclineBy
@@ -107,12 +108,15 @@ class TaskRepository(private val database: AppDatabase) {
 
   /**
    * [helperId] says they can do the job. Nothing about the customer is revealed by it. Does nothing
-   * on a job that is no longer open, or for a helper the customer has already replaced on it.
+   * on a job that is no longer open, for a helper the customer has already replaced on it, or for the
+   * customer themselves.
    */
   suspend fun offerToHelp(taskId: Int, helperId: String) {
     database.withTransaction {
       val task = taskDao.findById(taskId) ?: return@withTransaction
-      if (!task.isOpenToHelpers() || task.wasReplaced(helperId)) return@withTransaction
+      if (!task.isOpenToHelpers() || task.isOwnedBy(helperId) || task.wasReplaced(helperId)) {
+        return@withTransaction
+      }
       // Offering after an earlier "not for me" takes that back.
       if (helperId in task.declinedHelperIds()) taskDao.updateTask(task.withoutDeclineBy(helperId))
       offerDao.insert(JobOfferEntity(taskId, helperId))
@@ -133,12 +137,17 @@ class TaskRepository(private val database: AppDatabase) {
    * The customer picks [helperId], which is what gives them the job, the address and the number.
    *
    * Returns false, changing nothing, if that helper has taken the offer back or the job is no longer
-   * open. The other offers are kept, in case this helper drops out.
+   * open, or if they would be choosing themselves. The other offers are kept, in case this helper drops out.
    */
   suspend fun chooseHelper(taskId: Int, helperId: String): Boolean =
     database.withTransaction {
       val task = taskDao.findById(taskId)
-      if (task == null || !task.isOpenToHelpers() || offerDao.find(taskId, helperId) == null) {
+      if (
+        task == null ||
+          !task.isOpenToHelpers() ||
+          task.isOwnedBy(helperId) ||
+          offerDao.find(taskId, helperId) == null
+      ) {
         false
       } else {
         taskDao.updateTask(

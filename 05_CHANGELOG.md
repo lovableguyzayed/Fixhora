@@ -1,5 +1,24 @@
 # Changelog
 
+## Nobody can do, or rate, their own job
+
+Number 5 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| A job is not shown to the person who posted it when they switch to helping, and they cannot offer to do it or be chosen for it | One account could post a job, offer to do it, choose itself and give itself five stars, and other customers saw that rating. The rule is checked where offers are written as well as in the lists. | Low. Trying both sides on one phone now takes two accounts. |
+| Stars someone gave themselves no longer count towards their rating | They were already possible. | None. The rows are kept; the average leaves them out. |
+| An offer already made on one's own job is not listed or counted | 1.0.55 allowed it, and it can no longer be chosen. | None. |
+
+A job somebody had already taken from themselves stays on their list, so it can be finished or given
+up. **No schema change, nothing deleted or rewritten**: only what is read changes. Rollback is a plain
+commit revert.
+
+**Known gap:** a job posted as a guest and the account made afterwards still count as two people.
+That closes when a guest's jobs move to their new account (number 10 of the audit).
+
+**Not run on a device.**
+
 ## A job's own page, with its photos
 
 Numbers 2 and 3 of the third product audit.

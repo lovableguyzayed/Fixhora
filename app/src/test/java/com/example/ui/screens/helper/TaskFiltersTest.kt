@@ -289,4 +289,30 @@ class TaskFiltersTest {
     assertEquals(listOf(61), ids(TaskTab.OFFERED))
     assertEquals(listOf(60, 61), ids(TaskTab.ALL))
   }
+
+  @Test
+  fun `my own job is not offered to me, only to others`() {
+    val own = task(70).copy(ownerId = "me")
+    val world = listOf(own, task(71))
+
+    assertFalse(own.isOpenFor("me"))
+    assertTrue(own.isOpenFor("other"))
+    assertEquals(JobStanding.NONE, own.standingFor("me", offered = true))
+    TaskTab.entries.forEach { tab ->
+      assertFalse(tab.name, 70 in world.filterFor(tab, "", helperId = "me", offered = setOf(70)).map { it.id })
+    }
+    assertEquals(1, world.toHelperStats("me").availableNow)
+    assertEquals(0, listOf(own.declinedByHelper("me")).toHelperStats("me").declined)
+    assertTrue(world.conversationsFor("me", withMessages = setOf(70)).isEmpty())
+  }
+
+  /** Older builds allowed it. Hidden, it could be neither finished nor given up. */
+  @Test
+  fun `my own job taken before this was stopped stays, but its stars do not count`() {
+    val taken = task(72, TaskStatus.IN_PROGRESS).copy(ownerId = "me", acceptedByHelperId = "me")
+    val rated = task(73, TaskStatus.COMPLETED).copy(ownerId = "me", acceptedByHelperId = "me", rating = 5)
+
+    assertEquals(JobStanding.TAKEN, taken.standingFor("me", offered = false))
+    assertEquals(null, listOf(taken, rated).toHelperStats("me").rating)
+  }
 }

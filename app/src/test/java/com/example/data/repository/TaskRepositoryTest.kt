@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.room.AppDatabase
 import com.example.data.room.ChatMessageEntity
+import com.example.data.room.JobOfferEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedHelperIds
@@ -355,6 +356,42 @@ class TaskRepositoryTest {
 
     repository.deleteTask(id)
 
+    // Asked of the table itself: the count leaves out offers whose task is gone.
+    assertNull(database.jobOfferDao().find(id, "h1"))
+  }
+
+  @Test
+  fun `nobody can offer to do their own job`() = runBlocking {
+    val id = openJob()
+
+    repository.offerToHelp(id, owner)
+
+    assertNull(database.jobOfferDao().find(id, owner))
+  }
+
+  /** 1.0.55 let it be made, so such a row can be on a phone already. */
+  @Test
+  fun `an offer already made on one's own job is neither shown nor accepted`() = runBlocking {
+    val id = openJob()
+    database.jobOfferDao().insert(JobOfferEntity(id, owner))
+
+    assertTrue(offerIds(id).isEmpty())
     assertTrue(repository.offerCounts.first().isEmpty())
+    assertFalse(repository.chooseHelper(id, owner))
+    assertEquals(TaskStatus.SUBMITTED, current(id).status)
+
+    repository.offerToHelp(id, "h1")
+    assertEquals(listOf("h1"), offerIds(id))
+    assertEquals(mapOf(id to 1), repository.offerCounts.first())
+    assertTrue(repository.chooseHelper(id, "h1"))
+  }
+
+  @Test
+  fun `stars given to oneself do not count`() = runBlocking {
+    val done = draft("Leak").copy(status = TaskStatus.COMPLETED, confirmedAt = 1L)
+    database.taskDao().insertTask(done.copy(acceptedByHelperId = owner, rating = 5))
+    database.taskDao().insertTask(done.copy(ownerId = "bharat", acceptedByHelperId = owner, rating = 3))
+
+    assertEquals(listOf(3), repository.ratingsFor(owner).first())
   }
 }

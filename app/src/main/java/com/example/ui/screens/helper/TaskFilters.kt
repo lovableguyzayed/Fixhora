@@ -3,6 +3,7 @@ package com.example.ui.screens.helper
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedHelperIds
+import com.example.data.room.isOwnedBy
 import com.example.data.room.isOpenToHelpers
 import com.example.data.room.wasReplaced
 import com.example.ui.format.RatingSummary
@@ -51,13 +52,13 @@ fun TaskEntity.matchesQuery(query: String, categoryTitles: Map<String, String> =
 }
 
 /**
- * Still open, and not turned down by this helper.
+ * Still open, posted by somebody else, and not turned down by this helper.
  *
  * `REJECTED` counts as open: builds before v4 marked a task `REJECTED` when one helper declined,
  * which hid it from everybody. Declining is now recorded per helper in `declinedBy` instead.
  */
 fun TaskEntity.isOpenFor(helperId: String): Boolean =
-  (status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED) && !isDeclinedBy(helperId)
+  (status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED) && !isOwnedBy(helperId) && !isDeclinedBy(helperId)
 
 /**
  * Taken by this helper. Builds before v4 never recorded who accepted a task, and on the one phone
@@ -78,7 +79,7 @@ fun TaskEntity.isDeclinedBy(helperId: String): Boolean =
  * declined, now "Accepted", with the customer's full address and a call button.
  */
 fun TaskEntity.isDeclinedAndOpen(helperId: String): Boolean =
-  isDeclinedBy(helperId) && (status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED)
+  !isOwnedBy(helperId) && isDeclinedBy(helperId) && (status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED)
 
 /** Taken by this helper and then called off by the customer, so the helper finds out. */
 fun TaskEntity.wasCancelledOn(helperId: String): Boolean =
@@ -109,6 +110,9 @@ fun TaskEntity.standingFor(helperId: String, offered: Boolean): JobStanding =
   when {
     isTakenBy(helperId) -> JobStanding.TAKEN
     wasCancelledOn(helperId) -> JobStanding.CANCELLED
+    // Their own job. After the two above, so one taken while that was possible can still be finished
+    // or given up.
+    isOwnedBy(helperId) -> JobStanding.NONE
     isOpenToHelpers() ->
       when {
         wasReplaced(helperId) -> JobStanding.REPLACED
@@ -193,5 +197,5 @@ fun List<TaskEntity>.toHelperStats(helperId: String) =
     inProgress = count { it.isTakenBy(helperId) && it.status == TaskStatus.IN_PROGRESS },
     completed = count { it.isTakenBy(helperId) && it.status == TaskStatus.COMPLETED },
     declined = count { it.isDeclinedAndOpen(helperId) },
-    rating = ratingSummaryOf(filter { it.acceptedByHelperId == helperId }.mapNotNull { it.rating }),
+    rating = ratingSummaryOf(filter { it.acceptedByHelperId == helperId && !it.isOwnedBy(helperId) }.mapNotNull { it.rating }),
   )

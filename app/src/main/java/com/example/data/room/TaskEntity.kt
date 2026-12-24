@@ -101,6 +101,12 @@ fun TaskEntity.wasReplaced(helperId: String): Boolean = TaskEntity.replacedMark(
 /** Nobody has this task yet. `REJECTED` was written by builds before v4 and never closed a task. */
 fun TaskEntity.isOpenToHelpers(): Boolean = status == TaskStatus.SUBMITTED || status == TaskStatus.REJECTED
 
+/**
+ * Whether [userId] posted this task. Nobody helps with their own: they could choose themselves and
+ * then rate themselves, and other customers would see those stars.
+ */
+fun TaskEntity.isOwnedBy(userId: String): Boolean = ownerId == userId
+
 /** Whether this task is waiting again because the helper who had it gave it up. */
 fun TaskEntity.helperLeft(): Boolean = status == TaskStatus.SUBMITTED && cancelReason == TaskEntity.HELPER_LEFT
 

@@ -37,8 +37,11 @@ interface TaskDao {
   @Query("SELECT * FROM tasks WHERE acceptedByHelperId = :helperId")
   suspend fun tasksAcceptedBy(helperId: String): List<TaskEntity>
 
-  /** Every star rating customers have given this helper, for the average shown on their card. */
-  @Query("SELECT rating FROM tasks WHERE acceptedByHelperId = :helperId AND rating IS NOT NULL")
+  /**
+   * Every star rating customers have given this helper, for the average shown on their card. Stars
+   * they gave themselves, which older builds allowed, are left out.
+   */
+  @Query("SELECT rating FROM tasks WHERE acceptedByHelperId = :helperId AND ownerId != :helperId AND rating IS NOT NULL")
   fun observeRatingsFor(helperId: String): Flow<List<Int?>>
 
   /** One task as it is right now, for changes that must not act on a stale copy. */

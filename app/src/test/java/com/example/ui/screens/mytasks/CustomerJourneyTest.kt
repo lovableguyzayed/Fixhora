@@ -122,13 +122,17 @@ class CustomerJourneyTest {
     assertEquals(setOf("Kitchen tap leaks", "Clean two rooms"), posted().toSet())
   }
 
-  private fun seedJob(status: TaskStatus, helperId: String? = null): Int = runBlocking {
+  private fun seedJob(
+    status: TaskStatus,
+    helperId: String? = null,
+    ownerId: String = TaskEntity.GUEST_OWNER_ID,
+  ): Int = runBlocking {
     app.database
       .taskDao()
       .insertTask(
         TaskEntity(
           status = status,
-          ownerId = TaskEntity.GUEST_OWNER_ID,
+          ownerId = ownerId,
           acceptedByHelperId = helperId,
           categoryId = "repairs",
           locationQuery = "H-No 42, Block B, Kavi Nagar, Ghaziabad, Uttar Pradesh 201002, India",
@@ -220,7 +224,8 @@ class CustomerJourneyTest {
 
   @Test
   fun `a guest is asked to sign in before offering`() {
-    seedJob(TaskStatus.SUBMITTED)
+    // Somebody else's: a guest is not shown what was posted as a guest on this phone.
+    seedJob(TaskStatus.SUBMITTED, ownerId = "some-customer")
     side = Side.HELPER
     tap(text(R.string.nav_tasks))
     waitForText("Fix the geyser")

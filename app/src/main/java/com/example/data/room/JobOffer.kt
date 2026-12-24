@@ -34,14 +34,26 @@ interface JobOfferDao {
   @Query("SELECT * FROM job_offers WHERE taskId = :taskId AND helperId = :helperId")
   suspend fun find(taskId: Int, helperId: String): JobOfferEntity?
 
-  /** First to offer, first in the list. */
-  @Query("SELECT * FROM job_offers WHERE taskId = :taskId ORDER BY createdAt, helperId")
+  /**
+   * First to offer, first in the list. Leaves out an offer on one's own task, which 1.0.55 allowed:
+   * it can no longer be chosen, so showing it would be showing a button that does nothing.
+   */
+  @Query(
+    "SELECT job_offers.* FROM job_offers INNER JOIN tasks ON tasks.id = job_offers.taskId " +
+      "WHERE job_offers.taskId = :taskId AND job_offers.helperId != tasks.ownerId " +
+      "ORDER BY job_offers.createdAt, job_offers.helperId"
+  )
   fun observeForTask(taskId: Int): Flow<List<JobOfferEntity>>
 
   @Query("SELECT taskId FROM job_offers WHERE helperId = :helperId")
   fun observeTaskIdsFor(helperId: String): Flow<List<Int>>
 
-  @Query("SELECT taskId, COUNT(*) AS offers FROM job_offers GROUP BY taskId")
+  /** Counts the same offers [observeForTask] lists. */
+  @Query(
+    "SELECT job_offers.taskId AS taskId, COUNT(*) AS offers " +
+      "FROM job_offers INNER JOIN tasks ON tasks.id = job_offers.taskId " +
+      "WHERE job_offers.helperId != tasks.ownerId GROUP BY job_offers.taskId"
+  )
   fun observeCounts(): Flow<List<OfferCount>>
 
   @Query("DELETE FROM job_offers WHERE taskId = :taskId AND helperId = :helperId")
