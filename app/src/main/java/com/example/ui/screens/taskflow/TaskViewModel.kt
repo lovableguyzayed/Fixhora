@@ -100,20 +100,25 @@ class TaskViewModel(
         if (resolved != ownerId) {
           // Signing in or out swaps which draft belongs to this device, so reload rather than
           // keeping the previous account's in-progress task on screen.
+          // What the form held before this load. On the first one that is an empty form, whatever
+          // has been typed since.
+          val before = if (ownerId == null) TaskDraftState() else _uiState.value
           ownerId = resolved
-          loadDraft(resolved)
+          loadDraft(resolved, before)
         }
       }
     }
   }
 
-  private suspend fun loadDraft(forOwnerId: String) {
+  private suspend fun loadDraft(forOwnerId: String, before: TaskDraftState) {
     try {
       val draft = repository.getDraftTask(forOwnerId)
-      _uiState.value =
-        if (draft == null) {
-          TaskDraftState()
-        } else {
+      if (draft == null) {
+        // Empties the form only if nobody has touched it while the draft was being looked up. It
+        // used to be emptied regardless, and a task typed in that moment was posted blank.
+        _uiState.compareAndSet(before, TaskDraftState())
+      } else {
+        _uiState.value =
           TaskDraftState(
             categoryId = draft.categoryId,
             locationQuery = draft.locationQuery,

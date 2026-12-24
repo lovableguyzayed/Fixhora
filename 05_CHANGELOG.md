@@ -10,6 +10,7 @@ Numbers 2 and 3 of the third product audit.
 | Cards show the first three photos and a "See full details" line | So it is plain that there is something to open. | None. |
 | A photo that cannot be opened says so, and a job called off while its page is open says it is no longer open | Either would otherwise be an empty space. | None. |
 | Coming back to Home keeps the place in the list | The loading placeholder ran again on every return and scrolled the list to the top. | None. |
+| Something typed the moment the posting form opens is no longer wiped | The form looks up a saved draft as it opens and, finding none, emptied itself even if the customer had already started. `TaskViewModelTest` failed on it once in CI. | None. A saved draft is still restored as before. |
 
 **No schema change, no stored data touched.** Rollback is a plain commit revert.
 

@@ -145,6 +145,12 @@ android {
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
+// The whole failure, message and stack, in the log. The default is one line naming the test, and the
+// report with the rest is an artifact that cannot be downloaded from every network.
+tasks.withType<Test>().configureEach {
+  testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+
 // Where Room writes the JSON schema for each database version. Committed, so a schema change is
 // visible in a diff and the next migration has something to be checked against.
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }

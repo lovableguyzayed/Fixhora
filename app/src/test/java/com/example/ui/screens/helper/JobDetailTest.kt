@@ -51,9 +51,16 @@ class JobDetailTest {
   private fun text(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
   @Before
-  fun open() {
+  fun signOut() {
     // The session outlives one test: its store is shared by the whole process.
     runBlocking { app.sessionManager.signOut() }
+  }
+
+  /**
+   * Called once the job is in the database. A list keeps its place when something is added above it,
+   * so a job that arrived after the list was drawn would sit out of sight over the first card.
+   */
+  private fun show() {
     val helper = HelperViewModel(app.taskRepository, app.chatRepository, app.userRepository, app.sessionManager)
     compose.setContent { MyApplicationTheme { HelperFlowContainer(onBackToRoles = {}, viewModel = helper) } }
   }
@@ -100,8 +107,13 @@ class JobDetailTest {
   }
 
   private fun openJob() {
+    show()
     openTasksTab()
     waitForText("Fix the geyser")
+    tapCard()
+  }
+
+  private fun tapCard() {
     compose.onAllNodesWithText(text(R.string.job_see_details), useUnmergedTree = true).onFirst().performClick()
     waitForText(text(R.string.job_detail_title))
     compose.waitForIdle()
@@ -117,6 +129,7 @@ class JobDetailTest {
   @Test
   fun `tapping a card shows the whole description and every photo, but not the address`() {
     seedJob(listOf(photoFile("one.png"), photoFile("two.png")))
+    show()
     openTasksTab()
     waitForText("Fix the geyser")
     assertTrue(
@@ -124,7 +137,7 @@ class JobDetailTest {
       compose.onNodeWithText(longDetails, useUnmergedTree = true).isCutOff(),
     )
 
-    openJob()
+    tapCard()
 
     assertFalse(compose.onNodeWithText(longDetails, useUnmergedTree = true).isCutOff())
     compose.onAllNodesWithContentDescription(text(R.string.cd_photo_n_of_m, 1, 2)).assertCountEquals(1)
