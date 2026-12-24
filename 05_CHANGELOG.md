@@ -35,6 +35,27 @@ Numbers 2 and 3 of the third product audit.
 
 **Not run on a device.** `JobDetailTest` taps through the real screens on CI.
 
+## Batch 19 — Helpers offer, the customer chooses
+
+Step 2 of the owner's second review (number 4).
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| A helper taps **I can do it**, which asks for the job instead of taking it. The customer sees everyone who asked, with their name, real rating, the work they do and what they wrote about themselves, and chooses one | One tap on "Accept" gave any helper the customer's home address and phone number, without the customer being asked or knowing who it was. | Medium: this replaces how every job is taken. Jobs already accepted stay with the helper who has them. |
+| The address, chat and number open only for the chosen helper | They now hang on `JobStanding.TAKEN` rather than on the task's status, which is the same for a job somebody else was chosen for. | None. |
+| A guest is asked to sign in before offering | A customer cannot choose between people who are all "a helper without an account". Guests can still browse, ask questions and post tasks. | Low: guests could take jobs before. |
+| When the chosen helper drops out, the others who offered are still there | The customer picks the next one instead of starting again. The one who was replaced cannot offer again. | None. |
+| Helpers see where they stand: waiting for a reply, chosen, not chosen | There are no notifications yet, so the card has to say it. Sample jobs say that nobody will reply. | None. |
+| **The database is copied before an upgrade changes it** (`DatabaseBackup`, private storage, the last two kept) | Everything is in one file on one phone. | None. A failed copy is logged and does not stop the app. Deleting an account deletes the copies too. |
+| **A missing migration no longer wipes the data** in the builds people use | `fallbackToDestructiveMigration` was on for debug builds, and debug builds are what is published. | None: it now fails loudly, as release builds already did. |
+
+**Schema: version 4 → 5.** `MIGRATION_4_5` creates one table, `job_offers`, and touches nothing else.
+`AppDatabaseMigrationTest` migrates a populated v4 database built from the committed `4.json`.
+
+**Destructive operations:** none new. Offers go with the task or the account they belong to.
+
+Terms, Privacy Policy and Help say how it works now.
+
 ## Backup off, so the privacy policy is true
 
 From a product audit run in a separate session. One change, and the only one of that audit's four

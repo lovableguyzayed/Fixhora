@@ -561,6 +561,7 @@
     <string name="action_choose_helper">इन्हें चुनें</string>
     <string name="choose_title">%1$s को चुनें?</string>
     <string name="choose_body">उन्हें आपका पूरा पता और फ़ोन नंबर दिखेगा, और आप एक-दूसरे को कॉल या मैसेज कर पाएँगे। बाद में भी आप दूसरा हेल्पर ढूँढ सकते हैं।</string>
+    <string name="choose_body_guest">उन्हें आपका पूरा पता दिखेगा, और आप एक-दूसरे को मैसेज कर पाएँगे। बाद में भी आप दूसरा हेल्पर ढूँढ सकते हैं।</string>
     <string name="choose_confirm">हाँ, चुनें</string>
     <string name="helper_guest_name">बिना खाते वाला हेल्पर</string>
     <string name="helper_fallback_name">हेल्पर</string>

@@ -237,6 +237,7 @@ fun WorkerTaskCard(
         onChat = if (mine || canAsk) onChat else null,
         chatLabel = stringResource(if (canAsk) R.string.action_ask_question else R.string.action_chat),
         showFullAddress = mine,
+        addressMayOpen = standing == JobStanding.OPEN || standing == JobStanding.OFFERED || standing == JobStanding.DECLINED,
         onCall = customerMobile?.takeIf { mine && task.status.isActiveEngagement }?.let { mobile -> { onCall(mobile) } },
         callLabel = stringResource(R.string.cd_call_name, posterName),
         onOpen = onOpen,

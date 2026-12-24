@@ -574,6 +574,7 @@
     <string name="action_choose_helper">Choose</string>
     <string name="choose_title">Choose %1$s?</string>
     <string name="choose_body">They will see your full address and phone number, and you can call or message each other. You can still find someone else later.</string>
+    <string name="choose_body_guest">They will see your full address, and you can message each other. You can still find someone else later.</string>
     <string name="choose_confirm">Yes, choose</string>
     <string name="helper_guest_name">A helper without an account</string>
     <string name="helper_fallback_name">The helper</string>

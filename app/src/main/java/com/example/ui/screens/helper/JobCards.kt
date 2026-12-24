@@ -78,6 +78,8 @@ fun JobBentoCard(
   onChat: (() -> Unit)? = null,
   chatLabel: String = "",
   showFullAddress: Boolean = false,
+  /** Whether being chosen could still open the address; if not, the card does not say it will. */
+  addressMayOpen: Boolean = true,
   /** Rings the customer; set only once this helper holds the job and the customer has a number. */
   onCall: (() -> Unit)? = null,
   callLabel: String = "",
@@ -164,7 +166,7 @@ fun JobBentoCard(
         Spacer(Modifier.height(Spacing.xs))
         JobMeta(Icons.Default.Home, stringResource(R.string.job_full_address, address), bento, emphasise = true)
       }
-    } else if (address != null || area != task.locationQuery.trim()) {
+    } else if (addressMayOpen && (address != null || area != task.locationQuery.trim())) {
       Spacer(Modifier.height(Spacing.xs))
       JobMeta(Icons.Default.Lock, stringResource(R.string.job_address_after_accept), bento)
     }

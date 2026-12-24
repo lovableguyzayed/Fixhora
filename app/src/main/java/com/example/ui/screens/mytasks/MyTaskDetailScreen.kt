@@ -140,7 +140,11 @@ fun MyTaskDetailScreen(
           fontWeight = FontWeight.SemiBold,
         )
       },
-      text = { Text(stringResource(R.string.choose_body)) },
+      text = {
+        // A guest has given no number, so there is none to say will be shown.
+        val guest = task.ownerId == TaskEntity.GUEST_OWNER_ID
+        Text(stringResource(if (guest) R.string.choose_body_guest else R.string.choose_body))
+      },
       confirmButton = {
         TextButton(
           onClick = {
@@ -709,7 +713,9 @@ private fun TaskSummary(
             stringResource(R.string.mytasks_delete_action),
             onRequestDelete,
             bento,
-            filled = true,
+            // Quiet while there are helpers to choose from: the loudest button on the screen must
+            // not be the one that throws the task away.
+            filled = offers == 0,
             icon = Icons.Default.DeleteOutline,
           )
         }
