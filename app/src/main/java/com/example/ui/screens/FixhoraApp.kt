@@ -32,6 +32,8 @@ import com.example.ui.screens.auth.ProfileSetupScreen
 import com.example.ui.screens.auth.SignInScreen
 import com.example.ui.screens.auth.SplashScreen
 import com.example.ui.screens.auth.WelcomeScreen
+import com.example.ui.screens.legal.PrivacyPolicyScreen
+import com.example.ui.screens.legal.TermsOfServiceScreen
 import com.example.ui.screens.helper.HelperFlowContainer
 import com.example.ui.screens.helper.HelperViewModel
 import com.example.ui.screens.mytasks.CustomerFlowContainer
@@ -57,6 +59,16 @@ sealed class Screen(val route: String) {
   object PermissionRequest : Screen("permission_request")
 
   object RoleSelection : Screen("role_selection")
+
+  /**
+   * Reachable from the welcome screen and from the signup checkbox.
+   *
+   * Signup refuses to proceed without agreeing to these, so they have to be readable from the
+   * screen that asks — not only from a repository nobody installing an APK will open.
+   */
+  object Terms : Screen("terms")
+
+  object Privacy : Screen("privacy")
 
   object TaskFlow : Screen("task_flow")
 
@@ -142,6 +154,8 @@ private fun AppNavHost(
         // Guests keep Welcome on the stack: backing out of role selection should return here,
         // where signing in is still offered.
         onGuestClick = { navController.navigate(Screen.RoleSelection.route) },
+        onOpenTerms = { navController.navigate(Screen.Terms.route) },
+        onOpenPrivacy = { navController.navigate(Screen.Privacy.route) },
       )
     }
 
@@ -199,6 +213,8 @@ private fun AppNavHost(
         prefilledMobile = prefilledMobile,
         onCreateSuccess = { navController.navigate(Screen.ProfileSetup.route) },
         onMobileOtpClick = { navController.navigate(Screen.MobileLogin.route) },
+        onOpenTerms = { navController.navigate(Screen.Terms.route) },
+        onOpenPrivacy = { navController.navigate(Screen.Privacy.route) },
         onBack = { navController.popBackStack() },
       )
     }
@@ -224,6 +240,14 @@ private fun AppNavHost(
           navController.navigateClearingBackStack(Screen.RoleSelection.route)
         }
       )
+    }
+
+    composable(Screen.Terms.route) {
+      TermsOfServiceScreen(onBack = { navController.popBackStack() })
+    }
+
+    composable(Screen.Privacy.route) {
+      PrivacyPolicyScreen(onBack = { navController.popBackStack() })
     }
 
     composable(Screen.RoleSelection.route) {

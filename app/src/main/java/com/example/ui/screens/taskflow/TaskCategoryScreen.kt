@@ -97,7 +97,7 @@ fun TaskCategoryScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                         .fillMaxWidth()
                         .aspectRatio(0.8f)
                         // selectable, not clickable: the border and tint show the choice
-                        // visually, but only this reports stringResource(R.string.cd_category_selected) to a screen reader.
+                        // visually, but only this reports "selected" to a screen reader.
                         .selectable(selected = isSelected, role = Role.RadioButton) {
                             viewModel.updateCategory(category.id)
                             showError = false

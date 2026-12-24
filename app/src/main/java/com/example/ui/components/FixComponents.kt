@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -35,9 +37,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.MinTouchTarget
@@ -279,5 +283,40 @@ fun SectionHeader(
       color = FixTheme.colors.textPrimary,
     )
     trailing?.invoke()
+  }
+}
+
+/**
+ * A calm, factual notice: something the user should know, not something that went wrong.
+ *
+ * Lifted out of `MobileLoginFlow`, where it was a private composable stating that no SMS is sent.
+ * The app has more than one such truth to tell — the welcome screen has to say that nothing leaves
+ * the phone — and two copies of the same box would have drifted apart.
+ */
+@Composable
+fun InfoNotice(title: String, message: String, modifier: Modifier = Modifier) {
+  Surface(
+    color = FixTheme.colors.primary.copy(alpha = 0.08f),
+    shape = RoundedCornerShape(Radius.md),
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    Row(modifier = Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+      Icon(
+        Icons.Outlined.Info,
+        contentDescription = null,
+        tint = FixTheme.colors.primary,
+        modifier = Modifier.size(20.dp),
+      )
+      Spacer(modifier = Modifier.width(Spacing.md))
+      Column {
+        Text(
+          text = title,
+          fontWeight = FontWeight.SemiBold,
+          fontSize = 13.sp,
+          color = FixTheme.colors.textPrimary,
+        )
+        Text(text = message, fontSize = 13.sp, color = FixTheme.colors.textSecondary)
+      }
+    }
   }
 }

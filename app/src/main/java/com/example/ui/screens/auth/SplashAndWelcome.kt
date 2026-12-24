@@ -24,6 +24,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import com.example.R
+import com.example.ui.components.InfoNotice
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -90,7 +91,9 @@ fun SplashScreen(onSplashComplete: () -> Unit) {
 fun WelcomeScreen(
     onSignInClick: () -> Unit,
     onCreateAccountClick: () -> Unit,
-    onGuestClick: () -> Unit
+    onGuestClick: () -> Unit,
+    onOpenTerms: () -> Unit,
+    onOpenPrivacy: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -132,7 +135,15 @@ fun WelcomeScreen(
             color = FixTheme.colors.textSecondary,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+        // Said here, before anyone invests a single tap, because this is the only screen every new
+        // user passes through. The README states the same thing and nobody who installs the APK
+        // reads it; "find trusted local workers" above would otherwise be the only claim they see.
+        InfoNotice(
+            title = stringResource(R.string.demo_mode),
+            message = stringResource(R.string.demo_single_device)
+        )
+        Spacer(modifier = Modifier.height(32.dp))
 
         Button(
             onClick = onSignInClick,
@@ -168,6 +179,25 @@ fun WelcomeScreen(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp)
         )
+        // The notice above promises a Terms and a Privacy Policy. Until these buttons existed it
+        // was pointing at nothing, so the one thing every account holder had to accept was the one
+        // thing the app would not show them.
+        Row(horizontalArrangement = Arrangement.Center) {
+            TextButton(onClick = onOpenTerms) {
+                Text(
+                    stringResource(R.string.legal_open_terms),
+                    fontSize = 12.sp,
+                    color = FixTheme.colors.primary
+                )
+            }
+            TextButton(onClick = onOpenPrivacy) {
+                Text(
+                    stringResource(R.string.legal_open_privacy),
+                    fontSize = 12.sp,
+                    color = FixTheme.colors.primary
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(16.dp))
     }
 }

@@ -164,8 +164,8 @@ fun ProfileSetupScreen(viewModel: AuthViewModel, onProfileComplete: () -> Unit) 
 /**
  * Asks for the permissions the app genuinely uses, through the real system dialogs.
  *
- * This screen used to describe permissions and then request nothing at all, so stringResource(R.string.action_allow) and stringResource(R.string.action_skip)
- * did exactly the same thing and location never worked.
+ * This screen used to describe permissions and then request nothing at all, so "Allow" and
+ * "Skip" did exactly the same thing and location never worked.
  */
 @Composable
 fun PermissionRequestScreen(onPermissionsHandled: () -> Unit) {
@@ -180,7 +180,7 @@ fun PermissionRequestScreen(onPermissionsHandled: () -> Unit) {
       locationGranted = context.hasLocationPermission()
       notificationsGranted = context.hasNotificationPermission()
       // Android reports an immediate denial without showing a dialog once the user has chosen
-      // stringResource(R.string.action_dont_ask_again), which is the only case where Settings is the honest next step.
+      // "Don't ask again", which is the only case where Settings is the honest next step.
       deniedPermanently = results.isNotEmpty() && results.values.none { it } && !locationGranted
     }
 

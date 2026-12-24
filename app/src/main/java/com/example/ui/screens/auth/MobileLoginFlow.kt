@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,6 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import com.example.R
+import com.example.ui.components.InfoNotice
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -118,7 +118,7 @@ fun OtpVerificationScreen(
   onNoAccountForMobile: (mobile: String) -> Unit,
   onBack: () -> Unit,
 ) {
-  // Regenerated on stringResource(R.string.action_resend), so a stale code stops working the moment a new one is issued.
+  // Regenerated on resend, so a stale code stops working the moment a new one is issued.
   var generation by remember { mutableIntStateOf(0) }
   val expectedCode = remember(generation) { generateDemoOtp() }
   var digits by remember { mutableStateOf(List(Validators.OTP_LENGTH) { "" }) }
@@ -465,30 +465,12 @@ private fun BackButton(onBack: () -> Unit) {
 /**
  * States plainly that this build has no SMS gateway.
  *
- * Showing stringResource(R.string.otp_sent_toast) when nothing was sent would leave the user waiting for a
- * message that is never coming.
+ * Showing "code sent" when nothing was sent would leave the user waiting for a message that is
+ * never coming. The box itself now lives in [InfoNotice], shared with the welcome screen.
  */
 @Composable
 private fun DemoModeNotice(message: String) {
-  Surface(
-    color = FixTheme.colors.primary.copy(alpha = 0.08f),
-    shape = RoundedCornerShape(12.dp),
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-      Icon(
-        Icons.Outlined.Info,
-        contentDescription = null,
-        tint = FixTheme.colors.primary,
-        modifier = Modifier.size(20.dp),
-      )
-      Spacer(modifier = Modifier.width(12.dp))
-      Column {
-        Text(stringResource(R.string.demo_mode), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = FixTheme.colors.textPrimary)
-        Text(message, fontSize = 13.sp, color = FixTheme.colors.textSecondary)
-      }
-    }
-  }
+  InfoNotice(title = stringResource(R.string.demo_mode), message = message)
 }
 
 private fun generateDemoOtp(): String =

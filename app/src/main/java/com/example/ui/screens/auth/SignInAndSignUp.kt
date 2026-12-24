@@ -163,6 +163,8 @@ fun CreateAccountScreen(
   prefilledMobile: String,
   onCreateSuccess: () -> Unit,
   onMobileOtpClick: () -> Unit,
+  onOpenTerms: () -> Unit,
+  onOpenPrivacy: () -> Unit,
   onBack: () -> Unit,
 ) {
   val state by viewModel.signUp.collectAsState()
@@ -279,6 +281,25 @@ fun CreateAccountScreen(
         colors = CheckboxDefaults.colors(checkedColor = FixTheme.colors.primary),
       )
       Text(stringResource(R.string.terms_agree), fontSize = 14.sp, color = FixTheme.colors.textPrimary)
+    }
+    // Separate buttons rather than links inside the sentence: this checkbox is the one gate every
+    // account holder has to pass, and a 48dp target is reachable on a cheap phone in a way that a
+    // few underlined words in a 14sp line is not.
+    Row(modifier = Modifier.padding(start = 4.dp)) {
+      TextButton(onClick = onOpenTerms) {
+        Text(
+          stringResource(R.string.legal_open_terms),
+          fontSize = 13.sp,
+          color = FixTheme.colors.primary,
+        )
+      }
+      TextButton(onClick = onOpenPrivacy) {
+        Text(
+          stringResource(R.string.legal_open_privacy),
+          fontSize = 13.sp,
+          color = FixTheme.colors.primary,
+        )
+      }
     }
     if (state.termsNotAccepted) {
       Text(

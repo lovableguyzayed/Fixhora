@@ -59,12 +59,27 @@ def entries(path):
     return out, dups
 
 
+COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
+
+
+def code_only(text):
+    """The Kotlin with its comments blanked out.
+
+    A mention inside a comment is not a use. `otp_sent_toast` survived an entire audit as a live
+    string because its only occurrence anywhere was the phrase `stringResource(R.string.otp_sent_toast)`
+    inside a KDoc paragraph, where a bulk find-and-replace had put it; rewriting that one comment
+    was all it took for the string to turn up dead. Newlines are preserved so that a later
+    line-number report, should one be added, still points at the right line.
+    """
+    return COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+
+
 def referenced():
     """{(tag, name)} referenced from Kotlin, and the arg count at each stringResource call."""
     names, arities = set(), collections.defaultdict(set)
     call = re.compile(r"stringResource\(\s*R\.string\.(\w+)((?:[^()]|\([^()]*\))*)\)")
     for f in SRC.rglob("*.kt"):
-        text = f.read_text()
+        text = code_only(f.read_text())
         for n in re.findall(r"R\.string\.(\w+)", text):
             names.add(("string", n))
         for n in re.findall(r"R\.plurals\.(\w+)", text):

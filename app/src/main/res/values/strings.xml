@@ -100,14 +100,12 @@
     <string name="demo_your_code">No SMS is sent in this build. Your code is %1$s.</string>
     <string name="demo_mode">Demo mode</string>
     <string name="action_send_otp">Send OTP</string>
-    <string name="action_resend">Resend</string>
     <string name="otp_title">Verify Your Mobile Number</string>
     <string name="otp_subtitle">Enter the %1$d-digit code for %2$s.</string>
     <string name="otp_resend_in">Resend code in %1$ds</string>
     <string name="otp_resend">Resend code</string>
     <string name="action_verify">Verify</string>
     <string name="action_edit_mobile">Edit mobile number</string>
-    <string name="otp_sent_toast">OTP sent to your mobile</string>
     <string name="cd_go_back">Go back</string>
 
     <!-- Forgot and reset password -->
@@ -124,9 +122,7 @@
     <string name="profile_title">Profile Setup</string>
     <string name="profile_subtitle">This helps helpers nearby know who they are working with.</string>
     <string name="action_continue">Continue</string>
-    <string name="action_allow">Allow</string>
     <string name="action_skip">Skip</string>
-    <string name="action_dont_ask_again">Don\'t ask again</string>
     <string name="perm_location_title">Location</string>
     <string name="perm_location_body">Used to show tasks and helpers near you, and to fill in your task address.</string>
     <string name="perm_notifications_title">Notifications</string>
@@ -189,7 +185,6 @@
     <string name="task_category_search">Search category</string>
     <string name="task_category_popular">Popular Categories</string>
     <string name="task_category_required">Please select a category to continue</string>
-    <string name="cd_category_selected">selected</string>
 
     <!-- Fallbacks when a task carries no title or no category. -->
     <string name="task_untitled">Untitled request</string>
@@ -486,4 +481,44 @@
     <string name="customer_tab_post">Post a task</string>
     <string name="customer_tab_my_tasks">My tasks</string>
     <string name="action_please_wait">Please wait…</string>
+
+    <!-- Honest notice about what this build actually is. Shown where a new user first decides
+         whether to trust the app, because the README they will never read is not enough. -->
+    <string name="demo_single_device">Everything stays on this phone. Tasks you post are not sent anywhere, and another phone cannot see them.</string>
+
+    <!-- Terms and Privacy. These exist because the signup checkbox refuses to let anyone through
+         without agreeing, and until now there was nothing to agree to. Every claim below is true
+         of the code: one network call, no server, no analytics. -->
+    <string name="legal_open_terms">Terms of Service</string>
+    <string name="legal_open_privacy">Privacy Policy</string>
+
+    <string name="legal_privacy_title">Privacy Policy</string>
+    <string name="legal_privacy_summary">Short version: your information never leaves this phone.</string>
+    <string name="legal_privacy_s1_title">What is stored</string>
+    <string name="legal_privacy_s1_body">Your name, mobile number and, if you enter one, your email address. Everything you type into a task — what you need, where, your budget — and any photos you attach.</string>
+    <string name="legal_privacy_s2_title">Where it goes</string>
+    <string name="legal_privacy_s2_body">Nowhere. It is written to a database inside this app on this phone. There is no server, no account on the internet, no analytics, no advertising and no tracking of any kind.</string>
+    <string name="legal_privacy_s3_title">When the app uses the internet</string>
+    <string name="legal_privacy_s3_body">Once, to ask GitHub whether a newer version of the app has been released. That request carries nothing about you — not your name, not your number, not your tasks. It is the only network call the app makes.</string>
+    <string name="legal_privacy_s4_title">Location</string>
+    <string name="legal_privacy_s4_body">If you allow it, your location is used to fill in the address of a task. It is saved with that task on this phone and sent to no one. You can refuse the permission and type the address instead.</string>
+    <string name="legal_privacy_s5_title">Your password</string>
+    <string name="legal_privacy_s5_body">It is never stored as you typed it. The app keeps a salted PBKDF2 hash, which cannot be turned back into your password.</string>
+    <string name="legal_privacy_s6_title">Backups</string>
+    <string name="legal_privacy_s6_body">App data is excluded from Google cloud backup and from device-to-device transfer, so nothing is copied off this phone that way either. The cost of that promise: changing phones does not carry your tasks across.</string>
+    <string name="legal_privacy_s7_title">Deleting everything</string>
+    <string name="legal_privacy_s7_body">Uninstall the app. Because nothing was ever sent anywhere, that is all it takes — there is no copy left for anyone to delete.</string>
+
+    <string name="legal_terms_title">Terms of Service</string>
+    <string name="legal_terms_summary">Short version: this is a working demo, not a running service.</string>
+    <string name="legal_terms_s1_title">What this app is</string>
+    <string name="legal_terms_s1_body">A demonstration of how a local-services app would work. It runs entirely on your phone. Both sides of it — the person asking for help and the person offering it — are here so the flow can be explored, not because anyone is listening.</string>
+    <string name="legal_terms_s2_title">No real workers</string>
+    <string name="legal_terms_s2_body">Nobody is dispatched. No plumber, electrician or cleaner will arrive. The jobs marked as demo requests were written into the app; the ones you post are read by no one.</string>
+    <string name="legal_terms_s3_title">No payments</string>
+    <string name="legal_terms_s3_body">The app takes no money and handles none. Budget figures are only numbers you noted down for yourself.</string>
+    <string name="legal_terms_s4_title">No guarantee</string>
+    <string name="legal_terms_s4_body">The app is provided as it is, with no warranty. It can lose data if you uninstall it or clear its storage. Do not keep anything here that you cannot afford to lose.</string>
+    <string name="legal_terms_s5_title">The code is open</string>
+    <string name="legal_terms_s5_body">You can read every line of this app, including the part that makes the claims on the privacy page true, at github.com/lovableguyzayed/Fixhora.</string>
 </resources>

@@ -87,14 +87,12 @@
     <string name="demo_your_code">इस बिल्ड में कोई SMS नहीं भेजा जाता। आपका कोड %1$s है।</string>
     <string name="demo_mode">डेमो मोड</string>
     <string name="action_send_otp">OTP भेजें</string>
-    <string name="action_resend">दोबारा भेजें</string>
     <string name="otp_title">अपना मोबाइल नंबर सत्यापित करें</string>
     <string name="otp_subtitle">%2$s के लिए %1$d अंकों का कोड डालें।</string>
     <string name="otp_resend_in">%1$d सेकंड में दोबारा भेजें</string>
     <string name="otp_resend">कोड दोबारा भेजें</string>
     <string name="action_verify">सत्यापित करें</string>
     <string name="action_edit_mobile">मोबाइल नंबर बदलें</string>
-    <string name="otp_sent_toast">आपके मोबाइल पर OTP भेजा गया</string>
     <string name="cd_go_back">वापस जाएँ</string>
 
     <!-- Forgot and reset password -->
@@ -111,9 +109,7 @@
     <string name="profile_title">प्रोफ़ाइल सेटअप</string>
     <string name="profile_subtitle">इससे आस-पास के सहायकों को पता चलता है कि वे किसके साथ काम कर रहे हैं।</string>
     <string name="action_continue">आगे बढ़ें</string>
-    <string name="action_allow">अनुमति दें</string>
     <string name="action_skip">छोड़ें</string>
-    <string name="action_dont_ask_again">दोबारा न पूछें</string>
     <string name="perm_location_title">स्थान</string>
     <string name="perm_location_body">आपके आस-पास के कार्य और सहायक दिखाने के लिए, और आपके कार्य का पता भरने के लिए।</string>
     <string name="perm_notifications_title">सूचनाएँ</string>
@@ -176,7 +172,6 @@
     <string name="task_category_search">श्रेणी खोजें</string>
     <string name="task_category_popular">लोकप्रिय श्रेणियाँ</string>
     <string name="task_category_required">आगे बढ़ने के लिए एक श्रेणी चुनें</string>
-    <string name="cd_category_selected">चुना गया</string>
 
     <!-- Fallbacks when a task carries no title or no category. -->
     <string name="task_untitled">बिना शीर्षक का अनुरोध</string>
@@ -472,4 +467,41 @@
     <string name="customer_tab_post">काम डालें</string>
     <string name="customer_tab_my_tasks">मेरे काम</string>
     <string name="action_please_wait">कृपया प्रतीक्षा करें…</string>
+
+    <!-- Honest notice about what this build actually is. -->
+    <string name="demo_single_device">सब कुछ इसी फ़ोन में रहता है। आपके डाले हुए काम कहीं नहीं भेजे जाते, और दूसरा फ़ोन उन्हें देख नहीं सकता।</string>
+
+    <!-- Terms and Privacy. -->
+    <string name="legal_open_terms">सेवा शर्तें</string>
+    <string name="legal_open_privacy">गोपनीयता नीति</string>
+
+    <string name="legal_privacy_title">गोपनीयता नीति</string>
+    <string name="legal_privacy_summary">छोटी बात: आपकी जानकारी इस फ़ोन से बाहर कभी नहीं जाती।</string>
+    <string name="legal_privacy_s1_title">क्या सहेजा जाता है</string>
+    <string name="legal_privacy_s1_body">आपका नाम, मोबाइल नंबर और, अगर आप डालें तो, ईमेल पता। और वह सब जो आप किसी काम में लिखते हैं — क्या चाहिए, कहाँ चाहिए, कितना बजट — और जो तस्वीरें आप जोड़ते हैं।</string>
+    <string name="legal_privacy_s2_title">वह जाता कहाँ है</string>
+    <string name="legal_privacy_s2_body">कहीं नहीं। यह इसी फ़ोन में, इसी ऐप के अंदर एक डेटाबेस में लिखा जाता है। कोई सर्वर नहीं, इंटरनेट पर कोई खाता नहीं, कोई analytics नहीं, कोई विज्ञापन नहीं, और किसी तरह की कोई ट्रैकिंग नहीं।</string>
+    <string name="legal_privacy_s3_title">ऐप इंटरनेट कब इस्तेमाल करता है</string>
+    <string name="legal_privacy_s3_body">सिर्फ़ एक बार, GitHub से यह पूछने के लिए कि ऐप का कोई नया version आया है या नहीं। उस request में आपके बारे में कुछ नहीं जाता — न नाम, न नंबर, न आपके काम। ऐप इसके अलावा कोई network call नहीं करता।</string>
+    <string name="legal_privacy_s4_title">लोकेशन</string>
+    <string name="legal_privacy_s4_body">अगर आप इजाज़त दें, तो लोकेशन सिर्फ़ काम का पता भरने के लिए इस्तेमाल होती है। वह उसी काम के साथ इसी फ़ोन में सहेजी जाती है और किसी को नहीं भेजी जाती। आप इजाज़त मना करके पता खुद भी लिख सकते हैं।</string>
+    <string name="legal_privacy_s5_title">आपका पासवर्ड</string>
+    <string name="legal_privacy_s5_body">वह कभी वैसा नहीं सहेजा जाता जैसा आपने लिखा। ऐप सिर्फ़ एक salted PBKDF2 hash रखता है, जिससे आपका पासवर्ड वापस नहीं निकाला जा सकता।</string>
+    <string name="legal_privacy_s6_title">बैकअप</string>
+    <string name="legal_privacy_s6_body">ऐप का डेटा Google क्लाउड बैकअप और फ़ोन-से-फ़ोन ट्रांसफ़र, दोनों से बाहर रखा गया है, ताकि उस रास्ते से भी कुछ बाहर न जाए। इस वादे की कीमत यह है: फ़ोन बदलने पर आपके काम साथ नहीं जाएँगे।</string>
+    <string name="legal_privacy_s7_title">सब कुछ मिटाना</string>
+    <string name="legal_privacy_s7_body">ऐप अनइंस्टॉल कर दीजिए। चूँकि कुछ कभी कहीं भेजा ही नहीं गया, बस इतना ही काफ़ी है — किसी और के पास मिटाने को कोई कॉपी बची ही नहीं है।</string>
+
+    <string name="legal_terms_title">सेवा शर्तें</string>
+    <string name="legal_terms_summary">छोटी बात: यह चलता-फिरता डेमो है, कोई चालू सेवा नहीं।</string>
+    <string name="legal_terms_s1_title">यह ऐप है क्या</string>
+    <string name="legal_terms_s1_body">यह दिखाने के लिए बना है कि आस-पास के कामों वाला ऐप कैसे चलेगा। यह पूरी तरह आपके फ़ोन पर चलता है। इसके दोनों पहलू — मदद माँगने वाला और मदद देने वाला — इसलिए यहाँ हैं कि पूरा तरीका देखा जा सके, इसलिए नहीं कि कोई सुन रहा है।</string>
+    <string name="legal_terms_s2_title">कोई असली कारीगर नहीं</string>
+    <string name="legal_terms_s2_body">कोई भेजा नहीं जाता। कोई प्लंबर, बिजली वाला या सफ़ाई वाला नहीं आएगा। जिन कामों पर \"डेमो अनुरोध\" लिखा है, वे ऐप में पहले से लिखे हुए हैं; और जो आप डालते हैं, उन्हें कोई नहीं पढ़ता।</string>
+    <string name="legal_terms_s3_title">कोई पैसा नहीं</string>
+    <string name="legal_terms_s3_body">ऐप न पैसा लेता है, न संभालता है। बजट के आँकड़े सिर्फ़ वे नंबर हैं जो आपने अपने लिए लिख लिए।</string>
+    <string name="legal_terms_s4_title">कोई गारंटी नहीं</string>
+    <string name="legal_terms_s4_body">ऐप जैसा है वैसा दिया गया है, बिना किसी गारंटी के। अनइंस्टॉल करने या इसका स्टोरेज साफ़ करने पर डेटा जा सकता है। यहाँ ऐसा कुछ मत रखिए जिसके खोने का नुकसान आप न उठा सकें।</string>
+    <string name="legal_terms_s5_title">कोड खुला है</string>
+    <string name="legal_terms_s5_body">इस ऐप की हर लाइन आप पढ़ सकते हैं — वह हिस्सा भी जो गोपनीयता वाले पन्ने की बातों को सच बनाता है — github.com/lovableguyzayed/Fixhora पर।</string>
 </resources>
