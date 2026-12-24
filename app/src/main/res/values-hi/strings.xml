@@ -472,6 +472,13 @@
     <string name="worker_empty_title">अभी आस-पास कोई काम नहीं</string>
     <string name="worker_empty_body">ग्राहक जैसे ही नया काम डालेंगे, वह यहाँ दिखने लगेगा।</string>
     <string name="job_status_open">खुला</string>
+    <string name="job_see_details">पूरी जानकारी देखें</string>
+    <string name="job_detail_title">काम की जानकारी</string>
+    <string name="job_gone_title">यह काम अब खुला नहीं है</string>
+    <string name="job_gone_body">ग्राहक ने इसे रद्द कर दिया या किसी और को चुन लिया।</string>
+    <string name="job_gone_action">काम की सूची पर वापस</string>
+    <string name="job_photo_missing">यह फ़ोटो नहीं खुल पाई</string>
+    <string name="cd_close_photo">फ़ोटो बंद करें</string>
     <string name="action_not_for_me">मेरे लिए नहीं</string>
     <string name="action_offer">मुझे करना है</string>
     <string name="action_withdraw_offer">वापस लें</string>

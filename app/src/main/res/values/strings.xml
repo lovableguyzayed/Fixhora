@@ -485,6 +485,13 @@
     <string name="worker_empty_title">No jobs nearby right now</string>
     <string name="worker_empty_body">New requests from customers appear here as soon as they are posted.</string>
     <string name="job_status_open">Open</string>
+    <string name="job_see_details">See full details</string>
+    <string name="job_detail_title">Job details</string>
+    <string name="job_gone_title">This job is no longer open</string>
+    <string name="job_gone_body">The customer has cancelled it or chosen someone else.</string>
+    <string name="job_gone_action">Back to jobs</string>
+    <string name="job_photo_missing">This photo could not be opened</string>
+    <string name="cd_close_photo">Close photo</string>
     <string name="action_not_for_me">Not for me</string>
     <string name="action_offer">I can do it</string>
     <string name="action_withdraw_offer">Take it back</string>

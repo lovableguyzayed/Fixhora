@@ -44,6 +44,7 @@ fun WorkerTasksScreen(
     viewModel: HelperViewModel,
     onOpenChat: (Int) -> Unit,
     onOffer: (TaskEntity) -> Unit,
+    onOpenJob: (Int) -> Unit,
     onBack: () -> Unit = {},
 ) {
     val tasks by viewModel.filteredTasks.collectAsState()
@@ -143,7 +144,8 @@ fun WorkerTasksScreen(
                             onChat = { onOpenChat(task.id) },
                             onNavigate = { context.openDirectionsTo(task) },
                             onCall = { mobile -> context.dialMobile(mobile) },
-                            onRelease = { releasing = task }
+                            onRelease = { releasing = task },
+                            onOpen = { onOpenJob(task.id) }
                         )
                     }
                 }
@@ -161,7 +163,7 @@ fun WorkerTasksScreen(
  * catching the failure has no such blind spot. The house number and landmark go into the search,
  * since this helper holds the job by the time the button is shown.
  */
-private fun android.content.Context.openDirectionsTo(task: TaskEntity) {
+internal fun android.content.Context.openDirectionsTo(task: TaskEntity) {
     val place = listOfNotNull(fullAddress(task), task.locationQuery.ifBlank { null }).joinToString(", ")
     val destination =
         when {
@@ -180,7 +182,7 @@ private fun android.content.Context.openDirectionsTo(task: TaskEntity) {
 
 /** Giving up a job cannot be taken back by accident, so it asks, and says what will happen. */
 @Composable
-private fun ReleaseJobDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ReleaseJobDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val colors = FixTheme.colors
     AppDialog(
         onDismissRequest = onDismiss,
@@ -213,11 +215,16 @@ fun WorkerTaskCard(
     onNavigate: () -> Unit,
     customerMobile: String? = null,
     onCall: (String) -> Unit = {},
-    onRelease: () -> Unit = {}
+    onRelease: () -> Unit = {},
+    onOpen: (() -> Unit)? = null,
+    /** The whole job, with every photo: see [JobDetailScreen]. */
+    expanded: Boolean = false
 ) {
     // Everything private hangs on this one thing: the customer chose this helper. The status alone
     // is not enough, because a job somebody else was chosen for has the same status.
     val mine = standing == JobStanding.TAKEN
+    // On the job's own page a helper can also ask before offering, as they can from Home and Map.
+    val canAsk = expanded && (standing == JobStanding.OPEN || standing == JobStanding.OFFERED)
     JobBentoCard(
         task = task,
         posterName = posterName,
@@ -227,11 +234,13 @@ fun WorkerTaskCard(
             JobStanding.DECLINED, JobStanding.REPLACED -> stringResource(R.string.worker_status_declined)
             else -> task.status.displayLabel()
         },
-        onChat = if (mine) onChat else null,
-        chatLabel = stringResource(R.string.action_chat),
+        onChat = if (mine || canAsk) onChat else null,
+        chatLabel = stringResource(if (canAsk) R.string.action_ask_question else R.string.action_chat),
         showFullAddress = mine,
         onCall = customerMobile?.takeIf { mine && task.status.isActiveEngagement }?.let { mobile -> { onCall(mobile) } },
-        callLabel = stringResource(R.string.cd_call_name, posterName)
+        callLabel = stringResource(R.string.cd_call_name, posterName),
+        onOpen = onOpen,
+        expanded = expanded
     ) { bento ->
         // Each state offers only actions that actually do something in this build.
         when (standing) {

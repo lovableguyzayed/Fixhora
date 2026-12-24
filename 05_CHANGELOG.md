@@ -1,5 +1,20 @@
 # Changelog
 
+## A job's own page, with its photos
+
+Numbers 2 and 3 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| Tapping a job card on Home, Map or Tasks opens the whole job: the full description and every photo, with the same actions as the card | The cards cut the description at two lines, and no helper screen showed the photos at all, although the posting step tells customers that photos help helpers understand the job. There was nowhere to see the rest, so helpers decided without knowing what the job was. | Low. The page is the same card, expanded, so it follows the same rules: the address and the number still wait until the customer chooses the helper. |
+| Cards show the first three photos and a "See full details" line | So it is plain that there is something to open. | None. |
+| A photo that cannot be opened says so, and a job called off while its page is open says it is no longer open | Either would otherwise be an empty space. | None. |
+| Coming back to Home keeps the place in the list | The loading placeholder ran again on every return and scrolled the list to the top. | None. |
+
+**No schema change, no stored data touched.** Rollback is a plain commit revert.
+
+**Not run on a device.** `JobDetailTest` taps through the real screens on CI.
+
 ## Backup off, so the privacy policy is true
 
 From a product audit run in a separate session. One change, and the only one of that audit's four

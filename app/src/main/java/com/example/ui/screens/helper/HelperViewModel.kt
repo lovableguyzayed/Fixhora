@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** A job and where this helper stands on it. [task] is null once it has been deleted. */
+data class JobView(val task: TaskEntity?, val standing: JobStanding)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class HelperViewModel(
   private val repository: TaskRepository,
@@ -95,6 +98,19 @@ class HelperViewModel(
         ids.mapNotNull { id -> userRepository.findById(id)?.mobile?.takeIf { it.isNotBlank() }?.let { id to it } }.toMap()
       }
       .asState(emptyMap())
+
+  /**
+   * One job as this helper sees it, for its own page.
+   *
+   * Kept apart from [allTasks], which starts out empty: a page restored after the app was closed
+   * would have announced that the job was gone before the list had been read.
+   */
+  fun observeJob(taskId: Int): Flow<JobView> =
+    helperId.flatMapLatest { me ->
+      combine(repository.observeTask(taskId), repository.offeredTaskIds(me)) { task, offered ->
+        JobView(task, task?.standingFor(me, taskId in offered) ?: JobStanding.NONE)
+      }
+    }
 
   // ------------------------------------------------------------------ search vocabulary
 

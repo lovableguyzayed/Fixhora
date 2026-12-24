@@ -41,6 +41,7 @@ fun WorkerMapScreen(
     viewModel: HelperViewModel,
     onOpenChat: (Int) -> Unit,
     onOffer: (TaskEntity) -> Unit,
+    onOpenJob: (Int) -> Unit,
     onBack: () -> Unit = {},
 ) {
     val tasks by viewModel.mapTasks.collectAsState()
@@ -155,7 +156,8 @@ fun WorkerMapScreen(
                             onOffer = { onOffer(task) },
                             onWithdraw = { viewModel.withdrawOffer(task) },
                             onDecline = { viewModel.rejectTask(task) },
-                            onMessage = { onOpenChat(task.id) }
+                            onMessage = { onOpenChat(task.id) },
+                            onOpen = { onOpenJob(task.id) }
                         )
                     }
                 }

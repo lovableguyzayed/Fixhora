@@ -10,10 +10,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import androidx.annotation.StringRes
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
@@ -43,6 +45,12 @@ val helperBottomNavItems = listOf(
     HelperScreen.Chat,
     HelperScreen.Tasks
 )
+
+/** One job on its own page, reached from a card on Home, Map or Tasks. Not a tab. */
+private const val JOB_ID_ARG = "taskId"
+private const val JOB_ROUTE = "helper_job/{$JOB_ID_ARG}"
+
+private fun jobRoute(taskId: Int) = "helper_job/$taskId"
 
 @Composable
 fun HelperFlowContainer(
@@ -86,28 +94,35 @@ fun HelperFlowContainer(
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
+    val currentTab = helperBottomNavItems.indexOfFirst { screen ->
+        navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+    }
+    // A job's page belongs to no tab, so the bar keeps showing the one it was opened from.
+    var lastTab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(currentTab) { if (currentTab >= 0) lastTab = currentTab }
+
+    /**
+     * Switches tab, closing an open job first. Left on the stack it would be saved with its tab and
+     * put back on top the next time, so tapping the tab would not lead to the list.
+     */
+    fun openTab(route: String) {
+        if (navController.currentDestination?.route == JOB_ROUTE) navController.popBackStack()
+        navController.navigate(route) {
+            popUpTo(navController.graph.startDestinationId) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     Scaffold(
         containerColor = FixTheme.colors.background,
         // The same bar as the customer side: a floating pill that pads itself for the system
         // navigation bar, with every tab named for screen readers.
         bottomBar = {
-            val selectedIndex = helperBottomNavItems.indexOfFirst { screen ->
-                navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
-            }.coerceAtLeast(0)
             FloatingNavBar(
                 items = helperBottomNavItems.map { FloatingNavItem(it.titleRes, it.icon) },
-                selectedIndex = selectedIndex,
-                onSelect = { index ->
-                    navController.navigate(helperBottomNavItems[index].route) {
-                        popUpTo(navController.graph.startDestinationId) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                selectedIndex = if (currentTab >= 0) currentTab else lastTab,
+                onSelect = { index -> openTab(helperBottomNavItems[index].route) }
             )
         }
     ) { paddingValues ->
@@ -122,30 +137,54 @@ fun HelperFlowContainer(
             // which is what makes the "Chat" action on a job card lead somewhere.
             fun openChat(taskId: Int) {
                 viewModel.requestChat(taskId)
-                navController.navigate(HelperScreen.Chat.route) {
-                    popUpTo(navController.graph.startDestinationId) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
+                openTab(HelperScreen.Chat.route)
             }
+
+            // Single top, so a double tap on a card does not open its page twice.
+            fun openJob(taskId: Int) = navController.navigate(jobRoute(taskId)) { launchSingleTop = true }
 
             composable(HelperScreen.Home.route) {
                 WorkerHomeScreen(
                     viewModel = viewModel,
                     onOpenChat = ::openChat,
                     onOffer = ::offer,
+                    onOpenJob = ::openJob,
                     onBack = onBackToRoles,
                     onOpenSettings = onOpenSettings,
                 )
             }
             composable(HelperScreen.Map.route) {
-                WorkerMapScreen(viewModel = viewModel, onOpenChat = ::openChat, onOffer = ::offer, onBack = onBackToRoles)
+                WorkerMapScreen(
+                    viewModel = viewModel,
+                    onOpenChat = ::openChat,
+                    onOffer = ::offer,
+                    onOpenJob = ::openJob,
+                    onBack = onBackToRoles,
+                )
             }
             composable(HelperScreen.Chat.route) {
                 WorkerChatScreen(viewModel = viewModel, onBack = onBackToRoles)
             }
             composable(HelperScreen.Tasks.route) {
-                WorkerTasksScreen(viewModel = viewModel, onOpenChat = ::openChat, onOffer = ::offer, onBack = onBackToRoles)
+                WorkerTasksScreen(
+                    viewModel = viewModel,
+                    onOpenChat = ::openChat,
+                    onOffer = ::offer,
+                    onOpenJob = ::openJob,
+                    onBack = onBackToRoles,
+                )
+            }
+            composable(
+                route = JOB_ROUTE,
+                arguments = listOf(navArgument(JOB_ID_ARG) { type = NavType.IntType }),
+            ) { entry ->
+                JobDetailScreen(
+                    taskId = entry.arguments?.getInt(JOB_ID_ARG) ?: 0,
+                    viewModel = viewModel,
+                    onOpenChat = ::openChat,
+                    onOffer = ::offer,
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
     }

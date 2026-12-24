@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Home
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.room.TaskEntity
 import com.example.data.room.fullAddress
+import com.example.data.room.photoUriList
 import com.example.data.seed.DemoDataSeeder
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
@@ -62,6 +64,10 @@ private val StripInk = Color(0xFF141416)
  *
  * Shared by the Home, Map and Tasks tabs, which each drew their own white card before. [onChat]
  * puts the round chat button in the top corner, labelled [chatLabel] for screen readers.
+ *
+ * In a list the card is a summary: long text is cut and [onOpen] leads to the rest. [expanded] is
+ * that rest, the same card with every word and every photo, so the rules about what a helper may
+ * see live here once and cannot differ between the two.
  */
 @Composable
 fun JobBentoCard(
@@ -75,6 +81,8 @@ fun JobBentoCard(
   /** Rings the customer; set only once this helper holds the job and the customer has a number. */
   onCall: (() -> Unit)? = null,
   callLabel: String = "",
+  onOpen: (() -> Unit)? = null,
+  expanded: Boolean = false,
   actions: @Composable ColumnScope.(BentoColors) -> Unit,
 ) {
   val bento = categoryBento(task.categoryId)
@@ -83,7 +91,9 @@ fun JobBentoCard(
   val postedAgo = relativeTimeText(task.createdAt)
   val categoryTitle = category?.let { stringResource(it.titleRes) } ?: stringResource(R.string.task_uncategorised)
 
-  BentoCard(colors = bento, modifier = modifier.fillMaxWidth()) {
+  val photos = task.photoUriList()
+
+  BentoCard(colors = bento, modifier = modifier.fillMaxWidth(), onClick = onOpen) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Column(modifier = Modifier.weight(1f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,7 +131,7 @@ fun JobBentoCard(
       style = MaterialTheme.typography.headlineSmall,
       fontWeight = FontWeight.ExtraBold,
       color = bento.onFill,
-      maxLines = 2,
+      maxLines = if (expanded) Int.MAX_VALUE else 2,
       overflow = TextOverflow.Ellipsis,
     )
     if (task.descriptionDetails.isNotBlank()) {
@@ -129,10 +139,14 @@ fun JobBentoCard(
       Text(
         text = task.descriptionDetails,
         style = MaterialTheme.typography.bodyMedium,
-        color = bento.onFillSecondary,
-        maxLines = 2,
+        color = if (expanded) bento.onFill else bento.onFillSecondary,
+        maxLines = if (expanded) Int.MAX_VALUE else 2,
         overflow = TextOverflow.Ellipsis,
       )
+    }
+    if (photos.isNotEmpty()) {
+      Spacer(Modifier.height(Spacing.md))
+      if (expanded) JobPhotoGallery(photos, bento) else JobPhotoPreview(photos, bento)
     }
 
     Spacer(Modifier.height(Spacing.md))
@@ -194,6 +208,20 @@ fun JobBentoCard(
         color = StripInk,
         maxLines = 1,
       )
+    }
+
+    if (onOpen != null) {
+      // The whole card opens it; this says so, for anyone who would not think to tap a card.
+      Spacer(Modifier.height(Spacing.md))
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.job_see_details), style = MaterialTheme.typography.labelLarge, color = bento.onFill)
+        Icon(
+          Icons.AutoMirrored.Filled.KeyboardArrowRight,
+          contentDescription = null,
+          tint = bento.onFill,
+          modifier = Modifier.size(20.dp),
+        )
+      }
     }
 
     Spacer(Modifier.height(Spacing.md))

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -33,6 +34,7 @@ fun WorkerHomeScreen(
     viewModel: HelperViewModel,
     onOpenChat: (Int) -> Unit,
     onOffer: (TaskEntity) -> Unit,
+    onOpenJob: (Int) -> Unit,
     onBack: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
@@ -40,7 +42,8 @@ fun WorkerHomeScreen(
     val stats by viewModel.stats.collectAsState()
     val ownerNames by viewModel.ownerNames.collectAsState()
     val offered by viewModel.offeredTaskIds.collectAsState()
-    var isLoading by remember { mutableStateOf(true) }
+    // Saveable, so coming back from a job does not flash the skeleton and lose the place in the list.
+    var isLoading by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(600)
@@ -91,7 +94,8 @@ fun WorkerHomeScreen(
                         onOffer = { onOffer(task) },
                         onWithdraw = { viewModel.withdrawOffer(task) },
                         onDecline = { viewModel.rejectTask(task) },
-                        onMessage = { onOpenChat(task.id) }
+                        onMessage = { onOpenChat(task.id) },
+                        onOpen = { onOpenJob(task.id) }
                     )
                 }
             }
@@ -198,14 +202,16 @@ fun WorkerJobCard(
     onOffer: () -> Unit,
     onWithdraw: () -> Unit,
     onDecline: () -> Unit,
-    onMessage: () -> Unit
+    onMessage: () -> Unit,
+    onOpen: () -> Unit
 ) {
     JobBentoCard(
         task = task,
         posterName = posterName,
         statusLabel = stringResource(if (offered) R.string.worker_status_offered else R.string.job_status_open),
         onChat = onMessage,
-        chatLabel = stringResource(R.string.action_ask_question)
+        chatLabel = stringResource(R.string.action_ask_question),
+        onOpen = onOpen
     ) { bento ->
         OpenJobActions(task, offered, bento, onOffer = onOffer, onWithdraw = onWithdraw, onDecline = onDecline)
     }
