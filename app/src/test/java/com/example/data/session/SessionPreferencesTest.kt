@@ -37,6 +37,15 @@ class SessionPreferencesTest {
   }
 
   @Test
+  fun `until someone chooses, the app speaks the first language of the phone it knows`() {
+    assertEquals(AppLanguage.HINDI, AppLanguage.forPhone(listOf("hi", "en")))
+    assertEquals(AppLanguage.ENGLISH, AppLanguage.forPhone(listOf("en", "hi")))
+    assertEquals("Marathi is not one it has", AppLanguage.HINDI, AppLanguage.forPhone(listOf("mr", "hi", "en")))
+    assertEquals(AppLanguage.ENGLISH, AppLanguage.forPhone(listOf("fr")))
+    assertEquals(AppLanguage.ENGLISH, AppLanguage.forPhone(emptyList()))
+  }
+
+  @Test
   fun `a guest session is a supported state, not a signed-in one`() {
     val guest = Session()
 

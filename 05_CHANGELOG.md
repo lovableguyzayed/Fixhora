@@ -1,5 +1,18 @@
 # Changelog
 
+## The language is asked first
+
+Number 9 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| English / हिंदी is at the top of the welcome screen | It was offered only on the role screen, after signing in, so someone who reads Hindi had to get through every sign-up form in English. | Low. Same buttons as the role screen (`LanguagePicker`). |
+| Until someone chooses, the app speaks the phone's language | It opened in English on a phone set to Hindi. | Low. **On update, a phone set to Hindi whose owner never chose a language changes to Hindi.** A choice already made is kept. |
+
+No database change. Rollback is a plain commit revert.
+
+**Not run on a device.**
+
 ## The app says what it is, and the distance choice is gone
 
 Numbers 4 and 6 of the third product audit, and the demo label from number 1.

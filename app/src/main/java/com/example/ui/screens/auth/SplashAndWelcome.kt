@@ -24,12 +24,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.session.AppLanguage
 import com.example.ui.components.BentoCard
 import com.example.ui.components.BrandLogo
 import com.example.ui.components.BrandWordmark
 import com.example.ui.components.CustomerArtAspect
 import com.example.ui.components.FixButton
 import com.example.ui.components.FixButtonStyle
+import com.example.ui.components.LanguagePicker
 import com.example.ui.components.WorkerArtAspect
 import com.example.ui.screens.legal.LegalDocument
 import com.example.ui.theme.*
@@ -93,7 +95,9 @@ fun WelcomeScreen(
     onSignInClick: () -> Unit,
     onCreateAccountClick: () -> Unit,
     onGuestClick: () -> Unit,
-    onOpenLegal: (LegalDocument) -> Unit = {}
+    onOpenLegal: (LegalDocument) -> Unit = {},
+    language: AppLanguage = AppLanguage.ENGLISH,
+    onLanguageChange: (AppLanguage) -> Unit = {}
 ) {
     val colors = FixTheme.colors
     Column(
@@ -111,7 +115,12 @@ fun WelcomeScreen(
             BrandWordmark(fontSize = 22.sp)
         }
 
-        Spacer(modifier = Modifier.height(Spacing.xl))
+        Spacer(modifier = Modifier.height(Spacing.lg))
+        // First, before anything there is to read. It used to be offered only after signing in, so
+        // someone who reads Hindi had to get through every sign-up form in English.
+        LanguagePicker(language = language, onLanguageChange = onLanguageChange)
+
+        Spacer(modifier = Modifier.height(Spacing.lg))
         // The headline and both personas on one yellow card: an app for asking and for helping,
         // said in one glance.
         BentoCard(colors = Bento.Sun, modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {

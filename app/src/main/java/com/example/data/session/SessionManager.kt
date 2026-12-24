@@ -1,6 +1,7 @@
 package com.example.data.session
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -16,6 +17,17 @@ import kotlinx.coroutines.flow.map
 
 private val Context.sessionDataStore: DataStore<Preferences> by
   preferencesDataStore(name = "fixhora_session")
+
+/**
+ * The app language the phone's own settings ask for.
+ *
+ * Read from the system's resources, not the app's: a choice made inside the app must not be able to
+ * feed back into it.
+ */
+fun phoneLanguage(): AppLanguage {
+  val locales = Resources.getSystem().configuration.locales
+  return AppLanguage.forPhone((0 until locales.size()).map { locales[it].language })
+}
 
 /**
  * Persists who is signed in and their app-level preferences, so a restart does not silently drop
@@ -43,7 +55,7 @@ class SessionManager(context: Context) {
         Session(
           userId = prefs[Keys.USER_ID],
           activeRole = UserRole.fromStorage(prefs[Keys.ACTIVE_ROLE]),
-          language = AppLanguage.fromStorage(prefs[Keys.LANGUAGE]),
+          language = prefs[Keys.LANGUAGE]?.let(AppLanguage::fromStorage) ?: phoneLanguage(),
           theme = ThemePreference.fromStorage(prefs[Keys.THEME]),
         )
       }

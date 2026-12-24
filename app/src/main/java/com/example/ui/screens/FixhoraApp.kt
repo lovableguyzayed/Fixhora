@@ -22,6 +22,7 @@ import androidx.navigation.navArgument
 import com.example.FixhoraApplication
 import com.example.data.session.Session
 import com.example.data.session.UserRole
+import com.example.data.session.phoneLanguage
 import com.example.ui.screens.auth.AuthViewModel
 import com.example.ui.screens.auth.CreateAccountScreen
 import com.example.ui.screens.auth.ForgotPasswordScreen
@@ -145,6 +146,10 @@ private fun AppNavHost(
     }
 
     composable(Screen.Welcome.route) {
+      val session by
+        application.sessionManager.session.collectAsStateWithLifecycle(
+          initialValue = Session(language = phoneLanguage())
+        )
       WelcomeScreen(
         onSignInClick = { navController.navigate(Screen.SignIn.route) },
         onCreateAccountClick = { navController.navigate(Screen.CreateAccount.createRoute()) },
@@ -152,6 +157,10 @@ private fun AppNavHost(
         // where signing in is still offered.
         onGuestClick = { navController.navigate(Screen.RoleSelection.route) },
         onOpenLegal = { navController.navigate(Screen.Legal.createRoute(it)) },
+        language = session.language,
+        onLanguageChange = { chosen ->
+          scope.launch { application.sessionManager.setLanguage(chosen) }
+        },
       )
     }
 
@@ -252,7 +261,9 @@ private fun AppNavHost(
       // Read from the session, not from local state: the pill used to forget the choice as soon as
       // you left the screen, because it only ever wrote to `remember`.
       val session by
-        application.sessionManager.session.collectAsStateWithLifecycle(initialValue = Session())
+        application.sessionManager.session.collectAsStateWithLifecycle(
+          initialValue = Session(language = phoneLanguage())
+        )
       var signedInName by remember { mutableStateOf<String?>(null) }
       LaunchedEffect(session.userId) {
         signedInName = session.userId?.let { application.userRepository.findById(it)?.fullName }

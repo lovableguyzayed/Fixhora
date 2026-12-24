@@ -35,6 +35,13 @@ enum class AppLanguage(val storageValue: String) {
     private val BY_STORAGE_VALUE = entries.associateBy { it.storageValue }
 
     fun fromStorage(value: String?): AppLanguage = BY_STORAGE_VALUE[value] ?: ENGLISH
+
+    /**
+     * What to speak before anyone has chosen: the first of the phone's languages the app knows.
+     * [phoneLanguageCodes] are ISO 639 codes in the order the phone prefers them.
+     */
+    fun forPhone(phoneLanguageCodes: List<String>): AppLanguage =
+      phoneLanguageCodes.firstNotNullOfOrNull { BY_STORAGE_VALUE[it] } ?: ENGLISH
   }
 }
 

@@ -1,18 +1,14 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,7 +23,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +35,7 @@ import com.example.ui.components.BrandLogo
 import com.example.ui.components.BrandWordmark
 import com.example.ui.components.CircleIconButton
 import com.example.ui.components.CustomerArtAspect
+import com.example.ui.components.LanguagePicker
 import com.example.ui.components.PopOutCircleShape
 import com.example.ui.components.WorkerArtAspect
 import com.example.ui.theme.*
@@ -173,20 +169,7 @@ fun RoleSelectionScreen(
             Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
                 SectionDividerTitle(text = stringResource(R.string.language_heading))
                 Spacer(modifier = Modifier.height(Spacing.lg))
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-                    LanguageOption(
-                        modifier = Modifier.weight(1f),
-                        text = stringResource(R.string.language_english),
-                        isSelected = language == AppLanguage.ENGLISH,
-                        onClick = { onLanguageChange(AppLanguage.ENGLISH) }
-                    )
-                    LanguageOption(
-                        modifier = Modifier.weight(1f),
-                        text = stringResource(R.string.language_hindi),
-                        isSelected = language == AppLanguage.HINDI,
-                        onClick = { onLanguageChange(AppLanguage.HINDI) }
-                    )
-                }
+                LanguagePicker(language = language, onLanguageChange = onLanguageChange)
                 Spacer(modifier = Modifier.height(Spacing.lg))
                 Text(
                     text = stringResource(R.string.language_change_later),
@@ -296,57 +279,6 @@ private fun SectionDividerTitle(text: String) {
         )
         Box(modifier = Modifier.padding(end = Spacing.md).size(4.dp).clip(CircleShape).background(colors.primary))
         HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border)
-    }
-}
-
-/** One language choice; `selectable` so a screen reader announces which one is active. */
-@Composable
-private fun LanguageOption(
-    text: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = FixTheme.colors
-    val shape = RoundedCornerShape(Radius.lg)
-    Surface(
-        modifier = modifier
-            .height(MinTouchTarget)
-            .clip(shape)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick),
-        shape = shape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, if (isSelected) colors.primary else colors.border)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = text,
-                fontSize = 17.sp,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (isSelected) colors.primary else colors.textPrimary
-            )
-            if (isSelected) {
-                Spacer(modifier = Modifier.width(Spacing.sm))
-                Box(
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .background(colors.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = stringResource(R.string.cd_selected),
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
-        }
     }
 }
 
