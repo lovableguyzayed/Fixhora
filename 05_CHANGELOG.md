@@ -63,6 +63,7 @@ Step 2 of the owner's second review (number 4).
 | A guest is asked to sign in before offering | A customer cannot choose between people who are all "a helper without an account". Guests can still browse, ask questions and post tasks. | Low: guests could take jobs before. |
 | When the chosen helper drops out, the others who offered are still there | The customer picks the next one instead of starting again. The one who was replaced cannot offer again. | None. |
 | Helpers see where they stand: waiting for a reply, chosen, not chosen | There are no notifications yet, so the card has to say it. Sample jobs say that nobody will reply. | None. |
+| The splash waits until it knows who is signed in | After 1.2 seconds it assumed nobody was. On a slow phone, or on the first start after an update, a signed-in user got the welcome screen as if their account were gone. Seen on an emulator while checking this batch. | None. |
 | **The database is copied before an upgrade changes it** (`DatabaseBackup`, private storage, the last two kept) | Everything is in one file on one phone. | None. A failed copy is logged and does not stop the app. Deleting an account deletes the copies too. |
 | **A missing migration no longer wipes the data** in the builds people use | `fallbackToDestructiveMigration` was on for debug builds, and debug builds are what is published. | None: it now fails loudly, as release builds already did. |
 

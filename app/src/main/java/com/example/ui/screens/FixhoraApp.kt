@@ -134,18 +134,13 @@ private fun AppNavHost(
     modifier = Modifier.fillMaxSize(),
   ) {
     composable(Screen.Splash.route) {
-      // Resolved once the session has actually been read, so a signed-in user is never bounced
-      // through the welcome screen on every launch.
-      var destination by remember { mutableStateOf<String?>(null) }
-      LaunchedEffect(Unit) {
-        val session = application.sessionManager.current()
-        destination = if (session.isSignedIn) Screen.RoleSelection.route else Screen.Welcome.route
-      }
-      SplashScreen(
-        onSplashComplete = {
-          val target = destination ?: Screen.Welcome.route
-          navController.navigateClearingBackStack(target)
-        }
+      SplashRoute(
+        // A signed-in user is never bounced through the welcome screen on every launch.
+        resolveStart = {
+          val session = application.sessionManager.current()
+          if (session.isSignedIn) Screen.RoleSelection.route else Screen.Welcome.route
+        },
+        onReady = { route -> navController.navigateClearingBackStack(route) },
       )
     }
 
@@ -359,6 +354,24 @@ private fun AppNavHost(
 @Composable
 private fun authViewModel(application: FixhoraApplication): AuthViewModel =
   viewModel(factory = AuthViewModel.Factory(application.userRepository, application.sessionManager))
+
+/**
+ * The splash, held until the app knows where to go next.
+ *
+ * It used to leave after its animation whether or not the session had been read by then, and took
+ * "not read yet" to mean "signed out". On a slow phone, or on the first start after an update, a
+ * signed-in user was shown the welcome screen as if their account were gone.
+ */
+@Composable
+internal fun SplashRoute(resolveStart: suspend () -> String, onReady: (route: String) -> Unit) {
+  var animationDone by remember { mutableStateOf(false) }
+  var start by remember { mutableStateOf<String?>(null) }
+  LaunchedEffect(Unit) { start = resolveStart() }
+
+  val route = start
+  LaunchedEffect(animationDone, route) { if (animationDone && route != null) onReady(route) }
+  SplashScreen(onSplashComplete = { animationDone = true })
+}
 
 /**
  * Navigates and drops everything behind it.
