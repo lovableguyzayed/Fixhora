@@ -1,5 +1,35 @@
 # Changelog
 
+## Backup off, so the privacy policy is true
+
+From a product audit run in a separate session. One change, and the only one of that audit's four
+findings taken here — the other three are listed at the end for whoever picks them up.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| `android:allowBackup="false"`, and both backup XML files now exclude every domain explicitly | `legal_privacy_s2_body` promises, in both languages, that everything stays in the app's private storage on this phone and that **uninstalling the app deletes it all**. With backup on, Android Auto Backup copied the whole data directory to the user's Google Drive and restored it on reinstall, so neither sentence was true. The Room database is the single store, holding `passwordHash` and `passwordSalt` in the same file as the tasks, and Android cannot exclude one table — so the whole file goes. Both files were still the untouched Android Studio templates; `data_extraction_rules.xml:8` held the last `TODO` in `app/src/main`, and there are now none. | Low, but it costs something: changing phones no longer carries tasks across. That is what the policy promises. |
+
+The manifest flag is not enough on its own. From Android 12 it stops backups to Google Drive but
+leaves **device-to-device transfer** switched on, so `<device-transfer>` in
+`data_extraction_rules.xml` has to refuse separately. `backup_rules.xml` covers Android 11 and
+older. Both are kept correct rather than left blank, so that turning the flag back on can never
+quietly start shipping password hashes.
+
+**No schema change, no migration, no stored data touched.** Only the backup *rules* change; existing
+rows are untouched. Rollback is a plain commit revert.
+
+**Not verified on a device here** — the auditing session has no Android SDK, so nothing was compiled
+or launched; CI compiles and runs the tests. The real check is on a phone: create an account, post a
+task, uninstall, reinstall. Before this change the data could come back; after it the app should
+open empty.
+
+Still open from the same audit, none of them touched here: five profile fields collected and never
+read (`ProfileAndPermissions.kt:107`, `:122`, `:135`, `:150`, plus `GenderOptions`, all plumbed
+through `AuthViewModel` and stored, with no reader anywhere, and listed in `legal_privacy_s1_body`);
+a guest's tasks orphaned at signup because `UserRepository.register()` never moves `ownerId` off
+`GUEST_OWNER_ID`; and `publicArea()` returning an address as typed when it has no comma
+(`TaskFormatting.kt:151`), so a house number typed on one line reaches helpers before acceptance.
+
 ## Batch 18 — Second task posts, a way out of a taken job, area only until accepted
 
 Step 1 of the owner's second review (numbers 1, 2 and 3 of its table).

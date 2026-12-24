@@ -32,9 +32,18 @@
         </intent>
     </queries>
 
+    <!-- Backup is off because the privacy policy says it is. legal_privacy_s2_body promises, in both
+         languages, that everything stays in the app's private storage on this phone and that
+         uninstalling deletes it all. With backup on, Android Auto Backup copies the whole data
+         directory to the user's Google Drive and restores it on reinstall, so neither sentence was
+         true — and the Room database is the single store, holding passwordHash and passwordSalt in
+         the same file as the tasks, which Android cannot exclude a table at a time.
+         This flag is not enough on its own: from Android 12 it stops cloud backup but leaves
+         device-to-device transfer on, which data_extraction_rules.xml refuses separately.
+         The cost: changing phones no longer carries tasks across. That is the promise. -->
     <application
         android:name="com.example.FixhoraApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"

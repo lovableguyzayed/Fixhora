@@ -1,19 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+   What may leave this device, on Android 12 and newer.
+
+   Two separate decisions live here, and android:allowBackup="false" only settles the first: from
+   Android 12 that flag stops backups to Google Drive but leaves device-to-device transfer switched
+   on, so the transfer section has to refuse on its own.
+
+   Both refuse everything. The Room database is the app's single store, so the one file that would
+   travel holds the users table with passwordHash and passwordSalt alongside every task, and Android
+   cannot exclude a single table. legal_privacy_s2_body promises in both languages that everything
+   stays in the app's private storage on this phone and that uninstalling deletes it all; these
+   rules, and the manifest flag, are what make that true.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
-    -->
 </data-extraction-rules>

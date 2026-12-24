@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+   What Google's cloud backup may copy off this device, on Android 11 and older.
+
+   Nothing. The Room database is this app's single store, so the one file that would travel holds
+   the users table with passwordHash and passwordSalt alongside every task. Android cannot exclude
+   a single table, and credentials must not leave the phone, so the whole database is excluded —
+   along with the session DataStore and the task photos, which mean nothing without the rows that
+   reference them.
+
+   android:allowBackup="false" in the manifest already stops cloud backup on every version. These
+   rules stay correct anyway, so that turning that flag back on can never quietly start shipping
+   password hashes to Google. data_extraction_rules.xml covers Android 12 and newer, where the flag
+   alone does not stop device-to-device transfer.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
 </full-backup-content>
