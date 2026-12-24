@@ -127,7 +127,7 @@ class CustomerJourneyTest {
           ownerId = TaskEntity.GUEST_OWNER_ID,
           acceptedByHelperId = helperId,
           categoryId = "repairs",
-          locationQuery = "H-No 42, Block B, Sector 62, Noida, Uttar Pradesh 201309, India",
+          locationQuery = "H-No 42, Block B, Kavi Nagar, Ghaziabad, Uttar Pradesh 201002, India",
           useCurrentLocation = true,
           latitude = 28.62711,
           longitude = 77.36512,
@@ -173,7 +173,7 @@ class CustomerJourneyTest {
     tap(text(R.string.nav_tasks))
     waitForText("Fix the geyser")
 
-    compose.onNodeWithText("Sector 62, Noida, Uttar Pradesh 201309").assertExists()
+    compose.onNodeWithText("Kavi Nagar, Ghaziabad, Uttar Pradesh 201002").assertExists()
     compose.onAllNodesWithText("H-No 42", substring = true).assertCountEquals(0)
     compose.onAllNodesWithText("Second floor", substring = true).assertCountEquals(0)
 
