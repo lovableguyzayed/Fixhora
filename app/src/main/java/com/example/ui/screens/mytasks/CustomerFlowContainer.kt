@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.screens.TaskFlowContainer
 import com.example.ui.screens.safety.ReportAndBlockDialogs
 import com.example.ui.screens.safety.SafetyTarget
+import com.example.ui.screens.taskflow.TaskFormPurpose
 import com.example.ui.theme.FixTheme
 
 /** The two things a customer does: ask for something, and keep track of what they asked for. */
@@ -63,6 +64,35 @@ fun CustomerFlowContainer(
   var reporting by rememberSaveable { mutableStateOf<SafetyTarget?>(null) }
   ReportAndBlockDialogs(target = reporting, onDismiss = { reporting = null }, onSubmit = viewModel::reportAndBlock)
 
+  /** The form for a task already posted, while it is open. */
+  var form by rememberSaveable { mutableStateOf<TaskFormPurpose?>(null) }
+  val purpose = form
+  if (purpose != null) {
+    // The tab is not kept through a rotation, so it is set again here.
+    fun closeForm() {
+      form = null
+      tab = CustomerTab.MY_TASKS
+    }
+    fun showList() {
+      closeForm()
+      viewModel.closeTask()
+    }
+    // For the success screen, which does not handle back itself; the steps do.
+    BackHandler { showList() }
+    TaskFlowContainer(
+      purpose = purpose,
+      // Back to the task the form was opened from.
+      onBackToRoles = { closeForm() },
+      onChanged = { closeForm() },
+      onTaskPosted = { showList() },
+      onPostedHome = {
+        showList()
+        onBackToRoles()
+      },
+    )
+    return
+  }
+
   val task = openTask
   if (tab == CustomerTab.MY_TASKS && task != null) {
     // Without this, system back skips the open task and leaves the customer flow entirely, losing
@@ -85,6 +115,8 @@ fun CustomerFlowContainer(
       offers = offers,
       onChooseHelper = viewModel::chooseHelper,
       onReportHelper = { helperId -> reporting = viewModel.safetyTarget(helperId) },
+      onEditTask = { form = TaskFormPurpose.Edit(task.id) },
+      onPostAgain = { form = TaskFormPurpose.Again(task.id) },
     )
     return
   }

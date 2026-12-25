@@ -1,5 +1,26 @@
 # Changelog
 
+## Change a posted task, or post it again
+
+Number 12 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| An open task has **Change this task**. It opens the review step filled in, and nothing is written until it is saved | A wrong budget or day meant deleting the task and typing it all again. | Medium: it writes over a posted task. It is refused once a helper has been chosen. |
+| Changing the work, place, time or money removes the offers made so far, after a question. Photos, house line and landmark do not | Those helpers said yes to a different job. | Low. They can offer again. |
+| A cancelled task, or a finished and confirmed one, has **Post it again** | The same work is often needed twice. | Low. The old task is not touched and its photos are copied. A day that has passed is cleared. |
+| **Delete task** is no longer the loudest button on an open task | It throws the task away. | None. |
+
+A new task that is half written is not affected by either. **No schema change.**
+
+**Destructive operations:** offers removed by a change cannot be brought back. Files of photos taken off a
+task are deleted after the change is saved, not before. **Rollback:** a plain commit revert; changed tasks
+keep what they were changed to.
+
+**Known gap:** if Android closes the app in the background, changes not yet saved are lost. The task is not.
+
+**Not run on a device.**
+
 ## Batch 21 — Open where you left off
 
 Step 4 of the owner's second review (number 16).

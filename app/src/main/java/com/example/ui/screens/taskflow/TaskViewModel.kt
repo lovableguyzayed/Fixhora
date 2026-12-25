@@ -12,14 +12,20 @@ import com.example.data.repository.TaskRepository
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.TimeSlot
+import com.example.data.room.changesTheJob
+import com.example.data.room.isOpenToHelpers
+import com.example.data.room.isOwnedBy
 import com.example.data.room.joinPhotoUris
 import com.example.data.room.photoUriList
 import com.example.data.session.SessionManager
+import com.example.ui.format.localTodayEpochDay
+import java.io.Serializable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -39,6 +45,46 @@ enum class SubmitState {
   SUBMITTING,
   SUCCESS,
   ERROR,
+  /** Somebody was chosen for the task, or it was removed, while it was being changed. */
+  NO_LONGER_OPEN,
+}
+
+/** What the form is for. Serializable so that an open form survives rotation. */
+sealed interface TaskFormPurpose : Serializable {
+  /** A new task, kept as the owner's one draft while it is being written. */
+  data object New : TaskFormPurpose
+
+  /** Changing a task that is still open. Nothing is written until it is saved. */
+  data class Edit(val taskId: Int) : TaskFormPurpose
+
+  /** A new task that starts as a copy of an old one, which stays as it is. */
+  data class Again(val taskId: Int) : TaskFormPurpose
+}
+
+/** The first step that still needs something, or null when the form can be posted. */
+fun TaskDraftState.incompleteStep(): TaskFormStep? {
+  val min = minBudget.toLongOrNull()
+  val max = maxBudget.toLongOrNull()
+  return when {
+    categoryId == null -> TaskFormStep.CATEGORY
+    locationQuery.isBlank() && latitude == null -> TaskFormStep.LOCATION
+    descriptionTitle.isBlank() || (min != null && max != null && max < min) -> TaskFormStep.DETAILS
+    else -> null
+  }
+}
+
+enum class TaskFormStep {
+  CATEGORY,
+  LOCATION,
+  DETAILS,
+}
+
+/** Whether the task the form starts from has been read yet. */
+enum class FormLoad {
+  LOADING,
+  READY,
+  /** The task is gone, or can no longer be changed. */
+  UNAVAILABLE,
 }
 
 data class TaskDraftState(
@@ -71,6 +117,7 @@ class TaskViewModel(
   private val sessionManager: SessionManager,
   private val photoStore: TaskPhotoStore,
   private val locationProvider: LocationProvider,
+  val purpose: TaskFormPurpose = TaskFormPurpose.New,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(TaskDraftState())
@@ -88,6 +135,25 @@ class TaskViewModel(
   private val _addressSuggestions = MutableStateFlow<List<AddressSuggestion>>(emptyList())
   val addressSuggestions: StateFlow<List<AddressSuggestion>> = _addressSuggestions.asStateFlow()
 
+  private val _formLoad =
+    MutableStateFlow(if (purpose == TaskFormPurpose.New) FormLoad.READY else FormLoad.LOADING)
+  val formLoad: StateFlow<FormLoad> = _formLoad.asStateFlow()
+
+  private val _offerCount = MutableStateFlow(0)
+  /** How many helpers have offered to do the task being changed. */
+  val offerCount: StateFlow<Int> = _offerCount.asStateFlow()
+
+  /** The task being changed or copied, as it was when the form opened. Null for a new task. */
+  private var source: TaskEntity? = null
+
+  /** What the form said when it opened, to tell whether anything was changed. */
+  private var openedWith = TaskDraftState()
+
+  /** Photo files only this form points at, so they go with it if it is abandoned. */
+  private val ownPhotos = mutableSetOf<String>()
+
+  private var abandoned = false
+
   /** Whose draft this is. Null until the session has been read for the first time. */
   private var ownerId: String? = null
 
@@ -101,18 +167,80 @@ class TaskViewModel(
     viewModelScope.launch {
       sessionManager.session.collect { session ->
         val resolved = session.ownerId(TaskEntity.GUEST_OWNER_ID)
-        if (resolved != ownerId) {
+        if (resolved != ownerId && (purpose == TaskFormPurpose.New || ownerId == null)) {
           // Signing in or out swaps which draft belongs to this device, so reload rather than
           // keeping the previous account's in-progress task on screen.
           // What the form held before this load. On the first one that is an empty form, whatever
           // has been typed since.
           val before = if (ownerId == null) TaskDraftState() else _uiState.value
           ownerId = resolved
-          loadDraft(resolved, before)
+          when (purpose) {
+            TaskFormPurpose.New -> loadDraft(resolved, before)
+            is TaskFormPurpose.Edit -> loadPosted(purpose.taskId, resolved)
+            is TaskFormPurpose.Again -> loadPosted(purpose.taskId, resolved)
+          }
         }
       }
     }
   }
+
+  /** Fills the form from a posted task. Never touches the owner's unfinished draft. */
+  private suspend fun loadPosted(taskId: Int, forOwnerId: String) {
+    try {
+      val task = repository.observeTask(taskId).first()
+      val editing = purpose is TaskFormPurpose.Edit
+      if (task == null || !task.isOwnedBy(forOwnerId) || (editing && !task.isOpenToHelpers())) {
+        _formLoad.value = FormLoad.UNAVAILABLE
+        return
+      }
+      val form =
+        if (editing) {
+          task.toForm()
+        } else {
+          // Copies of the photos, or deleting the old task would take them from the new one.
+          val photos = task.photoUriList().mapNotNull { photoStore.import(Uri.parse(it)) }
+          if (abandoned) {
+            photoStore.deleteAll(photos)
+            return
+          }
+          ownPhotos += photos
+          val dayIsPast = task.scheduledDate?.let { it < localTodayEpochDay() } == true
+          task.toForm().let {
+            if (dayIsPast) it.copy(photoUris = photos, scheduledDate = null, timeSlot = null)
+            else it.copy(photoUris = photos)
+          }
+        }
+      source = task
+      openedWith = form
+      _uiState.value = form
+      _formLoad.value = FormLoad.READY
+      if (editing) {
+        viewModelScope.launch { repository.offersFor(taskId).collect { _offerCount.value = it.size } }
+      }
+    } catch (e: Exception) {
+      e.printStackTrace()
+      _formLoad.value = FormLoad.UNAVAILABLE
+    }
+  }
+
+  private fun TaskEntity.toForm() =
+    TaskDraftState(
+      categoryId = categoryId,
+      locationQuery = locationQuery,
+      useCurrentLocation = useCurrentLocation,
+      latitude = latitude,
+      longitude = longitude,
+      selectedDistance = selectedDistance,
+      descriptionTitle = descriptionTitle,
+      descriptionDetails = descriptionDetails,
+      minBudget = minBudget,
+      maxBudget = maxBudget,
+      photoUris = photoUriList(),
+      scheduledDate = scheduledDate,
+      timeSlot = TimeSlot.fromStorage(timeSlot),
+      addressLine = addressLine.orEmpty(),
+      landmark = landmark.orEmpty(),
+    )
 
   private suspend fun loadDraft(forOwnerId: String, before: TaskDraftState) {
     try {
@@ -122,25 +250,8 @@ class TaskViewModel(
         // used to be emptied regardless, and a task typed in that moment was posted blank.
         _uiState.compareAndSet(before, TaskDraftState())
       } else {
-        _uiState.value =
-          TaskDraftState(
-            categoryId = draft.categoryId,
-            locationQuery = draft.locationQuery,
-            useCurrentLocation = draft.useCurrentLocation,
-            latitude = draft.latitude,
-            longitude = draft.longitude,
-            selectedDistance = draft.selectedDistance,
-            descriptionTitle = draft.descriptionTitle,
-            descriptionDetails = draft.descriptionDetails,
-            minBudget = draft.minBudget,
-            maxBudget = draft.maxBudget,
-            photoUris = draft.photoUriList(),
-            scheduledDate = draft.scheduledDate,
-            timeSlot = TimeSlot.fromStorage(draft.timeSlot),
-            addressLine = draft.addressLine.orEmpty(),
-            landmark = draft.landmark.orEmpty(),
-          )
-        }
+        _uiState.value = draft.toForm()
+      }
     } catch (e: Exception) {
       // A failed draft restore must not block task creation; the user simply starts fresh.
       e.printStackTrace()
@@ -173,6 +284,8 @@ class TaskViewModel(
     // Editing means a new task has begun, even if the last success was never shown because the
     // customer switched tabs while it was being written.
     onSubmitHandled()
+    // Only a new task is kept as a draft; a posted one changes when the customer saves it.
+    if (purpose != TaskFormPurpose.New) return
     val currentState = _uiState.value
     saveJob?.cancel()
     saveJob =
@@ -194,7 +307,7 @@ class TaskViewModel(
    * never saved.
    */
   fun submitTask() {
-    if (_submitState.value == SubmitState.SUBMITTING) return
+    if (_submitState.value == SubmitState.SUBMITTING || _formLoad.value != FormLoad.READY) return
     val currentState = _uiState.value
     // A debounced autosave still in flight would otherwise land after the draft has been
     // promoted and recreate it, leaving the user with a stale draft they never asked for.
@@ -203,14 +316,42 @@ class TaskViewModel(
     viewModelScope.launch {
       _submitState.value =
         try {
-          repository.submitTask(toEntity(currentState, TaskStatus.SUBMITTED))
-          clearDraft()
-          SubmitState.SUCCESS
+          write(currentState)
         } catch (e: Exception) {
           e.printStackTrace()
           SubmitState.ERROR
         }
     }
+  }
+
+  private suspend fun write(form: TaskDraftState): SubmitState {
+    val task = toEntity(form, TaskStatus.SUBMITTED)
+    when (purpose) {
+      TaskFormPurpose.New -> {
+        repository.submitTask(task)
+        clearDraft()
+      }
+      is TaskFormPurpose.Edit -> {
+        if (!repository.editTask(purpose.taskId, task.ownerId, task)) return SubmitState.NO_LONGER_OPEN
+        // The files of photos taken off the task go only now that it no longer points at them.
+        val removed = source?.photoUriList().orEmpty() - form.photoUris.toSet()
+        ownPhotos.clear()
+        photoStore.deleteAll(removed)
+      }
+      is TaskFormPurpose.Again -> {
+        repository.postAgain(task)
+        ownPhotos.clear()
+      }
+    }
+    return SubmitState.SUCCESS
+  }
+
+  /** Whether saving now would take back the offers helpers have made; see [TaskRepository.editTask]. */
+  fun wouldDropOffers(): Boolean {
+    val before = source ?: return false
+    return purpose is TaskFormPurpose.Edit &&
+      _offerCount.value > 0 &&
+      before.changesTheJob(toEntity(_uiState.value, TaskStatus.SUBMITTED))
   }
 
   /**
@@ -226,7 +367,9 @@ class TaskViewModel(
 
   /** Clears a failed submission so the user can correct something and try again. */
   fun dismissSubmitError() {
-    if (_submitState.value == SubmitState.ERROR) _submitState.value = SubmitState.IDLE
+    if (_submitState.value == SubmitState.ERROR || _submitState.value == SubmitState.NO_LONGER_OPEN) {
+      _submitState.value = SubmitState.IDLE
+    }
   }
 
   fun updateCategory(categoryId: String) {
@@ -386,6 +529,11 @@ class TaskViewModel(
         val room = MAX_PHOTOS - _uiState.value.photoUris.size
         uris.take(room.coerceAtLeast(0)).forEach { uri ->
           photoStore.import(uri)?.let { stored ->
+            if (abandoned) {
+              photoStore.delete(stored)
+              return@let
+            }
+            if (purpose != TaskFormPurpose.New) ownPhotos += stored
             _uiState.update { it.copy(photoUris = it.photoUris + stored) }
           }
         }
@@ -399,6 +547,9 @@ class TaskViewModel(
   fun removePhotoUri(uri: String) {
     _uiState.update { it.copy(photoUris = it.photoUris - uri) }
     saveDraft()
+    // The posted task still shows this photo until the change is saved.
+    if (purpose is TaskFormPurpose.Edit && uri !in ownPhotos) return
+    ownPhotos -= uri
     // The stored copy is ours, so removing the thumbnail must reclaim the disk space too.
     viewModelScope.launch { photoStore.delete(uri) }
   }
@@ -419,6 +570,10 @@ class TaskViewModel(
 
   /** True once the user has entered anything worth warning them about losing. */
   fun hasUnsavedContent(): Boolean =
+    if (purpose == TaskFormPurpose.New) hasContent()
+    else _uiState.value.copy(searchCategoryQuery = "") != openedWith
+
+  private fun hasContent(): Boolean =
     with(_uiState.value) {
       categoryId != null ||
         locationQuery.isNotBlank() ||
@@ -432,6 +587,18 @@ class TaskViewModel(
         addressLine.isNotBlank() ||
         landmark.isNotBlank()
     }
+
+  /**
+   * Leaves a posted task as it is, and removes the photo files only this form had. Does nothing while
+   * the form is being saved: by then the files belong to the task.
+   */
+  fun abandonChanges() {
+    if (_submitState.value == SubmitState.SUBMITTING || _submitState.value == SubmitState.SUCCESS) return
+    abandoned = true
+    val photos = ownPhotos.toList()
+    ownPhotos.clear()
+    viewModelScope.launch { photoStore.deleteAll(photos) }
+  }
 
   /** Abandons the draft: clears the form, deletes the row, and reclaims the copied photos. */
   fun discardDraft() {
@@ -454,11 +621,12 @@ class TaskViewModel(
     private val sessionManager: SessionManager,
     private val photoStore: TaskPhotoStore,
     private val locationProvider: LocationProvider,
+    private val purpose: TaskFormPurpose = TaskFormPurpose.New,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
       if (modelClass.isAssignableFrom(TaskViewModel::class.java)) {
-        return TaskViewModel(repository, sessionManager, photoStore, locationProvider) as T
+        return TaskViewModel(repository, sessionManager, photoStore, locationProvider, purpose) as T
       }
       throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

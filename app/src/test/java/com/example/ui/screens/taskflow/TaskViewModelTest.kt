@@ -2,6 +2,7 @@ package com.example.ui.screens.taskflow
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.location.AddressSuggestion
@@ -11,9 +12,12 @@ import com.example.data.repository.TaskRepository
 import com.example.data.room.AppDatabase
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
+import com.example.data.room.joinPhotoUris
 import com.example.data.session.SessionManager
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -21,7 +25,10 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,5 +142,130 @@ class TaskViewModelTest {
     val posted = database.taskDao().getAllPostedTasks().first().single()
     assertEquals("Old draft", posted.descriptionTitle)
     assertEquals(25, posted.selectedDistance)
+  }
+
+  // ---------------------------------------------------------------- a task already posted
+
+  private val context: Context
+    get() = ApplicationProvider.getApplicationContext()
+
+  private fun photoFile(name: String): File =
+    File(File(context.filesDir, "task_photos").apply { mkdirs() }, name).apply { writeText("photo") }
+
+  private fun uriOf(file: File) = Uri.fromFile(file).toString()
+
+  private suspend fun insert(status: TaskStatus, photos: List<File>, scheduledDate: Long? = null): Int =
+    database
+      .taskDao()
+      .insertTask(
+        TaskEntity(
+          status = status,
+          ownerId = TaskEntity.GUEST_OWNER_ID,
+          categoryId = "repairs",
+          locationQuery = "Noida",
+          useCurrentLocation = false,
+          selectedDistance = 5,
+          descriptionTitle = "Tap is leaking",
+          descriptionDetails = "",
+          minBudget = "",
+          maxBudget = "500",
+          photoUris = photos.map(::uriOf).joinPhotoUris(),
+          scheduledDate = scheduledDate,
+          timeSlot = null,
+        )
+      )
+      .toInt()
+
+  private suspend fun formFor(purpose: TaskFormPurpose): TaskViewModel {
+    val form =
+      TaskViewModel(TaskRepository(database), SessionManager(context), TaskPhotoStore(context), LocationProvider(context), purpose)
+    withTimeout(10_000) { form.formLoad.first { it == FormLoad.READY } }
+    return form
+  }
+
+  /** Files are removed on another thread. */
+  private suspend fun awaitGone(file: File) = withTimeout(10_000) { while (file.exists()) delay(20) }
+
+  @Test
+  fun `a change that is not saved leaves the task, its photo and the draft alone`() = runBlocking {
+    val photo = photoFile("kept.jpg")
+    val id = insert(TaskStatus.SUBMITTED, listOf(photo))
+    val before = database.taskDao().findById(id)
+    val form = formFor(TaskFormPurpose.Edit(id))
+    assertFalse(form.hasUnsavedContent())
+
+    form.updateBudget("", "900")
+    form.removePhotoUri(uriOf(photo))
+    assertTrue(form.hasUnsavedContent())
+    // Longer than a new task waits before it saves its draft.
+    delay(800)
+    form.abandonChanges()
+    delay(200)
+
+    assertEquals(before, database.taskDao().findById(id))
+    assertTrue(photo.exists())
+    assertNull(database.taskDao().getDraftTask(TaskEntity.GUEST_OWNER_ID))
+  }
+
+  @Test
+  fun `a photo taken off is deleted once the change is saved`() = runBlocking {
+    val removed = photoFile("removed.jpg")
+    val kept = photoFile("stays.jpg")
+    val id = insert(TaskStatus.SUBMITTED, listOf(removed, kept))
+    val form = formFor(TaskFormPurpose.Edit(id))
+
+    form.removePhotoUri(uriOf(removed))
+    assertTrue(removed.exists())
+    form.submitTask()
+    withTimeout(10_000) { form.submitState.first { it == SubmitState.SUCCESS } }
+
+    awaitGone(removed)
+    assertTrue(kept.exists())
+    assertEquals(uriOf(kept), database.taskDao().findById(id)!!.photoUris)
+  }
+
+  @Test
+  fun `a task somebody was chosen for meanwhile is not changed`() = runBlocking {
+    val id = insert(TaskStatus.SUBMITTED, emptyList())
+    val form = formFor(TaskFormPurpose.Edit(id))
+    val taken = database.taskDao().findById(id)!!.copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = "suresh")
+    database.taskDao().updateTask(taken)
+
+    form.updateBudget("", "900")
+    form.submitTask()
+
+    withTimeout(10_000) { form.submitState.first { it == SubmitState.NO_LONGER_OPEN } }
+    assertEquals(taken, database.taskDao().findById(id))
+  }
+
+  @Test
+  fun `posting again copies the photo and drops a day that has passed`() = runBlocking {
+    val photo = photoFile("old.jpg")
+    val id = insert(TaskStatus.CANCELLED, listOf(photo), scheduledDate = 10)
+    val form = formFor(TaskFormPurpose.Again(id))
+    assertNull(form.uiState.value.scheduledDate)
+    val copy = File(Uri.parse(form.uiState.value.photoUris.single()).path!!)
+    assertNotEquals(photo, copy)
+
+    form.submitTask()
+    withTimeout(10_000) { form.submitState.first { it == SubmitState.SUCCESS } }
+
+    assertTrue(photo.exists())
+    assertTrue(copy.exists())
+    val tasks = database.taskDao().getAllPostedTasks().first()
+    assertEquals(setOf(TaskStatus.CANCELLED, TaskStatus.SUBMITTED), tasks.map { it.status }.toSet())
+    assertEquals(uriOf(copy), tasks.first { it.id != id }.photoUris)
+  }
+
+  @Test
+  fun `leaving without posting again removes only the copied photo`() = runBlocking {
+    val photo = photoFile("original.jpg")
+    val form = formFor(TaskFormPurpose.Again(insert(TaskStatus.CANCELLED, listOf(photo))))
+    val copy = File(Uri.parse(form.uiState.value.photoUris.single()).path!!)
+
+    form.abandonChanges()
+
+    awaitGone(copy)
+    assertTrue(photo.exists())
   }
 }

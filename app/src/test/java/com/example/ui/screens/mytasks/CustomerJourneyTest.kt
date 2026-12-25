@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.FixhoraApplication
 import com.example.R
@@ -334,5 +335,71 @@ class CustomerJourneyTest {
     compose.onNodeWithText(text(R.string.action_confirm_rate)).performScrollTo().performClick()
     compose.waitUntil(15_000) { row(id).confirmedAt != null }
     assertEquals(4, row(id).rating)
+  }
+
+  private fun scrollAndTap(value: String) {
+    waitForText(value)
+    compose.onNodeWithText(value).performScrollTo().performClick()
+    compose.waitForIdle()
+  }
+
+  @Test
+  fun `a customer changes an open task, and is told that offers will go`() {
+    val id = seedJob(TaskStatus.SUBMITTED)
+    val helperId = signInAsHelper()
+    runBlocking {
+      app.sessionManager.signOut()
+      app.taskRepository.offerToHelp(id, helperId)
+    }
+    tap(text(R.string.customer_tab_my_tasks))
+    tap("Fix the geyser")
+    waitForText("Suresh Kumar")
+    scrollAndTap(text(R.string.edit_task_action))
+    waitForText(text(R.string.edit_review_title))
+
+    // The second card holds the title.
+    compose.onAllNodesWithText(text(R.string.action_edit))[1].performScrollTo().performClick()
+    waitForText(text(R.string.details_title))
+    compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("Fix the heater")
+    tap(text(R.string.action_continue))
+    waitForText(text(R.string.edit_review_title))
+    assertEquals("nothing is written before saving", "Fix the geyser", row(id).descriptionTitle)
+
+    tap(text(R.string.edit_save))
+    waitForText(text(R.string.edit_offers_title))
+    assertEquals("Fix the geyser", row(id).descriptionTitle)
+    tap(text(R.string.edit_save))
+
+    compose.waitUntil(15_000) { row(id).descriptionTitle == "Fix the heater" }
+    // Back on the task, with nobody left to choose from.
+    waitForText(text(R.string.mytasks_cancel_action))
+    gone("Suresh Kumar")
+    assertEquals(listOf("Fix the heater"), posted())
+  }
+
+  @Test
+  fun `a cancelled task can be posted again`() {
+    val id = seedJob(TaskStatus.CANCELLED)
+    tap(text(R.string.customer_tab_my_tasks))
+    tap("Fix the geyser")
+    scrollAndTap(text(R.string.post_again_action))
+    waitForText(text(R.string.review_title))
+    tap(text(R.string.review_post_task))
+    waitForText(text(R.string.success_title))
+    tap(text(R.string.success_view_tasks))
+
+    waitForText(text(R.string.mytasks_post_a_task))
+    assertEquals(listOf("Fix the geyser", "Fix the geyser"), posted())
+    assertEquals(TaskStatus.CANCELLED, row(id).status)
+  }
+
+  @Test
+  fun `a task somebody is coming for cannot be changed`() {
+    seedJob(TaskStatus.ACCEPTED, helperId = "h1")
+    tap(text(R.string.customer_tab_my_tasks))
+    tap("Fix the geyser")
+    waitForText(text(R.string.mytasks_find_another))
+    compose.onAllNodesWithText(text(R.string.edit_task_action)).assertCountEquals(0)
+    compose.onAllNodesWithText(text(R.string.post_again_action)).assertCountEquals(0)
   }
 }

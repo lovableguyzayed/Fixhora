@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +41,7 @@ import com.example.ui.theme.Bento
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.MinTouchTarget
 import com.example.ui.theme.Spacing
+import java.util.UUID
 
 sealed class TaskScreen(val route: String, val index: Int, @StringRes val titleRes: Int) {
     object Category : TaskScreen("category", 1, R.string.step_category)
@@ -52,21 +54,43 @@ sealed class TaskScreen(val route: String, val index: Int, @StringRes val titleR
 
 val taskScreens = listOf(TaskScreen.Category, TaskScreen.Location, TaskScreen.Photos, TaskScreen.Review)
 
+/**
+ * The form a task is written in.
+ *
+ * A new task goes through the four steps in order. A posted one, being changed or posted again,
+ * opens on the review step with everything filled in: each card leads to its step and back.
+ *
+ * @param onBackToRoles leaves the form without posting.
+ * @param onPostedHome the success screen's way home.
+ * @param onChanged called instead of the success screen once a posted task has been changed.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskFlowContainer(onBackToRoles: () -> Unit, onTaskPosted: () -> Unit = {}) {
+fun TaskFlowContainer(
+    onBackToRoles: () -> Unit,
+    onTaskPosted: () -> Unit = {},
+    purpose: TaskFormPurpose = TaskFormPurpose.New,
+    onChanged: () -> Unit = {},
+    onPostedHome: () -> Unit = onBackToRoles,
+) {
+    val isNew = purpose == TaskFormPurpose.New
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val currentScreen = taskScreens.find { it.route == currentRoute } ?: TaskScreen.Category
+    val currentScreen = taskScreens.find { it.route == currentRoute } ?: if (isNew) TaskScreen.Category else TaskScreen.Review
     
     val application = LocalContext.current.applicationContext as FixhoraApplication
+    // Each opening of a posted task gets its own form, or the last one's abandoned changes would still
+    // be in it. The form for a new task is one and the same for as long as the customer is here.
+    val opening = rememberSaveable { UUID.randomUUID().toString() }
     val viewModel: TaskViewModel = viewModel(
+        key = if (isNew) null else "task-form-$opening",
         factory = TaskViewModel.Factory(
             application.taskRepository,
             application.sessionManager,
             application.taskPhotoStore,
-            application.locationProvider
+            application.locationProvider,
+            purpose
         )
     )
 
@@ -80,6 +104,7 @@ fun TaskFlowContainer(onBackToRoles: () -> Unit, onTaskPosted: () -> Unit = {}) 
         } else if (viewModel.hasUnsavedContent()) {
             showDiscardDialog = true
         } else {
+            if (!isNew) viewModel.abandonChanges()
             onBackToRoles()
         }
     }
@@ -97,14 +122,22 @@ fun TaskFlowContainer(onBackToRoles: () -> Unit, onTaskPosted: () -> Unit = {}) 
     if (showDiscardDialog) {
         AppDialog(
             onDismissRequest = { showDiscardDialog = false },
-            title = { Text(stringResource(R.string.discard_title), color = FixTheme.colors.textPrimary) },
+            title = {
+                Text(
+                    stringResource(if (isNew) R.string.discard_title else R.string.edit_discard_title),
+                    color = FixTheme.colors.textPrimary
+                )
+            },
             text = {
-                Text(stringResource(R.string.discard_body), color = FixTheme.colors.textSecondary)
+                Text(
+                    stringResource(if (isNew) R.string.discard_body else R.string.edit_discard_body),
+                    color = FixTheme.colors.textSecondary
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
                     showDiscardDialog = false
-                    viewModel.discardDraft()
+                    if (isNew) viewModel.discardDraft() else viewModel.abandonChanges()
                     onBackToRoles()
                 }) {
                     Text(stringResource(R.string.action_discard), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
@@ -123,8 +156,18 @@ fun TaskFlowContainer(onBackToRoles: () -> Unit, onTaskPosted: () -> Unit = {}) 
         topBar = {
             if (currentRoute != "success") {
                 FixTopBar(
-                    title = stringResource(R.string.flow_i_need_help),
-                    subtitle = stringResource(R.string.step_counter, currentScreen.index, taskScreens.size),
+                    title = stringResource(
+                        when (purpose) {
+                            TaskFormPurpose.New -> R.string.flow_i_need_help
+                            is TaskFormPurpose.Edit -> R.string.edit_task_title
+                            is TaskFormPurpose.Again -> R.string.post_again_title
+                        }
+                    ),
+                    subtitle = if (isNew) {
+                        stringResource(R.string.step_counter, currentScreen.index, taskScreens.size)
+                    } else {
+                        stringResource(currentScreen.titleRes)
+                    },
                     onBack = { goBack() }
                 )
             }
@@ -138,39 +181,73 @@ fun TaskFlowContainer(onBackToRoles: () -> Unit, onTaskPosted: () -> Unit = {}) 
                 .imePadding()
                 .background(FixTheme.colors.background)
         ) {
-            if (currentRoute != "success") {
+            if (isNew && currentRoute != "success") {
                 StepProgressBar(currentStep = currentScreen.index)
             }
 
             Box(modifier = Modifier.weight(1f)) {
-                NavHost(navController = navController, startDestination = TaskScreen.Category.route) {
+                val formLoad by viewModel.formLoad.collectAsState()
+                if (formLoad != FormLoad.READY) {
+                    TaskFormNotReady(unavailable = formLoad == FormLoad.UNAVAILABLE)
+                    return@Box
+                }
+                val start = if (isNew) TaskScreen.Category.route else TaskScreen.Review.route
+                // A step opened from the review of a posted task leads back to it.
+                fun next(route: String) {
+                    if (isNew) navController.navigate(route) else navController.popBackStack(start, inclusive = false)
+                }
+                NavHost(navController = navController, startDestination = start) {
                     composable(TaskScreen.Category.route) {
-                        TaskCategoryScreen(onNext = { navController.navigate(TaskScreen.Location.route) }, viewModel)
+                        TaskCategoryScreen(onNext = { next(TaskScreen.Location.route) }, viewModel)
                     }
                     composable(TaskScreen.Location.route) {
-                        TaskLocationScreen(onNext = { navController.navigate(TaskScreen.Photos.route) }, viewModel)
+                        TaskLocationScreen(onNext = { next(TaskScreen.Photos.route) }, viewModel)
                     }
                     composable(TaskScreen.Photos.route) {
-                        TaskPhotosScreen(onNext = { navController.navigate(TaskScreen.Review.route) }, viewModel)
+                        TaskPhotosScreen(onNext = { next(TaskScreen.Review.route) }, viewModel)
                     }
                     composable(TaskScreen.Review.route) {
                         TaskReviewScreen(
                             onSubmit = {
-                                navController.navigate("success") { popUpTo(TaskScreen.Category.route) { inclusive = true } }
+                                if (purpose is TaskFormPurpose.Edit) {
+                                    onChanged()
+                                } else {
+                                    navController.navigate("success") { popUpTo(start) { inclusive = true } }
+                                }
                             },
                             // Back to that step with the steps before it intact, rather than
                             // rebuilding it; Continue walks forward again from there.
                             onNavigateToStep = { route ->
-                                navController.popBackStack(route, inclusive = false)
+                                if (isNew) {
+                                    navController.popBackStack(route, inclusive = false)
+                                } else {
+                                    navController.navigate(route) { launchSingleTop = true }
+                                }
                             },
                             viewModel = viewModel
                         )
                     }
                     composable("success") {
-                        TaskPostedScreen(onViewTasks = onTaskPosted, onBackHome = onBackToRoles)
+                        TaskPostedScreen(onViewTasks = onTaskPosted, onBackHome = onPostedHome)
                     }
                 }
             }
+        }
+    }
+}
+
+/** Shown while a posted task is read, and if it can no longer be changed. The top bar leads back. */
+@Composable
+private fun TaskFormNotReady(unavailable: Boolean) {
+    Box(modifier = Modifier.fillMaxSize().padding(Spacing.xl), contentAlignment = Alignment.Center) {
+        if (unavailable) {
+            Text(
+                stringResource(R.string.edit_no_longer_open),
+                style = MaterialTheme.typography.bodyLarge,
+                color = FixTheme.colors.textPrimary
+            )
+        } else {
+            CircularProgressIndicator(color = FixTheme.colors.primary)
         }
     }
 }

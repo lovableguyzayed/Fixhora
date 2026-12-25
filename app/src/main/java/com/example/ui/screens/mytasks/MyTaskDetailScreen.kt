@@ -77,6 +77,7 @@ import com.example.ui.components.MessageBubble
 import com.example.ui.components.PillChip
 import com.example.ui.format.awaitsCustomerConfirmation
 import com.example.ui.format.budgetText
+import com.example.ui.format.canBePostedAgain
 import com.example.ui.format.customerStatusDetail
 import com.example.ui.format.customerStatusLabel
 import com.example.ui.format.hasAssignedHelper
@@ -124,6 +125,8 @@ fun MyTaskDetailScreen(
   offers: List<InterestedHelper> = emptyList(),
   onChooseHelper: (helperId: String) -> Unit = {},
   onReportHelper: (helperId: String) -> Unit = {},
+  onEditTask: () -> Unit = {},
+  onPostAgain: () -> Unit = {},
 ) {
   val colors = FixTheme.colors
   val context = LocalContext.current
@@ -352,6 +355,8 @@ fun MyTaskDetailScreen(
             onRequestReplace = { confirmingReplace = true },
             onRequestCancel = { confirmingCancel = true },
             onRequestDelete = { confirmingDelete = true },
+            onEdit = onEditTask,
+            onPostAgain = onPostAgain,
             modifier = Modifier.padding(bottom = Spacing.sm),
           )
         }
@@ -647,6 +652,8 @@ private fun TaskSummary(
   onRequestReplace: () -> Unit,
   onRequestCancel: () -> Unit,
   onRequestDelete: () -> Unit,
+  onEdit: () -> Unit,
+  onPostAgain: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val bento = categoryBento(task.categoryId)
@@ -753,6 +760,20 @@ private fun TaskSummary(
         }
         Spacer(Modifier.height(Spacing.sm))
       }
+      // Not once somebody has been chosen: they are coming for the job as it was.
+      if (task.isOpenToHelpers()) {
+        BentoActionRow {
+          BentoAction(stringResource(R.string.edit_task_action), onEdit, bento, filled = offers == 0)
+        }
+        Spacer(Modifier.height(Spacing.sm))
+      }
+      val canPostAgain = canBePostedAgain(task)
+      if (canPostAgain) {
+        BentoActionRow {
+          BentoAction(stringResource(R.string.post_again_action), onPostAgain, bento, filled = true)
+        }
+        Spacer(Modifier.height(Spacing.sm))
+      }
       if (canCancel) {
         BentoActionRow {
           BentoAction(stringResource(R.string.mytasks_cancel_action), onRequestCancel, bento, filled = false)
@@ -765,9 +786,9 @@ private fun TaskSummary(
             stringResource(R.string.mytasks_delete_action),
             onRequestDelete,
             bento,
-            // Quiet while there are helpers to choose from: the loudest button on the screen must
-            // not be the one that throws the task away.
-            filled = offers == 0,
+            // Quiet beside anything else there is to do: the loudest button on the screen must not
+            // be the one that throws the task away.
+            filled = !task.isOpenToHelpers() && !canPostAgain,
             icon = Icons.Default.DeleteOutline,
           )
         }
