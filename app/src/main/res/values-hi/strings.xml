@@ -565,7 +565,8 @@
     <string name="safety_reason_fake">झूठी पहचान</string>
     <string name="safety_reason_unsafe">असुरक्षित या ग़ैर-क़ानूनी काम</string>
     <string name="safety_reason_other">कुछ और</string>
-    <string name="safety_details_hint">और बताएँ (ज़रूरी नहीं)</string>
+    <string name="safety_details_add">और बताएँ (ज़रूरी नहीं)</string>
+    <string name="safety_details_hint">क्या हुआ, यहाँ लिखें</string>
     <string name="safety_block_label">ब्लॉक करें: %1$s</string>
     <string name="safety_block_body">आप दोनों को एक-दूसरे के काम नहीं दिखेंगे, और ऐप से मैसेज या कॉल भी नहीं कर पाएँगे।</string>
     <string name="safety_block_active_customer">वे इस काम से हट जाएँगे, काम दूसरे हेल्पर का इंतज़ार करेगा, और इसकी चैट हट जाएगी।</string>

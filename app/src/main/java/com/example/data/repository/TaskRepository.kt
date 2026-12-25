@@ -13,6 +13,7 @@ import com.example.data.room.replacingHelper
 import com.example.data.room.wasReplaced
 import com.example.data.room.withoutDeclineBy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class TaskRepository(private val database: AppDatabase) {
@@ -102,12 +103,16 @@ class TaskRepository(private val database: AppDatabase) {
    * What was posted on this phone without an account and could be [userId]'s, newest first.
    *
    * A job this account took as a helper is left out: somebody else posted it, and moving it here
-   * would make it a job they are doing for themselves.
+   * would make it a job they are doing for themselves. So is one the customer took them off, and
+   * everything once either has blocked the other: saying "mine" opens the address, and that must not
+   * be a way around being kept from it.
    */
   fun guestTasksFor(userId: String): Flow<List<TaskEntity>> =
-    taskDao.getTasksForOwner(TaskEntity.GUEST_OWNER_ID).map { tasks ->
-      tasks.filter { it.acceptedByHelperId != userId }
+    combine(taskDao.getTasksForOwner(TaskEntity.GUEST_OWNER_ID), safetyDao.observeApartFrom(userId)) { tasks, apart ->
+      if (TaskEntity.GUEST_OWNER_ID in apart) emptyList() else tasks.filter { it.couldBePostedBy(userId) }
     }
+
+  private fun TaskEntity.couldBePostedBy(userId: String) = acceptedByHelperId != userId && !wasReplaced(userId)
 
   /** The unfinished guest form, if it can come along: [userId]'s own unfinished form is never replaced. */
   suspend fun guestDraftFor(userId: String): Int? =
@@ -121,7 +126,8 @@ class TaskRepository(private val database: AppDatabase) {
    */
   suspend fun claimGuestTasks(ids: Collection<Int>, userId: String) =
     database.withTransaction {
-      changeOwner(ids, from = TaskEntity.GUEST_OWNER_ID, to = userId) { it.acceptedByHelperId != userId }
+      if (safetyDao.countBlocksBetween(TaskEntity.GUEST_OWNER_ID, userId) > 0) return@withTransaction
+      changeOwner(ids, from = TaskEntity.GUEST_OWNER_ID, to = userId) { it.couldBePostedBy(userId) }
       safetyDao.copyBlocks(from = TaskEntity.GUEST_OWNER_ID, to = userId)
     }
 

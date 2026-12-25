@@ -205,17 +205,33 @@ class SafetyRepositoryTest {
     tasks.offerToHelp(id, HELPER)
     tasks.offerToHelp(id, "other")
     block(guest, HELPER, id)
-    block(guest, CUSTOMER, id)
     block(CUSTOMER, "own block")
 
     tasks.claimGuestTasks(listOf(id), CUSTOMER)
     assertEquals(listOf("other"), offers(id))
-    assertEquals("nobody blocks themselves", setOf(HELPER, "own block"), safety.blocksBy(CUSTOMER).first().map { it.blockedId }.toSet())
+    assertEquals(setOf(HELPER, "own block"), safety.blocksBy(CUSTOMER).first().map { it.blockedId }.toSet())
 
     tasks.returnToGuest(listOf(id), CUSTOMER)
     assertEquals(listOf("own block"), safety.blocksBy(CUSTOMER).first().map { it.blockedId })
-    assertEquals(setOf(HELPER, CUSTOMER), safety.blocksBy(guest).first().map { it.blockedId }.toSet())
+    assertEquals(listOf(HELPER), safety.blocksBy(guest).first().map { it.blockedId })
     assertEquals(listOf("other"), offers(id))
+  }
+
+  @Test
+  fun `a helper the guest blocked or replaced cannot get the address by calling the task theirs`() = runBlocking {
+    val guest = TaskEntity.GUEST_OWNER_ID
+    val replacedOn = job(owner = guest, status = TaskStatus.ACCEPTED, helper = HELPER)
+    val untouched = job(owner = guest)
+    tasks.replaceHelper(replacedOn)
+
+    assertEquals(listOf(untouched), tasks.guestTasksFor(HELPER).first().map { it.id })
+    tasks.claimGuestTasks(listOf(replacedOn), HELPER)
+    assertEquals(guest, row(replacedOn).ownerId)
+
+    block(guest, HELPER, untouched)
+    assertTrue(tasks.guestTasksFor(HELPER).first().isEmpty())
+    tasks.claimGuestTasks(listOf(untouched), HELPER)
+    assertEquals(guest, row(untouched).ownerId)
   }
 
   private companion object {

@@ -141,6 +141,7 @@ private fun ReportDialog(
   val canBlock = SafetyRepository.canBlock(target.userId)
   var reason by rememberSaveable { mutableStateOf<ReportReason?>(null) }
   var details by rememberSaveable { mutableStateOf("") }
+  var addingDetails by rememberSaveable { mutableStateOf(false) }
   // Off until chosen: with a job under way it takes the job back, and that cannot be undone.
   var block by rememberSaveable { mutableStateOf(false) }
 
@@ -173,7 +174,12 @@ private fun ReportDialog(
             )
           }
         }
-        if (reason != null) {
+        // Asked for, not shown: one tap says enough, and an empty box looks like something to fill in.
+        if (reason != null && !addingDetails) {
+          TextButton(onClick = { addingDetails = true }, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+            Text(stringResource(R.string.safety_details_add), color = colors.primary)
+          }
+        } else if (reason != null) {
           Spacer(Modifier.height(Spacing.md))
           OutlinedTextField(
             value = details,

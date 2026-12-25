@@ -578,7 +578,8 @@
     <string name="safety_reason_fake">Not who they say they are</string>
     <string name="safety_reason_unsafe">Unsafe or illegal work</string>
     <string name="safety_reason_other">Something else</string>
-    <string name="safety_details_hint">Say more (optional)</string>
+    <string name="safety_details_add">Say more (optional)</string>
+    <string name="safety_details_hint">Write what happened</string>
     <string name="safety_block_label">Block: %1$s</string>
     <string name="safety_block_body">You will not see each other\'s jobs or offers, and cannot message or call each other from the app.</string>
     <string name="safety_block_active_customer">They will be taken off this job, it will wait for another helper, and its chat will be removed.</string>

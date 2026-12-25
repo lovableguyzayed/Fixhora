@@ -101,10 +101,10 @@ interface SafetyDao {
   )
   suspend fun countBlocksBetween(one: String, other: String): Int
 
-  /** Gives [to] the blocks [from] made, except one on themselves. A copy keeps the original's time. */
+  /** Gives [to] the blocks [from] made. A copy keeps the original's time. */
   @Query(
     "INSERT OR IGNORE INTO blocks (blockerId, blockedId, createdAt) " +
-      "SELECT :to, blockedId, createdAt FROM blocks WHERE blockerId = :from AND blockedId != :to"
+      "SELECT :to, blockedId, createdAt FROM blocks WHERE blockerId = :from"
   )
   suspend fun copyBlocks(from: String, to: String)
 
