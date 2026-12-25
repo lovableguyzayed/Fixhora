@@ -13,6 +13,21 @@ Step 4 of the owner's second review (number 16).
 
 Signing out still forgets the role. **No schema change, nothing deleted.**
 
+## Two quiet problems say something
+
+Numbers 11 and 15 of the third product audit, and a fix to the build.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| The location step warns when what helpers will see may include the house number | An address typed without commas cannot be cut down to its area, so the whole of it was shown to every helper. | None: it is a warning and never stops anyone posting. It can miss an unusual address, or warn about a harmless one. |
+| "H-No 42, Noida" now shows helpers only "Noida" | A house number written with a dash was not recognised, so a short address let it through. | None. |
+| "Confirm & rate" without a rating says "Choose the stars first" | It did nothing, which looked like a broken button. | None. |
+| CI keeps the libraries it has downloaded | Two builds failed because Maven Central refused to send them yet again. | None for the app. |
+
+No database change. Rollback is a plain commit revert.
+
+**Not run on a device.**
+
 ## Batch 20 — Report and block
 
 Step 3 of the owner's second review (number 10).

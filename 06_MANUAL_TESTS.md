@@ -56,6 +56,7 @@ older one without being refused.
 | C4 | Location step → toggle "Use my current location" **after granting** permission | Your real area appears, not a fixed "Sector 62, Noida" | |
 | C5 | Deny the permission instead | Falls back to manual entry with an explanation | |
 | C6 | Look over the location and review steps | No distance is asked for or shown | |
+| C6a | On the location step type `H-No 42 Kavi Nagar Ghaziabad`, then `Sector 62, Noida` | The first warns that the house number may show; the second does not. Neither stops you | |
 | C7 | Add 2–3 photos from the gallery | Thumbnails appear | |
 | C8 | **Force-stop the app, reopen, return to the photos step** | Photos still load. They are copied into app storage, not held as picker URIs — this is the check that they survive process death | |
 | C9 | Tap a photo's **remove** button | Comfortable to hit on the first try (it is a 48dp target now, not 20dp) and the photo disappears | |
@@ -88,6 +89,7 @@ The section this app went longest without: seeing what you posted.
 | C2.14 | Have the worker mark it Done while the customer detail is open | Status updates on screen without leaving and re-entering | |
 | C2.15 | Force-stop and reopen | Tasks, statuses and messages all still there | |
 | C2.16 | Sign out, post a task as a guest, then sign in | Asked whether the guest task is yours. **Yes** puts it in My tasks; **Put back** returns it; **No** is not asked again until another guest task is posted | |
+| C2.17 | On a finished task tap **Confirm & rate** without stars | "Choose the stars first" appears, and goes once a star is chosen | |
 
 ## D. Worker side
 

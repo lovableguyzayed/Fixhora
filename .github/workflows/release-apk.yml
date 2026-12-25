@@ -41,6 +41,18 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # By default only the default branch saves a cache, and the builds run on claude/**. Every
+          # run fetched every library again, until Maven Central answered 429 Too Many Requests.
+          cache-read-only: false
+
+      # Robolectric downloads its Android jar by itself while the tests run, outside Gradle's cache.
+      - name: Cache Robolectric's Android jar
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
 
       - name: Read version
         id: version

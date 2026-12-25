@@ -46,8 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -515,6 +517,7 @@ private fun ConfirmCompletionCard(
   val bento = Bento.Lime
   var rating by rememberSaveable { mutableIntStateOf(0) }
   var review by rememberSaveable { mutableStateOf("") }
+  var starsMissing by rememberSaveable { mutableStateOf(false) }
   BentoCard(colors = bento, modifier = modifier.fillMaxWidth()) {
     Text(
       stringResource(R.string.confirm_title),
@@ -529,7 +532,23 @@ private fun ConfirmCompletionCard(
       color = bento.onFillSecondary,
     )
     Spacer(Modifier.height(Spacing.sm))
-    StarPicker(rating = rating, onRate = { rating = it }, tint = bento.onFill)
+    StarPicker(
+      rating = rating,
+      onRate = {
+        rating = it
+        starsMissing = false
+      },
+      tint = bento.onFill,
+    )
+    if (starsMissing) {
+      Text(
+        stringResource(R.string.confirm_stars_first),
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Bold,
+        color = bento.onFill,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+      )
+    }
     Spacer(Modifier.height(Spacing.sm))
     OutlinedTextField(
       value = review,
@@ -552,7 +571,8 @@ private fun ConfirmCompletionCard(
     BentoActionRow {
       BentoAction(
         stringResource(R.string.action_confirm_rate),
-        { if (rating in 1..5) onConfirm(rating, review) },
+        // It used to do nothing without a rating, which looked like a broken button.
+        { if (rating in 1..5) onConfirm(rating, review) else starsMissing = true },
         bento,
         filled = rating in 1..5,
         icon = Icons.Default.Star,
