@@ -55,11 +55,6 @@ class UserRepository(private val userDao: UserDao) {
             email = email?.trim()?.takeIf { it.isNotEmpty() },
             passwordHash = PasswordHasher.hash(password, salt),
             passwordSalt = salt,
-            gender = null,
-            dateOfBirth = null,
-            city = "",
-            state = "",
-            pinCode = "",
             preferredLanguage = "en",
             createdAt = System.currentTimeMillis(),
           )
@@ -128,15 +123,10 @@ class UserRepository(private val userDao: UserDao) {
       }
     }
 
-  /** Saves the profile fields collected after sign-up. Returns false if the account is gone. */
+  /** Saves what "Edit profile" changes. Returns false if the account is gone. */
   suspend fun updateProfile(
     userId: String,
     fullName: String,
-    gender: String?,
-    dateOfBirth: String?,
-    city: String,
-    state: String,
-    pinCode: String,
     preferredLanguage: String,
     skills: List<String> = emptyList(),
     about: String = "",
@@ -145,11 +135,6 @@ class UserRepository(private val userDao: UserDao) {
     userDao.update(
       existing.copy(
         fullName = fullName.trim().ifEmpty { existing.fullName },
-        gender = gender?.trim()?.takeIf { it.isNotEmpty() },
-        dateOfBirth = dateOfBirth?.trim()?.takeIf { it.isNotEmpty() },
-        city = city.trim(),
-        state = state.trim(),
-        pinCode = pinCode.trim(),
         preferredLanguage = preferredLanguage,
         skills = skills.joinSkillIds(),
         about = about.trim().ifEmpty { null },

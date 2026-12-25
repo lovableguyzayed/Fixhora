@@ -94,13 +94,4 @@ class ValidatorsTest {
     assertNull(Validators.validateOtp("123456"))
     assertNull(Validators.validateOtp("12 34 56"))
   }
-
-  @Test
-  fun `pin code is optional but must be a real six-digit code`() {
-    assertNull(Validators.validatePinCodeOptional(""))
-    assertNull(Validators.validatePinCodeOptional("201309"))
-    assertEquals(FieldError.PIN_CODE_INVALID, Validators.validatePinCodeOptional("20130"))
-    assertEquals(FieldError.PIN_CODE_INVALID, Validators.validatePinCodeOptional("012345"))
-    assertEquals(FieldError.PIN_CODE_INVALID, Validators.validatePinCodeOptional("20A309"))
-  }
 }

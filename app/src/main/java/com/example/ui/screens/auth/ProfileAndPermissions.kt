@@ -8,23 +8,17 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,8 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,27 +41,22 @@ import com.example.ui.screens.taskflow.dummyCategories
 import com.example.ui.theme.*
 
 @Composable
-fun ProfileSetupScreen(
-  viewModel: AuthViewModel,
-  onProfileComplete: () -> Unit,
-  /** Set when opened from settings to change existing details, rather than at sign-up. */
-  onBack: (() -> Unit)? = null,
-) {
-  val editing = onBack != null
+fun EditProfileScreen(viewModel: AuthViewModel, onSaved: () -> Unit, onBack: () -> Unit) {
   val state by viewModel.profile.collectAsState()
   // Localized by LocalizedContent, so validation messages honour the chosen language.
   val context = LocalContext.current
+  val focusManager = LocalFocusManager.current
 
   LaunchedEffect(Unit) { viewModel.loadProfileFromSession() }
 
   LaunchedEffect(state.saved) {
-    if (state.saved) onProfileComplete()
+    if (state.saved) onSaved()
   }
 
   AuthScreen(onBack = onBack) {
     AuthHeader(
-      stringResource(if (editing) R.string.settings_edit_profile else R.string.profile_title),
-      stringResource(if (editing) R.string.profile_edit_subtitle else R.string.profile_subtitle),
+      stringResource(R.string.settings_edit_profile),
+      stringResource(R.string.profile_edit_subtitle),
       colors = Bento.Cream,
       icon = Icons.Default.Person,
     )
@@ -80,97 +69,24 @@ fun ProfileSetupScreen(
       leadingIcon = Icons.Default.Person,
       error = state.fullNameError?.message(context, R.string.label_full_name),
       keyboardType = KeyboardType.Text,
-      imeAction = ImeAction.Next,
-      onImeAction = {},
-      enabled = !state.isSubmitting,
-    )
-    Spacer(modifier = Modifier.height(Spacing.lg))
-
-    // Gender was a free-text field squeezed into half the width, where its label wrapped onto three
-    // lines. A fixed choice is quicker and stores a stable English key whatever the UI language.
-    Text(
-      stringResource(R.string.field_gender_optional),
-      style = MaterialTheme.typography.titleSmall,
-      color = FixTheme.colors.textPrimary,
-    )
-    Spacer(modifier = Modifier.height(Spacing.sm))
-    GenderChoice(
-      selected = state.gender,
-      enabled = !state.isSubmitting,
-      onSelect = { viewModel.onProfileFieldChange(gender = it) },
-    )
-    Spacer(modifier = Modifier.height(Spacing.lg))
-
-    AuthTextField(
-      value = state.dateOfBirth,
-      onValueChange = { viewModel.onProfileFieldChange(dateOfBirth = it.filter(Char::isDigit).take(4)) },
-      label = stringResource(R.string.field_birth_year_optional),
-      leadingIcon = Icons.Default.Cake,
-      error = null,
-      keyboardType = KeyboardType.Number,
-      imeAction = ImeAction.Next,
-      onImeAction = {},
-      enabled = !state.isSubmitting,
-    )
-    Spacer(modifier = Modifier.height(Spacing.lg))
-
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-      Box(modifier = Modifier.weight(1f)) {
-        AuthTextField(
-          value = state.city,
-          onValueChange = { viewModel.onProfileFieldChange(city = it) },
-          label = stringResource(R.string.field_city),
-          leadingIcon = Icons.Default.LocationCity,
-          error = null,
-          keyboardType = KeyboardType.Text,
-          imeAction = ImeAction.Next,
-          onImeAction = {},
-          enabled = !state.isSubmitting,
-        )
-      }
-      Box(modifier = Modifier.weight(1f)) {
-        AuthTextField(
-          value = state.state,
-          onValueChange = { viewModel.onProfileFieldChange(state = it) },
-          label = stringResource(R.string.field_state),
-          leadingIcon = Icons.Default.Map,
-          error = null,
-          keyboardType = KeyboardType.Text,
-          imeAction = ImeAction.Next,
-          onImeAction = {},
-          enabled = !state.isSubmitting,
-        )
-      }
-    }
-    Spacer(modifier = Modifier.height(Spacing.lg))
-
-    AuthTextField(
-      value = state.pinCode,
-      onValueChange = { viewModel.onProfileFieldChange(pinCode = it) },
-      label = stringResource(R.string.field_pin_code_optional),
-      leadingIcon = Icons.Default.Pin,
-      error = state.pinCodeError?.message(context, R.string.label_pin_code),
-      keyboardType = KeyboardType.Number,
       imeAction = ImeAction.Done,
-      onImeAction = { viewModel.submitProfile() },
+      onImeAction = { focusManager.clearFocus() },
       enabled = !state.isSubmitting,
     )
+    Spacer(modifier = Modifier.height(Spacing.lg))
 
-    if (editing) {
-      // Only when editing: sign-up stays short, and a customer who never helps can ignore it.
-      Spacer(modifier = Modifier.height(Spacing.xxl))
-      HelperDetails(
-        skills = state.skills,
-        about = state.about,
-        enabled = !state.isSubmitting,
-        onSkillsChange = { viewModel.onProfileFieldChange(skills = it) },
-        onAboutChange = { viewModel.onProfileFieldChange(about = it) },
-      )
-    }
+    // Not asked at sign-up, which stays short; a customer who never helps can ignore it.
+    HelperDetails(
+      skills = state.skills,
+      about = state.about,
+      enabled = !state.isSubmitting,
+      onSkillsChange = { viewModel.onProfileFieldChange(skills = it) },
+      onAboutChange = { viewModel.onProfileFieldChange(about = it) },
+    )
 
     Spacer(modifier = Modifier.height(Spacing.xxl))
     SubmitButton(
-      text = stringResource(if (editing) R.string.action_save else R.string.action_continue),
+      text = stringResource(R.string.action_save),
       isSubmitting = state.isSubmitting,
       onClick = { viewModel.submitProfile() },
     )
@@ -221,45 +137,6 @@ private fun HelperDetails(
     supportingText = "${about.length} / ${AuthViewModel.MAX_ABOUT_LENGTH}",
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
   )
-}
-
-/** Stored values stay English keys, so changing the app language never changes the saved data. */
-private val GenderOptions =
-  listOf("Male" to R.string.gender_male, "Female" to R.string.gender_female, "Other" to R.string.gender_other)
-
-@Composable
-private fun GenderChoice(selected: String, enabled: Boolean, onSelect: (String) -> Unit) {
-  val colors = FixTheme.colors
-  Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-    GenderOptions.forEach { (value, label) ->
-      val isSelected = selected.equals(value, ignoreCase = true)
-      val shape = RoundedCornerShape(Radius.md)
-      Surface(
-        modifier =
-          Modifier.weight(1f)
-            .height(MinTouchTarget)
-            .clip(shape)
-            .selectable(
-              selected = isSelected,
-              enabled = enabled,
-              role = Role.RadioButton,
-              // Tapping the chosen option again clears it: the field is optional.
-              onClick = { onSelect(if (isSelected) "" else value) },
-            ),
-        shape = shape,
-        color = if (isSelected) colors.primarySurface else colors.surface,
-        border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) colors.primary else colors.border),
-      ) {
-        Box(contentAlignment = Alignment.Center) {
-          Text(
-            stringResource(label),
-            style = MaterialTheme.typography.titleSmall,
-            color = if (isSelected) colors.primary else colors.textPrimary,
-          )
-        }
-      }
-    }
-  }
 }
 
 /**

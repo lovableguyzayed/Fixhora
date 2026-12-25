@@ -56,11 +56,6 @@ class AccountRepositoryTest {
       email = null,
       passwordHash = "hash",
       passwordSalt = "salt",
-      gender = null,
-      dateOfBirth = null,
-      city = "",
-      state = "",
-      pinCode = "",
       preferredLanguage = "en",
       createdAt = 1L,
     )

@@ -4,8 +4,13 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.FixhoraApplication
@@ -17,6 +22,8 @@ import com.example.data.session.UserRole
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -114,5 +121,25 @@ class LaunchTest {
 
     waitForText(R.string.guest_tasks_question)
     assertTrue(compose.onAllNodesWithText(text(R.string.customer_tab_my_tasks)).fetchSemanticsNodes().isEmpty())
+  }
+
+  @Test
+  fun `a new account goes straight to the permissions, with no form behind them`() {
+    openApp()
+    waitForText(R.string.action_create_account)
+    compose.onNodeWithText(text(R.string.action_create_account)).performClick()
+    waitForText(R.string.signup_title)
+
+    val fields = compose.onAllNodes(hasSetTextAction())
+    listOf("Anita Rao", "9876500002", "", "password123", "password123").forEachIndexed { index, value ->
+      if (value.isNotEmpty()) fields[index].performScrollTo().performTextInput(value)
+    }
+    compose.onNodeWithText(text(R.string.terms_agree)).performScrollTo().performClick()
+    compose.onNodeWithText(text(R.string.action_create_account)).performScrollTo().performClick()
+
+    waitForText(R.string.perm_title)
+    assertNotNull(runBlocking { app.sessionManager.current().userId })
+    assertTrue(compose.onAllNodesWithText(text(R.string.signup_title)).fetchSemanticsNodes().isEmpty())
+    assertFalse("nothing is left to go back to", compose.activity.onBackPressedDispatcher.hasEnabledCallbacks())
   }
 }

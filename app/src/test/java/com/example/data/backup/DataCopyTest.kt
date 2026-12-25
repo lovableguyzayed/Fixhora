@@ -139,11 +139,6 @@ class DataCopyTest {
       email = null,
       passwordHash = "hash",
       passwordSalt = "salt",
-      gender = null,
-      dateOfBirth = null,
-      city = "",
-      state = "",
-      pinCode = "",
       preferredLanguage = "hi",
       createdAt = 1L,
     )

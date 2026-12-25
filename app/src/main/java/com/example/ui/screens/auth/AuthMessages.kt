@@ -36,7 +36,6 @@ fun FieldError.message(context: Context, @StringRes fieldLabel: Int): String =
     FieldError.PASSWORD_MISMATCH -> context.getString(R.string.error_password_mismatch)
     FieldError.OTP_INCOMPLETE ->
       context.getString(R.string.error_otp_incomplete, Validators.OTP_LENGTH)
-    FieldError.PIN_CODE_INVALID -> context.getString(R.string.error_pin_code_invalid)
   }
 
 fun FormError.message(context: Context): String =

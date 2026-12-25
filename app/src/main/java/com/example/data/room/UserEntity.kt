@@ -21,11 +21,6 @@ data class UserEntity(
   val email: String?,
   val passwordHash: String,
   val passwordSalt: String,
-  val gender: String?,
-  val dateOfBirth: String?,
-  val city: String,
-  val state: String,
-  val pinCode: String,
   val preferredLanguage: String,
   val createdAt: Long,
   /** Category ids a helper offers, joined by a newline; empty for someone who only posts. */

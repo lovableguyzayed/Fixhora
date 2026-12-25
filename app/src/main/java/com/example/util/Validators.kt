@@ -17,7 +17,6 @@ enum class FieldError {
   PASSWORD_NEEDS_LETTER_AND_DIGIT,
   PASSWORD_MISMATCH,
   OTP_INCOMPLETE,
-  PIN_CODE_INVALID,
 }
 
 /**
@@ -30,7 +29,6 @@ object Validators {
 
   const val MIN_PASSWORD_LENGTH = 8
   const val OTP_LENGTH = 6
-  const val PIN_CODE_LENGTH = 6
 
   /** Indian mobile numbers start with 6, 7, 8 or 9 once the country code is stripped. */
   private val VALID_MOBILE_PREFIXES = setOf('6', '7', '8', '9')
@@ -95,18 +93,6 @@ object Validators {
       digits.isEmpty() -> FieldError.REQUIRED
       digits.length != OTP_LENGTH -> FieldError.OTP_INCOMPLETE
       else -> null
-    }
-  }
-
-  /** Optional during profile setup; when given it must be a real six-digit PIN. */
-  fun validatePinCodeOptional(raw: String): FieldError? {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
-    val digits = trimmed.filter { it.isDigit() }
-    return if (digits.length == PIN_CODE_LENGTH && digits == trimmed && digits[0] != '0') {
-      null
-    } else {
-      FieldError.PIN_CODE_INVALID
     }
   }
 }

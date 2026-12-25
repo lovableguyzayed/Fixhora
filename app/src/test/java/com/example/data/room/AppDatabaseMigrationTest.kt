@@ -373,18 +373,14 @@ class AppDatabaseMigrationTest {
       email = null,
       passwordHash = "hash",
       passwordSalt = "salt",
-      gender = null,
-      dateOfBirth = null,
-      city = "Noida",
-      state = "Uttar Pradesh",
-      pinCode = "201309",
       preferredLanguage = "en",
       createdAt = 1_700_000_000_000L,
     )
 
   /**
-   * Built from the committed schema: 4 is what v1.0.45 to v1.0.52 have on people's phones, and 5 is
-   * what the versions after them have, up to the one that brought reports and blocks.
+   * Built from the committed schema: 4 is what v1.0.45 to v1.0.52 have on people's phones, 5 is
+   * what the versions after them have, up to the one that brought reports and blocks, and 6 is what
+   * came with those.
    */
   private fun createPopulatedDatabase(version: Int) {
     val schema =
@@ -462,6 +458,60 @@ class AppDatabaseMigrationTest {
       assertTrue(db.jobOfferDao().observeForTask(5).first().isEmpty())
       db.jobOfferDao().insert(JobOfferEntity(taskId = 5, helperId = "h1", createdAt = 1L))
       assertEquals(listOf(OfferCount(5, 1)), db.jobOfferDao().observeCounts().first())
+    } finally {
+      db.close()
+    }
+  }
+
+  @Test
+  fun `moving to v7 forgets five profile fields and keeps the accounts`() = runBlocking {
+    createPopulatedDatabase(version = 6)
+    SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+      db.execSQL(
+        """
+        INSERT INTO users (id, fullName, mobile, email, passwordHash, passwordSalt, gender, dateOfBirth, city, state,
+                           pinCode, preferredLanguage, createdAt, skills, about)
+        VALUES ('u1', 'Anita Sharma', '9876543210', 'anita@example.com', 'hash-1', 'salt-1', 'Female', '1990',
+                'Bengaluru', 'Karnataka', '560038', 'hi', 1700000000000, NULL, NULL),
+               ('h1', 'Suresh Kumar', '9876500000', NULL, 'hash-2', 'salt-2', NULL, NULL, '', '', '', 'en',
+                1700000000001, 'repairs' || char(10) || 'cleaning', 'Ten years of plumbing')
+        """
+          .trimIndent()
+      )
+      db.execSQL("INSERT INTO blocks (blockerId, blockedId, createdAt) VALUES ('u1', 'h9', 1)")
+    }
+
+    val db = openMigrated()
+    try {
+      assertEquals(
+        UserEntity(
+          id = "u1",
+          fullName = "Anita Sharma",
+          mobile = "9876543210",
+          email = "anita@example.com",
+          passwordHash = "hash-1",
+          passwordSalt = "salt-1",
+          preferredLanguage = "hi",
+          createdAt = 1_700_000_000_000L,
+        ),
+        db.userDao().findById("u1"),
+      )
+      val helper = db.userDao().findByMobile("9876500000")!!
+      assertEquals(listOf("repairs", "cleaning"), helper.skillIds())
+      assertEquals("Ten years of plumbing", helper.about)
+
+      val columns =
+        db.openHelper.readableDatabase.query("SELECT * FROM users").use { rows -> rows.columnNames.toSet() }
+      assertTrue(columns.intersect(setOf("gender", "dateOfBirth", "city", "state", "pinCode")).isEmpty())
+
+      assertEquals(setOf(3, 4, 5), db.taskDao().getAllPostedTasks().first().map { it.id }.toSet())
+      assertEquals("On my way", db.chatDao().getMessagesForTask(3).first().single().text)
+      assertEquals(listOf("h1", "h2"), db.jobOfferDao().observeForTask(5).first().map { it.helperId })
+      assertEquals(1, db.safetyDao().countBlocksBetween("u1", "h9"))
+
+      // The rebuilt table still refuses a second account on the same number.
+      val second = runCatching { db.userDao().insert(sampleUser(id = "u3", mobile = "9876543210")) }
+      assertTrue(second.exceptionOrNull() is SQLiteConstraintException)
     } finally {
       db.close()
     }

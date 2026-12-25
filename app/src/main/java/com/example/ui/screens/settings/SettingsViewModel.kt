@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
   val name: String? = null,
   val mobile: String? = null,
-  val city: String? = null,
   val language: AppLanguage = AppLanguage.ENGLISH,
   val theme: ThemePreference = ThemePreference.SYSTEM,
   val isDeleting: Boolean = false,
@@ -57,7 +56,7 @@ class SettingsViewModel(
           if (user == null) {
             base
           } else {
-            base.copy(name = user.fullName, mobile = user.mobile, city = user.city.ifBlank { null })
+            base.copy(name = user.fullName, mobile = user.mobile)
           }
         }
       }

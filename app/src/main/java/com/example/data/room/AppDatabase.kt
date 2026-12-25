@@ -39,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun safetyDao(): SafetyDao
 
   companion object {
-    const val VERSION = 6
+    const val VERSION = 7
 
     const val DATABASE_NAME = "fixhora-database"
 
@@ -192,7 +192,46 @@ abstract class AppDatabase : RoomDatabase() {
         }
       }
 
+    /**
+     * v6 -> v7: forgets gender, birth year, city, state and PIN code. They were asked for at sign-up
+     * and nobody was ever shown them.
+     *
+     * `users` is rebuilt without the five columns, since the SQLite on older phones cannot drop one.
+     * Everything else about every account is copied across, so signing in works as before. The file as
+     * it was is kept by [DatabaseBackup] first.
+     */
+    val MIGRATION_6_7 =
+      object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `users_new` (
+              `id` TEXT NOT NULL,
+              `fullName` TEXT NOT NULL,
+              `mobile` TEXT NOT NULL,
+              `email` TEXT,
+              `passwordHash` TEXT NOT NULL,
+              `passwordSalt` TEXT NOT NULL,
+              `preferredLanguage` TEXT NOT NULL,
+              `createdAt` INTEGER NOT NULL,
+              `skills` TEXT,
+              `about` TEXT,
+              PRIMARY KEY(`id`)
+            )
+            """
+              .trimIndent()
+          )
+          val kept =
+            "`id`, `fullName`, `mobile`, `email`, `passwordHash`, `passwordSalt`, `preferredLanguage`, " +
+              "`createdAt`, `skills`, `about`"
+          db.execSQL("INSERT INTO `users_new` ($kept) SELECT $kept FROM `users`")
+          db.execSQL("DROP TABLE `users`")
+          db.execSQL("ALTER TABLE `users_new` RENAME TO `users`")
+          db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_users_mobile` ON `users` (`mobile`)")
+        }
+      }
+
     /** Every step from the first schema a phone may still have. A new one must be added here. */
-    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
   }
 }
