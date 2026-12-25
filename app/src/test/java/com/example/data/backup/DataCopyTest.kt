@@ -1,8 +1,10 @@
 package com.example.data.backup
 
 import android.app.Application
+import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -21,6 +23,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -239,18 +242,69 @@ class DataCopyTest {
     assertNull(new.copy.replacedAt())
   }
 
-  @Test
-  fun `a copy from a newer version is refused`() = runBlocking<Unit> {
+  /** A copy as an app with another version of the database would have written it. */
+  private fun copyFrom(version: Int, database: ByteArray): Uri {
     val file = folder.newFile()
     ZipOutputStream(LockedFile.lock(file.outputStream(), PASSWORD, iterations = 10)).use { zip ->
       zip.putNextEntry(ZipEntry("info.json"))
-      zip.write("""{"schema":${AppDatabase.VERSION + 1},"createdAt":1}""".toByteArray())
+      zip.write("""{"schema":$version,"createdAt":1}""".toByteArray())
       zip.putNextEntry(ZipEntry("data.db"))
-      zip.write(byteArrayOf(1))
+      zip.write(database)
       zip.closeEntry()
     }
+    return Uri.fromFile(file)
+  }
+
+  /** The database of [version] as its exported schema describes it, with one account and one task in it. */
+  private fun databaseOf(version: Int): ByteArray {
+    val file = folder.newFile()
+    val schema = JSONObject(File("schemas/com.example.data.room.AppDatabase/$version.json").readText())
+    val entities = schema.getJSONObject("database").getJSONArray("entities")
+    SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+      for (i in 0 until entities.length()) {
+        val entity = entities.getJSONObject(i)
+        val table = entity.getString("tableName")
+        db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+        val indices = entity.optJSONArray("indices") ?: continue
+        for (k in 0 until indices.length()) {
+          db.execSQL(indices.getJSONObject(k).getString("createSql").replace("\${TABLE_NAME}", table))
+        }
+        val values = ContentValues()
+        val fields = entity.getJSONArray("fields")
+        for (k in 0 until fields.length()) {
+          val field = fields.getJSONObject(k)
+          if (!field.optBoolean("notNull")) continue
+          values.put(field.getString("columnName"), if (field.getString("affinity") == "TEXT") "" else "1")
+        }
+        when (table) {
+          "users" -> values.apply { put("id", "me"); put("mobile", "9000000001"); put("passwordHash", "old hash") }
+          "tasks" -> values.apply { put("id", 7); put("ownerId", "me"); put("status", "submitted"); put("descriptionTitle", "Tap leaks") }
+          else -> continue
+        }
+        db.insertOrThrow(table, null, values)
+      }
+      db.version = version
+    }
+    return file.readBytes()
+  }
+
+  @Test
+  fun `a copy from every older version that could make one still comes back`() = runBlocking<Unit> {
+    for (version in FIRST_VERSION_WITH_COPIES until AppDatabase.VERSION) {
+      val new = Phone("new$version")
+
+      val contents = new.bringBack(copyFrom(version, databaseOf(version)))
+
+      assertEquals("from $version", CopyContents(tasks = 1, accounts = 1, createdAt = 1), contents)
+      assertEquals("from $version", listOf("Tap leaks"), new.titles("me"))
+      assertEquals("from $version", "old hash", new.database.userDao().findByMobile("9000000001")?.passwordHash)
+    }
+  }
+
+  @Test
+  fun `a copy from a newer version is refused`() = runBlocking<Unit> {
     val new = Phone("new")
-    new.copy.receive(Uri.fromFile(file))
+    new.copy.receive(copyFrom(AppDatabase.VERSION + 1, byteArrayOf(1)))
     assertThrows(CopyTooNewException::class.java) { runBlocking { new.copy.unlock(PASSWORD) } }
   }
 
@@ -295,5 +349,8 @@ class DataCopyTest {
 
   private companion object {
     const val PASSWORD = "chai1234"
+
+    /** What the database was at when the app learned to save a copy, in v1.0.71. */
+    const val FIRST_VERSION_WITH_COPIES = 6
   }
 }
