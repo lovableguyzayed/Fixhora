@@ -5,12 +5,14 @@ import com.example.data.room.AppDatabase
 import com.example.data.room.JobOfferEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
+import com.example.data.room.changesTheJob
 import com.example.data.room.declinedByHelper
 import com.example.data.room.declinedHelperIds
 import com.example.data.room.isOpenToHelpers
 import com.example.data.room.isOwnedBy
 import com.example.data.room.replacingHelper
 import com.example.data.room.wasReplaced
+import com.example.data.room.withFormOf
 import com.example.data.room.withoutDeclineBy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -77,6 +79,33 @@ class TaskRepository(private val database: AppDatabase) {
         taskDao.updateTask(posted.copy(id = existing.id, createdAt = System.currentTimeMillis()))
       }
     }
+  }
+
+  /**
+   * Changes what a posted task says. Returns false, changing nothing, once somebody has been chosen
+   * for it, or if it is not [ownerId]'s.
+   *
+   * Helpers who offered said yes to the job as it was. If it is now a different one, see
+   * [changesTheJob], their offers go and they can offer again.
+   */
+  suspend fun editTask(taskId: Int, ownerId: String, form: TaskEntity): Boolean =
+    database.withTransaction {
+      val task = taskDao.findById(taskId)
+      if (task == null || !task.isOpenToHelpers() || !task.isOwnedBy(ownerId)) {
+        false
+      } else {
+        if (task.changesTheJob(form)) offerDao.deleteForTask(taskId)
+        taskDao.updateTask(task.withFormOf(form))
+        true
+      }
+    }
+
+  /**
+   * Posts [task] as a new one. Unlike [submitTask] it leaves the owner's unfinished form alone, since
+   * this did not come from it.
+   */
+  suspend fun postAgain(task: TaskEntity) {
+    taskDao.insertTask(task.copy(id = 0, status = TaskStatus.SUBMITTED, createdAt = System.currentTimeMillis()))
   }
 
   suspend fun discardDraft(ownerId: String) {

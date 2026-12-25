@@ -221,6 +221,10 @@ fun isDeletableByCustomer(status: TaskStatus): Boolean =
     status == TaskStatus.CANCELLED ||
     status == TaskStatus.COMPLETED
 
+/** Whether the task is over, so that the customer may want the same thing done again. */
+fun canBePostedAgain(task: TaskEntity): Boolean =
+  task.status == TaskStatus.CANCELLED || (task.status == TaskStatus.COMPLETED && task.confirmedAt != null)
+
 /** Whether a conversation with a helper exists yet. Nobody is assigned before ACCEPTED. */
 fun hasAssignedHelper(status: TaskStatus): Boolean =
   status == TaskStatus.ACCEPTED ||

@@ -90,6 +90,10 @@ The section this app went longest without: seeing what you posted.
 | C2.15 | Force-stop and reopen | Tasks, statuses and messages all still there | |
 | C2.16 | Sign out, post a task as a guest, then sign in | Asked whether the guest task is yours. **Yes** puts it in My tasks; **Put back** returns it; **No** is not asked again until another guest task is posted | |
 | C2.17 | On a finished task tap **Confirm & rate** without stars | "Choose the stars first" appears, and goes once a star is chosen | |
+| C2.18 | Open a task nobody was chosen for, tap **Change this task**, change the budget and save | The new budget shows. Leaving without saving asks first and changes nothing, photos included | |
+| C2.19 | As C2.18 after a helper offered: change the day, then only the landmark | The day: told that offers go, and they do. The landmark: no question, the offer stays | |
+| C2.20 | Cancel a task that has a photo, tap **Post it again** and post; then delete the cancelled one | A new task appears and keeps its photo | |
+| C2.21 | Open a task whose helper has been chosen | No **Change this task** | |
 
 ## D. Worker side
 

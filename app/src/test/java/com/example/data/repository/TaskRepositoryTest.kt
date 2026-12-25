@@ -467,4 +467,63 @@ class TaskRepositoryTest {
     assertEquals("My own form", repository.getDraftTask(owner)?.descriptionTitle)
     assertEquals("Guest form", repository.getDraftTask(TaskEntity.GUEST_OWNER_ID)?.descriptionTitle)
   }
+
+  // ---------------------------------------------------------------- changing and posting again
+
+  private suspend fun posted(task: TaskEntity): TaskEntity {
+    val id = database.taskDao().insertTask(task).toInt()
+    return database.taskDao().findById(id)!!
+  }
+
+  private fun open(title: String) = draft(title).copy(status = TaskStatus.SUBMITTED, createdAt = 1_000)
+
+  @Test
+  fun `changing the money takes back the offers and keeps the rest of the task`() = runBlocking {
+    val task = posted(open("Leak").copy(maxBudget = "500", declinedBy = "ravi"))
+    repository.offerToHelp(task.id, "suresh")
+
+    assertTrue(repository.editTask(task.id, owner, open("Leak").copy(maxBudget = "800", createdAt = 9_000)))
+
+    val changed = database.taskDao().findById(task.id)!!
+    assertEquals(task.copy(maxBudget = "800"), changed)
+    assertTrue(repository.offersFor(task.id).first().isEmpty())
+  }
+
+  @Test
+  fun `adding a landmark or a photo keeps the offers`() = runBlocking {
+    val task = posted(open("Leak"))
+    repository.offerToHelp(task.id, "suresh")
+
+    assertTrue(repository.editTask(task.id, owner, open("Leak").copy(landmark = "Near the temple", photoUris = "file:///a.jpg")))
+
+    assertEquals("Near the temple", database.taskDao().findById(task.id)!!.landmark)
+    assertEquals(listOf("suresh"), repository.offersFor(task.id).first().map { it.helperId })
+  }
+
+  @Test
+  fun `a task somebody is coming for, or somebody else's, is not changed`() = runBlocking {
+    val taken = posted(open("Leak").copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = "suresh"))
+    val foreign = posted(open("Fan").copy(ownerId = "meena"))
+    repository.offerToHelp(foreign.id, "suresh")
+
+    assertFalse(repository.editTask(taken.id, owner, open("Changed")))
+    assertFalse(repository.editTask(foreign.id, owner, open("Changed")))
+    assertFalse(repository.editTask(9_999, owner, open("Changed")))
+
+    assertEquals(taken, database.taskDao().findById(taken.id))
+    assertEquals(foreign, database.taskDao().findById(foreign.id))
+    assertEquals(1, repository.offersFor(foreign.id).first().size)
+  }
+
+  @Test
+  fun `posting again leaves the old task and the unfinished form alone`() = runBlocking {
+    val old = posted(open("Leak").copy(status = TaskStatus.CANCELLED))
+    repository.saveDraft(draft("Half written"))
+
+    repository.postAgain(open("Leak"))
+
+    assertEquals(old, database.taskDao().findById(old.id))
+    assertEquals("Half written", repository.getDraftTask(owner)!!.descriptionTitle)
+    assertEquals(listOf(TaskStatus.SUBMITTED, TaskStatus.CANCELLED), allRows().map { it.status })
+  }
 }

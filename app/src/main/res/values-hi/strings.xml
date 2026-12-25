@@ -759,4 +759,22 @@
         <item quantity="one">%d खाता</item>
         <item quantity="other">%d खाते</item>
     </plurals>
+
+    <!-- Changing a posted task, and posting one again -->
+    <string name="edit_task_action">काम बदलें</string>
+    <string name="edit_task_title">काम बदलें</string>
+    <string name="post_again_action">दोबारा डालें</string>
+    <string name="post_again_title">दोबारा डालें</string>
+    <string name="edit_review_title">क्या बदलना है?</string>
+    <string name="edit_review_subtitle">उस पर “बदलें” दबाएँ। सेव करने तक कुछ नहीं बदलेगा।</string>
+    <string name="edit_save">बदलाव सेव करें</string>
+    <string name="edit_discard_title">बिना सेव किए छोड़ दें?</string>
+    <string name="edit_discard_body">यहाँ किए बदलाव हट जाएँगे। आपका डाला हुआ काम वैसा ही रहेगा।</string>
+    <string name="edit_offers_title">हेल्पर के जवाब हट जाएँगे</string>
+    <string name="edit_no_longer_open">यह काम अब बदला नहीं जा सकता। इसके लिए हेल्पर चुना जा चुका है, या इसे हटा दिया गया है।</string>
+    <string name="review_incomplete">यहाँ कुछ छूट गया है या ग़लत है: %1$s</string>
+    <plurals name="edit_offers_body">
+        <item quantity="one">%d हेल्पर ने पुरानी जानकारी पर हाँ कहा था। उन्हें दोबारा हाँ कहना होगा।</item>
+        <item quantity="other">%d हेल्पर ने पुरानी जानकारी पर हाँ कहा था। उन्हें दोबारा हाँ कहना होगा।</item>
+    </plurals>
 </resources>

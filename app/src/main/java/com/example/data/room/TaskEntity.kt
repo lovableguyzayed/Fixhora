@@ -110,6 +110,52 @@ fun TaskEntity.isOwnedBy(userId: String): Boolean = ownerId == userId
 /** Whether this task is waiting again because the helper who had it gave it up. */
 fun TaskEntity.helperLeft(): Boolean = status == TaskStatus.SUBMITTED && cancelReason == TaskEntity.HELPER_LEFT
 
+/**
+ * This task saying what [form] says, and otherwise the same task: its owner, its state, its age and
+ * who turned it down stay.
+ */
+fun TaskEntity.withFormOf(form: TaskEntity): TaskEntity =
+  copy(
+    categoryId = form.categoryId,
+    locationQuery = form.locationQuery,
+    useCurrentLocation = form.useCurrentLocation,
+    latitude = form.latitude,
+    longitude = form.longitude,
+    selectedDistance = form.selectedDistance,
+    descriptionTitle = form.descriptionTitle,
+    descriptionDetails = form.descriptionDetails,
+    minBudget = form.minBudget,
+    maxBudget = form.maxBudget,
+    photoUris = form.photoUris,
+    scheduledDate = form.scheduledDate,
+    timeSlot = form.timeSlot,
+    addressLine = form.addressLine,
+    landmark = form.landmark,
+  )
+
+/**
+ * Whether [edited] is a different job from this one for a helper who already said they can do it:
+ * other work, another place, another time or other money. Photos and the house line are not, since
+ * they only add to what was agreed.
+ */
+fun TaskEntity.changesTheJob(edited: TaskEntity): Boolean =
+  categoryId != edited.categoryId ||
+    descriptionTitle.trim() != edited.descriptionTitle.trim() ||
+    descriptionDetails.trim() != edited.descriptionDetails.trim() ||
+    locationQuery.trim() != edited.locationQuery.trim() ||
+    movedFrom(latitude, edited.latitude) ||
+    movedFrom(longitude, edited.longitude) ||
+    scheduledDate != edited.scheduledDate ||
+    timeSlot != edited.timeSlot ||
+    minBudget != edited.minBudget ||
+    maxBudget != edited.maxBudget
+
+/** Two readings of the same spot always differ a little; this is about a kilometre. */
+private const val SAME_PLACE_DEGREES = 0.01
+
+private fun movedFrom(before: Double?, after: Double?): Boolean =
+  before != null && after != null && kotlin.math.abs(before - after) > SAME_PLACE_DEGREES
+
 /** Splits [TaskEntity.photoUris] back into individual URIs, dropping empties. */
 fun TaskEntity.photoUriList(): List<String> =
   photoUris.split(TaskEntity.PHOTO_URI_SEPARATOR).filter { it.isNotBlank() }

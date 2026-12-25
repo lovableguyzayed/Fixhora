@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,11 +30,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoCard
 import com.example.ui.components.BottomActionBar
 import com.example.ui.components.FixButton
@@ -60,6 +67,34 @@ fun TaskReviewScreen(
     // was categorised when it was not.
     val category = dummyCategories.find { it.id == uiState.categoryId }
 
+    val offerCount by viewModel.offerCount.collectAsState()
+    val editing = viewModel.purpose is TaskFormPurpose.Edit
+    // The steps check themselves on Continue, but going back from one of them skips that.
+    val incomplete = uiState.incompleteStep()
+    var showIncomplete by rememberSaveable { mutableStateOf(false) }
+    var confirmingOffers by rememberSaveable { mutableStateOf(false) }
+
+    if (confirmingOffers) {
+        AppDialog(
+            onDismissRequest = { confirmingOffers = false },
+            title = { Text(stringResource(R.string.edit_offers_title), fontWeight = FontWeight.SemiBold) },
+            text = { Text(pluralStringResource(R.plurals.edit_offers_body, offerCount, offerCount)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingOffers = false
+                    viewModel.submitTask()
+                }) {
+                    Text(stringResource(R.string.edit_save), color = colors.primary, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingOffers = false }) {
+                    Text(stringResource(R.string.update_action_not_now), color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
     // The success screen is reached because the task was written, not because a button was tapped.
     LaunchedEffect(submitState) {
         if (submitState == SubmitState.SUCCESS) {
@@ -77,8 +112,8 @@ fun TaskReviewScreen(
                 .padding(horizontal = Spacing.xl)
         ) {
             StepHeader(
-                title = stringResource(R.string.review_title),
-                subtitle = stringResource(R.string.review_subtitle)
+                title = stringResource(if (editing) R.string.edit_review_title else R.string.review_title),
+                subtitle = stringResource(if (editing) R.string.edit_review_subtitle else R.string.review_subtitle)
             )
 
             ReviewCard(
@@ -210,8 +245,19 @@ fun TaskReviewScreen(
                 }
             }
 
-            if (submitState == SubmitState.ERROR) {
-                Spacer(modifier = Modifier.height(Spacing.lg))
+            Spacer(modifier = Modifier.height(Spacing.xl))
+        }
+
+        BottomActionBar {
+            // Beside the button: at the end of the scrolling part it could be off the screen.
+            val problem = when {
+                submitState == SubmitState.ERROR -> stringResource(R.string.review_submit_failed)
+                submitState == SubmitState.NO_LONGER_OPEN -> stringResource(R.string.edit_no_longer_open)
+                showIncomplete && incomplete != null ->
+                    stringResource(R.string.review_incomplete, stringResource(incomplete.screen().titleRes))
+                else -> null
+            }
+            if (problem != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -228,33 +274,42 @@ fun TaskReviewScreen(
                     )
                     Spacer(modifier = Modifier.width(Spacing.md))
                     Text(
-                        stringResource(R.string.review_submit_failed),
+                        problem,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.danger,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
+                Spacer(modifier = Modifier.height(Spacing.sm))
             }
-            Spacer(modifier = Modifier.height(Spacing.xl))
-        }
-
-        BottomActionBar {
             FixButton(
                 text = if (submitState == SubmitState.ERROR) {
                     stringResource(R.string.review_try_again)
                 } else {
-                    stringResource(R.string.review_post_task)
+                    stringResource(if (editing) R.string.edit_save else R.string.review_post_task)
                 },
                 onClick = {
                     viewModel.dismissSubmitError()
-                    viewModel.submitTask()
+                    showIncomplete = incomplete != null
+                    when {
+                        incomplete != null -> Unit
+                        viewModel.wouldDropOffers() -> confirmingOffers = true
+                        else -> viewModel.submitTask()
+                    }
                 },
                 isLoading = submitState == SubmitState.SUBMITTING,
-                loadingText = stringResource(R.string.review_posting)
+                loadingText = stringResource(if (editing) R.string.action_please_wait else R.string.review_posting)
             )
         }
     }
 }
+
+private fun TaskFormStep.screen(): TaskScreen =
+    when (this) {
+        TaskFormStep.CATEGORY -> TaskScreen.Category
+        TaskFormStep.LOCATION -> TaskScreen.Location
+        TaskFormStep.DETAILS -> TaskScreen.Photos
+    }
 
 /**
  * One summarised step on a card in that step's colour — the category's own colour for the
