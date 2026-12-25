@@ -1,5 +1,25 @@
 # Changelog
 
+## Five profile fields nobody used
+
+Number 17 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| Gender, birth year, city, state and PIN code are no longer asked for, and what was given is deleted | No helper or customer was ever shown them. City appeared only to its owner, in settings. | Medium: it rebuilds the table people sign in from (below). |
+| Creating an account leads straight to the permissions screen | The page between them would have asked only for the name just typed. | Low. Skills and "about" are under Edit profile, as before. |
+| "Back" from there no longer returns to the filled-in sign-up form | The account already exists. | None. |
+
+**Schema: version 6 → 7.** `MIGRATION_6_7` rebuilds `users` without the five columns and copies everything
+else. The address of a task is separate and not touched.
+
+**Destructive operation. Backup:** `DatabaseBackup` copies the whole database aside before the upgrade.
+That copy still holds the five fields, until two newer ones replace it or an account is deleted; the Privacy
+Policy says so. **Rollback:** not by a revert alone, because the app cannot open a newer schema. It takes a
+version 8 that adds the columns back, empty; the old values are only in the copy.
+
+**Not run on a device.**
+
 ## Batch 22 — A copy of the data
 
 Step 5 of the owner's second review (number 6, first half). The second half, a release signed with the

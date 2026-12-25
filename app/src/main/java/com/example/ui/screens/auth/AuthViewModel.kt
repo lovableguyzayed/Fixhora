@@ -54,17 +54,11 @@ data class SignUpState(
 
 data class ProfileState(
   val fullName: String = "",
-  val gender: String = "",
-  val dateOfBirth: String = "",
-  val city: String = "",
-  val state: String = "",
-  val pinCode: String = "",
   val preferredLanguage: String = "",
-  /** Category ids this person offers as a helper. Only asked for when editing the profile. */
+  /** Category ids this person offers as a helper. */
   val skills: Set<String> = emptySet(),
   val about: String = "",
   val fullNameError: FieldError? = null,
-  val pinCodeError: FieldError? = null,
   val isSubmitting: Boolean = false,
   val saved: Boolean = false,
 )
@@ -237,11 +231,6 @@ class AuthViewModel(
 
   fun onProfileFieldChange(
     fullName: String = _profile.value.fullName,
-    gender: String = _profile.value.gender,
-    dateOfBirth: String = _profile.value.dateOfBirth,
-    city: String = _profile.value.city,
-    state: String = _profile.value.state,
-    pinCode: String = _profile.value.pinCode,
     preferredLanguage: String = _profile.value.preferredLanguage,
     skills: Set<String> = _profile.value.skills,
     about: String = _profile.value.about,
@@ -251,19 +240,13 @@ class AuthViewModel(
         skills = skills,
         about = about.take(MAX_ABOUT_LENGTH),
         fullName = fullName,
-        gender = gender,
-        dateOfBirth = dateOfBirth,
-        city = city,
-        state = state,
-        pinCode = pinCode,
         preferredLanguage = preferredLanguage,
         fullNameError = null,
-        pinCodeError = null,
       )
     }
   }
 
-  /** Pre-fills the name captured at sign-up so the user does not type it twice. */
+  /** Fills the form with what the account holds now. */
   fun loadProfileFromSession() {
     viewModelScope.launch {
       val userId = sessionManager.current().userId ?: return@launch
@@ -271,11 +254,6 @@ class AuthViewModel(
       _profile.update {
         it.copy(
           fullName = it.fullName.ifEmpty { user.fullName },
-          gender = it.gender.ifEmpty { user.gender.orEmpty() },
-          dateOfBirth = it.dateOfBirth.ifEmpty { user.dateOfBirth.orEmpty() },
-          city = it.city.ifEmpty { user.city },
-          state = it.state.ifEmpty { user.state },
-          pinCode = it.pinCode.ifEmpty { user.pinCode },
           // Without this, saving from "Edit profile" reset the stored language to English.
           preferredLanguage = it.preferredLanguage.ifEmpty { user.preferredLanguage },
           skills = it.skills.ifEmpty { user.skillIds().toSet() },
@@ -290,9 +268,8 @@ class AuthViewModel(
     if (state.isSubmitting) return
 
     val fullNameError = Validators.validateFullName(state.fullName)
-    val pinCodeError = Validators.validatePinCodeOptional(state.pinCode)
-    if (fullNameError != null || pinCodeError != null) {
-      _profile.update { it.copy(fullNameError = fullNameError, pinCodeError = pinCodeError) }
+    if (fullNameError != null) {
+      _profile.update { it.copy(fullNameError = fullNameError) }
       return
     }
 
@@ -303,11 +280,6 @@ class AuthViewModel(
         userRepository.updateProfile(
           userId = userId,
           fullName = state.fullName,
-          gender = state.gender,
-          dateOfBirth = state.dateOfBirth,
-          city = state.city,
-          state = state.state,
-          pinCode = state.pinCode,
           preferredLanguage = state.preferredLanguage.ifEmpty { "en" },
           skills = state.skills.toList(),
           about = state.about,

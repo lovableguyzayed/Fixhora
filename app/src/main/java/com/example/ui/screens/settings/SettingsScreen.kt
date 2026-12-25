@@ -284,7 +284,7 @@ private fun AccountCard(state: SettingsUiState, onEditProfile: () -> Unit, onSig
         )
         val details =
           if (state.isSignedIn) {
-            listOfNotNull(state.mobile?.let(::formatIndianMobile), state.city).joinToString(" · ")
+            state.mobile?.let(::formatIndianMobile).orEmpty()
           } else {
             stringResource(R.string.settings_guest_body)
           }

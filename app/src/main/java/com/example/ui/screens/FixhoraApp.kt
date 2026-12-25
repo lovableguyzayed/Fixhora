@@ -28,8 +28,8 @@ import com.example.ui.screens.auth.CreateAccountScreen
 import com.example.ui.screens.auth.ForgotPasswordScreen
 import com.example.ui.screens.auth.MobileLoginScreen
 import com.example.ui.screens.auth.OtpVerificationScreen
+import com.example.ui.screens.auth.EditProfileScreen
 import com.example.ui.screens.auth.PermissionRequestScreen
-import com.example.ui.screens.auth.ProfileSetupScreen
 import com.example.ui.screens.auth.SignInScreen
 import com.example.ui.screens.auth.SplashScreen
 import com.example.ui.screens.auth.WelcomeScreen
@@ -70,8 +70,6 @@ sealed class Screen(val route: String) {
 
     fun createRoute(document: LegalDocument) = "legal/${document.route}"
   }
-
-  object ProfileSetup : Screen("profile_setup")
 
   object PermissionRequest : Screen("permission_request")
 
@@ -245,7 +243,8 @@ internal fun AppNavHost(
       CreateAccountScreen(
         viewModel = authViewModel(application),
         prefilledMobile = prefilledMobile,
-        onCreateSuccess = { navController.navigate(Screen.ProfileSetup.route) },
+        // The account exists and is signed in, so there is no form to go back to.
+        onCreateSuccess = { navController.navigateClearingBackStack(Screen.PermissionRequest.route) },
         onMobileOtpClick = { navController.navigate(Screen.MobileLogin.route) },
         onBack = { navController.popBackStack() },
         onOpenLegal = { navController.navigate(Screen.Legal.createRoute(it)) },
@@ -257,13 +256,6 @@ internal fun AppNavHost(
         viewModel = authViewModel(application),
         onPasswordReset = { navController.popBackStack() },
         onBack = { navController.popBackStack() },
-      )
-    }
-
-    composable(Screen.ProfileSetup.route) {
-      ProfileSetupScreen(
-        viewModel = authViewModel(application),
-        onProfileComplete = { navController.navigate(Screen.PermissionRequest.route) },
       )
     }
 
@@ -371,9 +363,9 @@ internal fun AppNavHost(
     }
 
     composable(Screen.EditProfile.route) {
-      ProfileSetupScreen(
+      EditProfileScreen(
         viewModel = authViewModel(application),
-        onProfileComplete = { navController.popBackStack() },
+        onSaved = { navController.popBackStack() },
         onBack = { navController.popBackStack() },
       )
     }

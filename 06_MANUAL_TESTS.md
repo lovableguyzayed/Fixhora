@@ -39,8 +39,10 @@ older one without being refused.
 | B2 | Enter a 9-digit mobile | "Enter a 10-digit mobile number" | |
 | B3 | Enter mismatched passwords | Mismatch error on the confirm field | |
 | B4 | Leave the terms checkbox unticked and submit | Blocked, with the reason shown | |
-| B5 | Fill everything correctly and submit | Profile setup opens | |
-| B6 | Complete profile → permissions screen → **Deny** location | App continues. It does not nag or dead-end | |
+| B5 | Fill everything correctly and submit | The permissions screen opens. **Back** leaves the app, not to the form | |
+| B6 | **Deny** location | App continues. It does not nag or dead-end | |
+| B6a | Profile & settings → **Edit profile** | Name, skills and a line about yourself. No gender, birth year, city, state or PIN code | |
+| B6b | Update over a version older than 1.0.72 with an account in it | The same sign-in works; name, tasks and chats are all there | |
 | B7 | Sign out, sign in with the **wrong** password | "Incorrect mobile number or password". Still on the sign-in screen | |
 | B8 | Sign in correctly | Role selection, greeting your name | |
 | B9 | Press **Back** here | App exits. It must **not** return to the sign-in form | |
