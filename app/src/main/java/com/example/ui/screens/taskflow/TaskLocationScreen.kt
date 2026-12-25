@@ -34,6 +34,7 @@ import com.example.ui.components.BottomActionBar
 import com.example.ui.components.FixButton
 import com.example.ui.components.FixCard
 import com.example.ui.components.StylizedMap
+import com.example.ui.format.mayShowHome
 import com.example.ui.format.publicArea
 import com.example.ui.theme.Bento
 import com.example.ui.theme.FixTheme
@@ -118,6 +119,15 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                     color = colors.textSecondary,
                     modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs)
                 )
+                if (mayShowHome(uiState.locationQuery)) {
+                    Text(
+                        text = stringResource(R.string.loc_public_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.danger,
+                        modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs)
+                    )
+                }
             }
 
             // Real suggestions from the device geocoder. This used to be a hardcoded list of five

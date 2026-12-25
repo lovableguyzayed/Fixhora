@@ -154,6 +154,29 @@ fun publicArea(address: String): String {
   return area.joinToString(", ")
 }
 
+/**
+ * Whether what [publicArea] leaves of [address] may still say which home it is.
+ *
+ * An address typed without commas cannot be cut down, and one with the door number in the middle is
+ * cut in the wrong place. This only decides whether to warn the customer, never whether they may
+ * post, so it can afford to be wrong now and then. A PIN code is not a door number.
+ */
+fun mayShowHome(address: String): Boolean =
+  publicArea(address)
+    .split(',')
+    .map { it.replace(PIN_CODE, " ").trim() }
+    .any { part ->
+      val words = part.split(WHITESPACE).filter { it.isNotEmpty() }
+      DOOR_NUMBER.containsMatchIn(part) || (words.size >= LONG_ADDRESS_WORDS && part.any(Char::isDigit))
+    }
+
+/** "Sector 62 Noida" is an area; from this many words on, a number in it is more likely a door's. */
+private const val LONG_ADDRESS_WORDS = 5
+
+private val PIN_CODE = Regex("""\b\d{6}\b""")
+
+private val WHITESPACE = Regex("""\s+""")
+
 /** Area, city, and state with PIN code. */
 private const val PUBLIC_ADDRESS_PARTS = 3
 
@@ -165,7 +188,7 @@ private val COUNTRY_NAMES = setOf("india", "bharat", "भारत")
  */
 private val DOOR_NUMBER =
   Regex(
-    """^(#|\d+[A-Za-z]?([/-]\w+)*(?=[\s.]|$)|[A-Za-z]{1,2}\s?[-/]?\s?\d+(?=\W|$)|(h\.?\s?no|house|flat|plot|shop|door|makan|मकान|फ्लैट|फ़्लैट|प्लॉट|दुकान)(?=[\s.:-]|$)|[23456789CFGHJMPQRVWX]{4,}\+\w+)""",
+    """^(#|\d+[A-Za-z]?([/-]\w+)*(?=[\s.]|$)|[A-Za-z]{1,2}\s?[-/]?\s?\d+(?=\W|$)|(h[\s.-]*no|house|flat|plot|shop|door|makan|मकान|फ्लैट|फ़्लैट|प्लॉट|दुकान)(?=[\s.:-]|$)|[23456789CFGHJMPQRVWX]{4,}\+\w+)""",
     RegexOption.IGNORE_CASE,
   )
 

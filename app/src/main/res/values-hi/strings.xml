@@ -322,6 +322,7 @@
     <string name="loc_subtitle">अपने काम के लिए जगह चुनें</string>
     <string name="loc_search">पता या इलाका खोजें</string>
     <string name="loc_public_preview">जब तक आप हेल्पर न चुनें, उन्हें सिर्फ़ यह दिखेगा: %1$s</string>
+    <string name="loc_public_warning">इसमें आपका मकान नंबर दिख सकता है। यहाँ सिर्फ़ इलाका लिखें, और मकान नंबर नीचे वाले बॉक्स में।</string>
     <string name="loc_use_current">मेरी मौजूदा जगह इस्तेमाल करें</string>
     <string name="loc_map_preview">नक्शे की झलक — अभी असली नक्शा नहीं है</string>
     <string name="loc_finding_you">आपको ढूंढ रहे हैं…</string>
@@ -619,6 +620,7 @@
     <string name="cd_call_name">%1$s को कॉल करें</string>
     <string name="confirm_title">क्या काम पूरा हो गया?</string>
     <string name="confirm_body">%1$s ने यह काम पूरा बताया है। अगर सच में पूरा है, तो पक्का करें और रेटिंग दें। इस फ़ोन पर ऐप चलाने वाले दूसरे लोग भी आपकी रेटिंग देखेंगे।</string>
+    <string name="confirm_stars_first">पहले स्टार चुनें</string>
     <string name="review_hint">कुछ और कहना है? (ज़रूरी नहीं)</string>
     <string name="action_not_done">अभी पूरा नहीं</string>
     <string name="action_confirm_rate">पक्का करें</string>

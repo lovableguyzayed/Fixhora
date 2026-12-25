@@ -317,4 +317,22 @@ class CustomerJourneyTest {
     gone("Fix the geyser")
     gone(text(R.string.job_detail_title))
   }
+
+  @Test
+  fun `confirming without stars says what is missing, and then works`() {
+    val id = seedJob(TaskStatus.COMPLETED, helperId = "h1")
+    tap(text(R.string.customer_tab_my_tasks))
+    tap("Fix the geyser")
+    waitForText(text(R.string.confirm_title))
+
+    compose.onNodeWithText(text(R.string.action_confirm_rate)).performScrollTo().performClick()
+    waitForText(text(R.string.confirm_stars_first))
+    assertNull(row(id).confirmedAt)
+
+    compose.onNodeWithContentDescription(text(R.string.cd_rate_stars, 4)).performScrollTo().performClick()
+    gone(text(R.string.confirm_stars_first))
+    compose.onNodeWithText(text(R.string.action_confirm_rate)).performScrollTo().performClick()
+    compose.waitUntil(15_000) { row(id).confirmedAt != null }
+    assertEquals(4, row(id).rating)
+  }
 }

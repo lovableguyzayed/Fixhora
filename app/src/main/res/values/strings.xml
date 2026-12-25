@@ -335,6 +335,7 @@
     <string name="loc_subtitle">Set the location for your task</string>
     <string name="loc_search">Search address or area</string>
     <string name="loc_public_preview">Until you choose a helper, they see only: %1$s</string>
+    <string name="loc_public_warning">This may give away your house number. Write only the area here, and the house number in the box below.</string>
     <string name="loc_use_current">Use my current location</string>
     <string name="loc_map_preview">Map preview — not an interactive map yet</string>
     <string name="loc_finding_you">Finding you…</string>
@@ -632,6 +633,7 @@
     <string name="cd_call_name">Call %1$s</string>
     <string name="confirm_title">Is the work done?</string>
     <string name="confirm_body">%1$s marked this job as finished. If it is, confirm and rate the work. Other people using the app on this phone will see your rating.</string>
+    <string name="confirm_stars_first">Choose the stars first</string>
     <string name="review_hint">Anything to add? (optional)</string>
     <string name="action_not_done">Not done yet</string>
     <string name="action_confirm_rate">Confirm &amp; rate</string>
