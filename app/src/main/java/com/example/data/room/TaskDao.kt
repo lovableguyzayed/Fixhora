@@ -33,6 +33,13 @@ interface TaskDao {
   @Query("SELECT * FROM tasks WHERE ownerId = :ownerId")
   suspend fun allTasksOwnedBy(ownerId: String): List<TaskEntity>
 
+  /**
+   * Hands tasks over from one owner to another, and changes nothing else about them. A task among
+   * [ids] that [from] does not own is left alone.
+   */
+  @Query("UPDATE tasks SET ownerId = :to WHERE id IN (:ids) AND ownerId = :from")
+  suspend fun changeOwner(ids: List<Int>, from: String, to: String)
+
   /** Every job one helper has taken, in any state. */
   @Query("SELECT * FROM tasks WHERE acceptedByHelperId = :helperId")
   suspend fun tasksAcceptedBy(helperId: String): List<TaskEntity>

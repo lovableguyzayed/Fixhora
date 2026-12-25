@@ -394,4 +394,77 @@ class TaskRepositoryTest {
 
     assertEquals(listOf(3), repository.ratingsFor(owner).first())
   }
+
+  // ---------------------------------------------------------------- tasks posted as a guest
+
+  private suspend fun insertGuestTask(title: String, status: TaskStatus = TaskStatus.SUBMITTED, helperId: String? = null): Int =
+    database
+      .taskDao()
+      .insertTask(draft(title, TaskEntity.GUEST_OWNER_ID).copy(status = status, acceptedByHelperId = helperId))
+      .toInt()
+
+  @Test
+  fun `a guest task moves into the account with its thread and offers, and back again`() = runBlocking {
+    val id = insertGuestTask("Leak", TaskStatus.ACCEPTED, helperId = "h1")
+    val before = current(id)
+    database.jobOfferDao().insert(JobOfferEntity(id, "h2"))
+    database.chatDao().insertMessage(ChatMessageEntity(taskId = id, senderId = "worker", text = "On my way"))
+
+    repository.claimGuestTasks(listOf(id), owner)
+
+    assertEquals("only the owner may change", before.copy(ownerId = owner), current(id))
+    assertEquals(1, messages(id).size)
+    assertEquals(listOf("h2"), offerIds(id))
+
+    repository.returnToGuest(listOf(id), owner)
+    assertEquals(before, current(id))
+  }
+
+  /** Builds before offers let a guest take jobs, so "guest" can be on both sides of one row. */
+  @Test
+  fun `a task a guest helper took can be put back too`() = runBlocking {
+    val id = insertGuestTask("Leak", TaskStatus.COMPLETED, helperId = TaskEntity.GUEST_OWNER_ID)
+
+    repository.claimGuestTasks(listOf(id), owner)
+    assertEquals(owner, current(id).ownerId)
+
+    repository.returnToGuest(listOf(id), owner)
+    assertEquals(TaskEntity.GUEST_OWNER_ID, current(id).ownerId)
+  }
+
+  @Test
+  fun `moving guest tasks never touches anybody else's`() = runBlocking {
+    val guest = insertGuestTask("Leak")
+    val bharats = database.taskDao().insertTask(draft("Paint", "bharat").copy(status = TaskStatus.SUBMITTED)).toInt()
+
+    repository.claimGuestTasks(listOf(guest, bharats), owner)
+    assertEquals("bharat", current(bharats).ownerId)
+
+    repository.returnToGuest(listOf(guest, bharats), owner)
+    assertEquals("bharat", current(bharats).ownerId)
+  }
+
+  @Test
+  fun `a guest job this account took as a helper is not theirs to claim`() = runBlocking {
+    val taken = insertGuestTask("Leak", TaskStatus.ACCEPTED, helperId = owner)
+    val free = insertGuestTask("Paint")
+
+    assertEquals(listOf(free), repository.guestTasksFor(owner).first().map { it.id })
+
+    repository.claimGuestTasks(listOf(taken), owner)
+    assertEquals(TaskEntity.GUEST_OWNER_ID, current(taken).ownerId)
+  }
+
+  @Test
+  fun `an unfinished guest form comes along only if there is none to hide`() = runBlocking {
+    val guestDraft = insertGuestTask("Guest form", TaskStatus.DRAFT)
+    assertEquals(guestDraft, repository.guestDraftFor(owner))
+
+    repository.saveDraft(draft("My own form"))
+    assertNull(repository.guestDraftFor(owner))
+    repository.claimGuestTasks(listOf(guestDraft), owner)
+
+    assertEquals("My own form", repository.getDraftTask(owner)?.descriptionTitle)
+    assertEquals("Guest form", repository.getDraftTask(TaskEntity.GUEST_OWNER_ID)?.descriptionTitle)
+  }
 }

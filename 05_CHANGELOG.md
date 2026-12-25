@@ -1,5 +1,26 @@
 # Changelog
 
+## Tasks posted as a guest can move into the account
+
+Number 10 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| After signing in or up, the app asks whether the tasks posted on this phone as a guest are yours. Yes moves them into the account; No is remembered for those tasks | They vanished from My tasks as soon as their owner made an account. It asks, because several people may use one phone. | Medium: it changes who owns existing rows, so it can be undone (below). |
+| A guest job you took as a helper is not offered to you | You did not post it, and it would become a job you do for yourself. | None. |
+| An unfinished guest form comes along only when the account has none | One would hide the other. | None. |
+
+This also closes most of the gap left in number 5: a claimed task can no longer be taken by the person
+who posted it. Somebody who answers No, or closes the question, can still do that.
+
+**No schema change, nothing deleted.** Only `ownerId` changes, and only on the tasks shown.
+**Backup:** the ids are stored before anything moves. **Rollback:** "Put back", offered straight away and
+again after a restart until it is confirmed. Reverting the commit leaves moved tasks in the account.
+
+The Privacy Policy says that deleting an account deletes guest tasks only if they were moved into it.
+
+**Not run on a device.**
+
 ## The language is asked first
 
 Number 9 of the third product audit.

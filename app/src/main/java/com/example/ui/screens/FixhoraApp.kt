@@ -33,6 +33,8 @@ import com.example.ui.screens.auth.ProfileSetupScreen
 import com.example.ui.screens.auth.SignInScreen
 import com.example.ui.screens.auth.SplashScreen
 import com.example.ui.screens.auth.WelcomeScreen
+import com.example.ui.screens.guest.GuestTasksDialog
+import com.example.ui.screens.guest.GuestTasksViewModel
 import com.example.ui.screens.helper.HelperFlowContainer
 import com.example.ui.screens.helper.HelperViewModel
 import com.example.ui.screens.legal.LegalDocument
@@ -284,6 +286,11 @@ private fun AppNavHost(
           }
         },
       )
+
+      // Here because signing up and every way of signing in end on this screen.
+      val guestTasksViewModel: GuestTasksViewModel =
+        viewModel(factory = GuestTasksViewModel.Factory(application.taskRepository, application.sessionManager))
+      GuestTasksDialog(guestTasksViewModel)
     }
 
     composable(Screen.Settings.route) {

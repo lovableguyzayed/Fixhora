@@ -94,6 +94,53 @@ class TaskRepository(private val database: AppDatabase) {
     }
   }
 
+  // ------------------------------------------------------------------ tasks posted as a guest
+
+  /**
+   * What was posted on this phone without an account and could be [userId]'s, newest first.
+   *
+   * A job this account took as a helper is left out: somebody else posted it, and moving it here
+   * would make it a job they are doing for themselves.
+   */
+  fun guestTasksFor(userId: String): Flow<List<TaskEntity>> =
+    taskDao.getTasksForOwner(TaskEntity.GUEST_OWNER_ID).map { tasks ->
+      tasks.filter { it.acceptedByHelperId != userId }
+    }
+
+  /** The unfinished guest form, if it can come along: [userId]'s own unfinished form is never replaced. */
+  suspend fun guestDraftFor(userId: String): Int? =
+    if (taskDao.getDraftTask(userId) != null) null else taskDao.getDraftTask(TaskEntity.GUEST_OWNER_ID)?.id
+
+  /**
+   * Makes the guest tasks among [ids] [userId]'s. Only the owner changes: the threads, the offers and
+   * the helper already chosen belong to the task and stay with it. [returnToGuest] undoes it.
+   */
+  suspend fun claimGuestTasks(ids: Collection<Int>, userId: String) =
+    changeOwner(ids, from = TaskEntity.GUEST_OWNER_ID, to = userId) { it.acceptedByHelperId != userId }
+
+  /** Takes [claimGuestTasks] back for the same [ids]. */
+  suspend fun returnToGuest(ids: Collection<Int>, userId: String) =
+    changeOwner(ids, from = userId, to = TaskEntity.GUEST_OWNER_ID)
+
+  private suspend fun changeOwner(
+    ids: Collection<Int>,
+    from: String,
+    to: String,
+    mayMove: (TaskEntity) -> Boolean = { true },
+  ) {
+    database.withTransaction {
+      // One unfinished form each: a second would be hidden behind the first.
+      val receiverHasDraft = taskDao.getDraftTask(to) != null
+      val moving =
+        ids
+          .mapNotNull { taskDao.findById(it) }
+          .filterNot { it.status == TaskStatus.DRAFT && receiverHasDraft }
+          .filter(mayMove)
+          .map { it.id }
+      if (moving.isNotEmpty()) taskDao.changeOwner(moving, from, to)
+    }
+  }
+
   // ------------------------------------------------------------------ offers
 
   /** Everyone who wants [taskId], first to ask first. */

@@ -61,3 +61,9 @@ data class Session(
   /** Owner id to stamp on tasks created in this session. */
   fun ownerId(guestId: String): String = userId ?: guestId
 }
+
+/**
+ * One account's answers about the tasks posted on this phone without an account: the ids it said are
+ * not its own, and the ids moved into it that it has not yet confirmed.
+ */
+data class GuestTaskAnswers(val declined: Set<Int> = emptySet(), val moved: Set<Int> = emptySet())

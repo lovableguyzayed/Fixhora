@@ -100,6 +100,7 @@ class SettingsViewModel(
           return@launch
         }
       photoStore.deleteAll(photos)
+      userId?.let { sessionManager.forgetAccount(it) }
       sessionManager.signOut()
       deleteState.update { DeleteState() }
       onDeleted()

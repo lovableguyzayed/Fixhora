@@ -21,7 +21,7 @@
     <string name="welcome_terms_notice">आगे बढ़ने पर आप हमारी सेवा शर्तों और गोपनीयता नीति से सहमत होते हैं।</string>
     <string name="legal_terms_title">सेवा की शर्तें</string>
     <string name="legal_privacy_title">गोपनीयता नीति</string>
-    <string name="legal_updated">पिछला अपडेट: 24 दिसंबर 2026</string>
+    <string name="legal_updated">पिछला अपडेट: 25 दिसंबर 2026</string>
     <string name="legal_terms_s1_title">FixoraX क्या है</string>
     <string name="legal_terms_s1_body">FixoraX लोगों को छोटे काम पोस्ट करने और हेल्परों को वे काम ढूँढने में मदद करता है। FixoraX हेल्परों को नौकरी पर नहीं रखता और ग्राहक व हेल्पर के बीच के समझौते का हिस्सा नहीं है।</string>
     <string name="legal_terms_s2_title">आपका खाता</string>
@@ -45,7 +45,7 @@
     <string name="legal_privacy_s5_title">इंटरनेट का इस्तेमाल</string>
     <string name="legal_privacy_s5_body">ऐप सिर्फ़ GitHub पर अपडेट देखने, OpenStreetMap के मैप लोड करने और आपके फ़ोन पर पता खोजने के लिए इंटरनेट इस्तेमाल करता है।</string>
     <string name="legal_privacy_s6_title">आपके विकल्प</string>
-    <string name="legal_privacy_s6_body">प्रोफ़ाइल और सेटिंग्स में आप अपनी जानकारी बदल सकते हैं, और अपना खाता उसके डाले गए सब कुछ के साथ मिटा सकते हैं।</string>
+    <string name="legal_privacy_s6_body">प्रोफ़ाइल और सेटिंग्स में आप अपनी जानकारी बदल सकते हैं, और अपना खाता उसके डाले गए सब कुछ के साथ मिटा सकते हैं। मेहमान के रूप में डाला गया काम तभी साथ मिटेगा जब आप उसे अपने खाते में लाए हों।</string>
     <string name="settings_title">प्रोफ़ाइल और सेटिंग्स</string>
     <string name="settings_edit_profile">प्रोफ़ाइल बदलें</string>
     <string name="settings_guest_title">आप मेहमान के रूप में ऐप चला रहे हैं</string>
@@ -632,4 +632,24 @@
         <item quantity="one">%d हेल्पर तैयार</item>
         <item quantity="other">%d हेल्पर तैयार</item>
     </plurals>
+
+    <!-- Tasks posted without an account, offered to whoever signs in -->
+    <plurals name="guest_tasks_title">
+        <item quantity="one">%d काम मेहमान के रूप में डाला गया था</item>
+        <item quantity="other">%d काम मेहमान के रूप में डाले गए थे</item>
+    </plurals>
+    <plurals name="guest_tasks_more">
+        <item quantity="one">और %d काम</item>
+        <item quantity="other">और %d काम</item>
+    </plurals>
+    <plurals name="guest_tasks_moved">
+        <item quantity="one">%d काम आपके खाते में आ गया</item>
+        <item quantity="other">%d काम आपके खाते में आ गए</item>
+    </plurals>
+    <string name="guest_tasks_question">इस फ़ोन पर बिना खाते के डाला गया। क्या यह आपने डाला था?</string>
+    <string name="guest_tasks_effect">हाँ कहने पर यह आपके खाते में आ जाएगा और इस पर आपका नाम दिखेगा। आप जिस हेल्पर को चुनेंगे या पहले से चुन चुके हैं, वे आपका नंबर देखकर कॉल कर सकेंगे।</string>
+    <string name="guest_tasks_yes">हाँ, मेरा है</string>
+    <string name="guest_tasks_no">नहीं</string>
+    <string name="guest_tasks_moved_body">यह “मेरे काम” में मिलेगा।</string>
+    <string name="guest_tasks_undo">वापस करें</string>
 </resources>

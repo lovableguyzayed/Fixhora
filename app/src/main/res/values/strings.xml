@@ -31,7 +31,7 @@
     <string name="welcome_terms_notice">By continuing, you agree to our Terms of Service and Privacy Policy.</string>
     <string name="legal_terms_title">Terms of Service</string>
     <string name="legal_privacy_title">Privacy Policy</string>
-    <string name="legal_updated">Last updated: 24 December 2026</string>
+    <string name="legal_updated">Last updated: 25 December 2026</string>
     <string name="legal_terms_s1_title">What FixoraX is</string>
     <string name="legal_terms_s1_body">FixoraX helps people post small jobs and helps helpers find them. FixoraX does not employ helpers and is not part of the agreement between a customer and a helper.</string>
     <string name="legal_terms_s2_title">Your account</string>
@@ -55,7 +55,7 @@
     <string name="legal_privacy_s5_title">Internet use</string>
     <string name="legal_privacy_s5_body">The app goes online only to check for updates on GitHub, to load OpenStreetMap map tiles, and for address search on your phone.</string>
     <string name="legal_privacy_s6_title">Your choices</string>
-    <string name="legal_privacy_s6_body">In Profile &amp; settings you can change your details, and delete your account together with everything it posted.</string>
+    <string name="legal_privacy_s6_body">In Profile &amp; settings you can change your details, and delete your account together with everything it posted. A task posted as a guest is part of that only if you moved it into your account.</string>
     <string name="settings_title">Profile &amp; settings</string>
     <string name="settings_edit_profile">Edit profile</string>
     <string name="settings_guest_title">You\'re using the app as a guest</string>
@@ -645,4 +645,24 @@
         <item quantity="one">%d helper is ready</item>
         <item quantity="other">%d helpers are ready</item>
     </plurals>
+
+    <!-- Tasks posted without an account, offered to whoever signs in -->
+    <plurals name="guest_tasks_title">
+        <item quantity="one">%d task was posted as a guest</item>
+        <item quantity="other">%d tasks were posted as a guest</item>
+    </plurals>
+    <plurals name="guest_tasks_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <plurals name="guest_tasks_moved">
+        <item quantity="one">%d task is now in your account</item>
+        <item quantity="other">%d tasks are now in your account</item>
+    </plurals>
+    <string name="guest_tasks_question">Posted on this phone without an account. Did you post this?</string>
+    <string name="guest_tasks_effect">If you say yes, it moves to your account and shows your name. The helper you choose, or have already chosen, can see your number and call you.</string>
+    <string name="guest_tasks_yes">Yes, mine</string>
+    <string name="guest_tasks_no">No</string>
+    <string name="guest_tasks_moved_body">You will find it in My tasks.</string>
+    <string name="guest_tasks_undo">Put back</string>
 </resources>

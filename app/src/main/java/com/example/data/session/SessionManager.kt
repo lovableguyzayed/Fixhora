@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -46,6 +47,10 @@ class SessionManager(context: Context) {
     val LANGUAGE = stringPreferencesKey("language")
     val THEME = stringPreferencesKey("theme")
     val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check_at")
+
+    fun guestTasksDeclined(userId: String) = stringSetPreferencesKey("guest_tasks_declined_$userId")
+
+    fun guestTasksMoved(userId: String) = stringSetPreferencesKey("guest_tasks_moved_$userId")
   }
 
   val session: Flow<Session> =
@@ -85,6 +90,52 @@ class SessionManager(context: Context) {
   suspend fun setTheme(theme: ThemePreference) {
     dataStore.edit { it[Keys.THEME] = theme.storageValue }
   }
+
+  /** What [userId] has said about the tasks posted on this phone without an account. */
+  fun guestTaskAnswers(userId: String): Flow<GuestTaskAnswers> =
+    dataStore.data
+      .catch { cause -> if (cause is IOException) emit(emptyPreferences()) else throw cause }
+      .map { prefs ->
+        GuestTaskAnswers(
+          declined = prefs[Keys.guestTasksDeclined(userId)].toTaskIds(),
+          moved = prefs[Keys.guestTasksMoved(userId)].toTaskIds(),
+        )
+      }
+
+  /** These are not theirs: do not ask [userId] about them again. */
+  suspend fun declineGuestTasks(userId: String, taskIds: Collection<Int>) {
+    dataStore.edit { prefs ->
+      val key = Keys.guestTasksDeclined(userId)
+      prefs[key] = prefs[key].orEmpty() + taskIds.map(Int::toString)
+    }
+  }
+
+  /**
+   * Remembers which guest tasks are about to become [userId]'s. Written before anything moves, so
+   * there is always a way back, even if the app is closed halfway.
+   */
+  suspend fun recordGuestTasksMoving(userId: String, taskIds: Collection<Int>) {
+    dataStore.edit { prefs ->
+      // Added to, not replaced: a second tap must not lose an id noted by the first.
+      val key = Keys.guestTasksMoved(userId)
+      prefs[key] = prefs[key].orEmpty() + taskIds.map(Int::toString)
+    }
+  }
+
+  /** [userId] is happy with the move, or it has been taken back. */
+  suspend fun clearGuestTasksMoved(userId: String) {
+    dataStore.edit { it.remove(Keys.guestTasksMoved(userId)) }
+  }
+
+  /** Removes what was remembered for an account that has been deleted. */
+  suspend fun forgetAccount(userId: String) {
+    dataStore.edit {
+      it.remove(Keys.guestTasksDeclined(userId))
+      it.remove(Keys.guestTasksMoved(userId))
+    }
+  }
+
+  private fun Set<String>?.toTaskIds(): Set<Int> = orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
 
   /**
    * When the app last asked the releases API for a newer build, or 0 if it never has.

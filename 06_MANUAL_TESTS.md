@@ -87,6 +87,7 @@ The section this app went longest without: seeing what you posted.
 | C2.13 | With the detail open, press **system back** | Returns to My tasks. It must **not** exit the whole customer flow | |
 | C2.14 | Have the worker mark it Done while the customer detail is open | Status updates on screen without leaving and re-entering | |
 | C2.15 | Force-stop and reopen | Tasks, statuses and messages all still there | |
+| C2.16 | Sign out, post a task as a guest, then sign in | Asked whether the guest task is yours. **Yes** puts it in My tasks; **Put back** returns it; **No** is not asked again until another guest task is posted | |
 
 ## D. Worker side
 
