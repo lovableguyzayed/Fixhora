@@ -54,6 +54,11 @@ private const val JOB_ROUTE = "helper_job/{$JOB_ID_ARG}"
 
 private fun jobRoute(taskId: Int) = "helper_job/$taskId"
 
+/** Where a helper types their price, for an offer or for a job they already hold. */
+private const val PRICE_ROUTE = "helper_price/{$JOB_ID_ARG}"
+
+private fun priceRoute(taskId: Int) = "helper_price/$taskId"
+
 @Composable
 fun HelperFlowContainer(
     onBackToRoles: () -> Unit,
@@ -62,34 +67,6 @@ fun HelperFlowContainer(
     onSignIn: () -> Unit = {},
 ) {
     var askingToSignIn by rememberSaveable { mutableStateOf(false) }
-
-    // The job a price is being typed for, for an offer or for a job this helper already holds.
-    var pricing by rememberSaveable { mutableStateOf<Int?>(null) }
-
-    fun offer(task: TaskEntity) {
-        if (viewModel.canOffer) pricing = task.id else askingToSignIn = true
-    }
-
-    fun changePrice(task: TaskEntity) {
-        pricing = task.id
-    }
-
-    val jobs by viewModel.allTasks.collectAsState()
-    val helperId by viewModel.helperId.collectAsState()
-    val offerPrices by viewModel.offerPrices.collectAsState()
-    jobs.firstOrNull { it.id == pricing }?.let { task ->
-        val taken = task.acceptedByHelperId == helperId
-        PriceDialog(
-            task = task,
-            taken = taken,
-            current = if (taken) task.agreedPrice else offerPrices[task.id],
-            onDismiss = { pricing = null },
-            onSend = { price ->
-                pricing = null
-                if (taken) viewModel.proposePrice(task, price) else viewModel.offerToHelp(task, price)
-            }
-        )
-    }
 
     if (askingToSignIn) {
         AppDialog(
@@ -120,6 +97,13 @@ fun HelperFlowContainer(
 
     val navController = rememberNavController()
 
+    // Single top, so a double tap does not open the page twice.
+    fun changePrice(task: TaskEntity) = navController.navigate(priceRoute(task.id)) { launchSingleTop = true }
+
+    fun offer(task: TaskEntity) {
+        if (viewModel.canOffer) changePrice(task) else askingToSignIn = true
+    }
+
     var reporting by rememberSaveable { mutableStateOf<SafetyTarget?>(null) }
     fun report(task: TaskEntity) {
         reporting = viewModel.safetyTarget(task)
@@ -147,6 +131,8 @@ fun HelperFlowContainer(
      * put back on top the next time, so tapping the tab would not lead to the list.
      */
     fun openTab(route: String) {
+        // The price can have been opened from the job, so it goes first.
+        if (navController.currentDestination?.route == PRICE_ROUTE) navController.popBackStack()
         if (navController.currentDestination?.route == JOB_ROUTE) navController.popBackStack()
         navController.navigate(route) {
             popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -228,6 +214,17 @@ fun HelperFlowContainer(
                     onChangePrice = ::changePrice,
                     onReport = ::report,
                     onBack = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = PRICE_ROUTE,
+                arguments = listOf(navArgument(JOB_ID_ARG) { type = NavType.IntType }),
+            ) { entry ->
+                PriceScreen(
+                    taskId = entry.arguments?.getInt(JOB_ID_ARG) ?: 0,
+                    viewModel = viewModel,
+                    // By name, so that closing it twice does not close the page behind it too.
+                    onDone = { navController.popBackStack(PRICE_ROUTE, inclusive = true) },
                 )
             }
         }

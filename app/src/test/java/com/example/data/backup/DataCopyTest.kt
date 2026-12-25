@@ -12,6 +12,7 @@ import com.example.data.media.TaskPhotoStore
 import com.example.data.room.AppDatabase
 import com.example.data.room.BlockEntity
 import com.example.data.room.ChatMessageEntity
+import com.example.data.room.EarningEntity
 import com.example.data.room.JobOfferEntity
 import com.example.data.room.ReportEntity
 import com.example.data.room.TaskEntity
@@ -82,7 +83,7 @@ class DataCopyTest {
     /** Every row of every table, except for where the photos are, which differs from app to app. */
     fun everything(): Map<String, List<String>> {
       val db = database.openHelper.writableDatabase
-      val tables = listOf("tasks", "users", "chat_messages", "job_offers", "blocks", "reports")
+      val tables = listOf("tasks", "users", "chat_messages", "job_offers", "blocks", "reports", "earnings")
       return tables.associateWith { table ->
         db.query("SELECT * FROM $table ORDER BY rowid").use { rows ->
           buildList {
@@ -153,7 +154,8 @@ class DataCopyTest {
     post(9, "me", "Not finished", TaskStatus.DRAFT)
     post(11, DemoDataSeeder.DEMO_OWNER_ID, "Sample")
     database.chatDao().insertMessage(ChatMessageEntity(taskId = 7, senderId = "worker", text = "Kab aaun? 🙂"))
-    database.jobOfferDao().insert(JobOfferEntity(7, "helper", 5))
+    database.jobOfferDao().insert(JobOfferEntity(7, "helper", 5, price = 600))
+    database.earningDao().insert(EarningEntity(taskId = 3, helperId = "helper", amount = 450, paidAt = 7))
     database.jobOfferDao().insert(JobOfferEntity(11, "helper", 6))
     database.safetyDao().insertBlock(BlockEntity("me", "other", 3))
     database.safetyDao()
@@ -183,7 +185,7 @@ class DataCopyTest {
     val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { rows ->
       buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
     }
-    val known = setOf("tasks", "users", "chat_messages", "job_offers", "blocks", "reports")
+    val known = setOf("tasks", "users", "chat_messages", "job_offers", "blocks", "reports", "earnings")
     // A new table belongs in everything() above, or the first test would not notice it missing.
     assertEquals(known, tables.filterNot { it.startsWith("sqlite_") || it in setOf("android_metadata", "room_master_table") }.toSet())
   }
