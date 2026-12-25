@@ -48,6 +48,8 @@ class TaskViewModelTest {
     Dispatchers.setMain(Dispatchers.Unconfined)
     val context: Context = ApplicationProvider.getApplicationContext()
     database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+    // The session outlives one test: its store is shared by the whole process.
+    runBlocking { SessionManager(context).signOut() }
     viewModel =
       TaskViewModel(TaskRepository(database), SessionManager(context), TaskPhotoStore(context), LocationProvider(context))
   }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,6 +55,11 @@ class GuestTasksDialogTest {
     // The session outlives one test: its store is shared by the whole process.
     runBlocking { app.sessionManager.signOut() }
     viewModel = newViewModel()
+  }
+
+  @After
+  fun leaveSignedOut() {
+    runBlocking { app.sessionManager.signOut() }
   }
 
   private fun newViewModel() = GuestTasksViewModel(app.taskRepository, app.sessionManager)
