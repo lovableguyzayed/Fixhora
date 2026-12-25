@@ -26,4 +26,13 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun deleteTaskById(id: Int)
+
+    // Matches only the exact text older builds generated for sample tasks.
+    @Query(
+        "DELETE FROM tasks WHERE status != 'draft' AND photoUris = '' " +
+            "AND descriptionTitle = 'Urgent ' || categoryId || ' needed' " +
+            "AND descriptionDetails LIKE 'This is a detailed description for test task %. " +
+            "I need some help with ' || categoryId || ' right away.'"
+    )
+    suspend fun deleteSampleTasks()
 }

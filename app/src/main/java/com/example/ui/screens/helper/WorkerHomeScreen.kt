@@ -29,7 +29,7 @@ import com.example.ui.screens.taskflow.dummyCategories
 @Composable
 fun WorkerHomeScreen(viewModel: HelperViewModel) {
     val tasks by viewModel.availableTasks.collectAsState()
-    var isOnline by remember { mutableStateOf(true) }
+    val allTasks by viewModel.allTasks.collectAsState()
     var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
@@ -52,32 +52,12 @@ fun WorkerHomeScreen(viewModel: HelperViewModel) {
                             Icon(Icons.Default.Person, contentDescription = "Profile", tint = SecondaryGrey)
                         }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(text = "Good Morning,", fontSize = 12.sp, color = SecondaryGrey)
-                            Text(text = "Alex Worker", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DarkNavy)
-                        }
+                        Text(text = "Helper Home", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DarkNavy)
                     }
                 },
                 actions = {
-                    Surface(
-                        color = if (isOnline) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.clickable { isOnline = !isOnline }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isOnline) Color(0xFF2E7D32) else Color(0xFFD32F2F)))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isOnline) "Online" else "Offline", color = if (isOnline) Color(0xFF2E7D32) else Color(0xFFD32F2F), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
                     IconButton(onClick = { /* Notifications */ }) {
-                        BadgedBox(badge = { Badge { Text("2") } }) {
-                            Icon(Icons.Default.Notifications, contentDescription = "Notifications", tint = DarkNavy)
-                        }
+                        Icon(Icons.Default.Notifications, contentDescription = "Notifications", tint = DarkNavy)
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                 },
@@ -94,29 +74,22 @@ fun WorkerHomeScreen(viewModel: HelperViewModel) {
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             item {
-                PerformanceOverviewCard()
-            }
-
-            item {
                 Text(
-                    text = "Today's Summary",
+                    text = "Summary",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = DarkNavy
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { SummaryCard("Today's Tasks", "3", Icons.Default.Assignment, Color(0xFFE3F2FD), BluePrimary) }
-                    item { SummaryCard("Completed", "1", Icons.Default.CheckCircle, Color(0xFFE8F5E9), Color(0xFF2E7D32)) }
-                    item { SummaryCard("Pending", "2", Icons.Default.PendingActions, Color(0xFFFFF3E0), OrangeSecondary) }
-                    item { SummaryCard("Proposed", "5", Icons.Default.LocalOffer, Color(0xFFF3E5F5), Color(0xFF8E24AA)) }
-                    item { SummaryCard("Missed", "0", Icons.Default.Cancel, Color(0xFFFFEBEE), Color(0xFFD32F2F)) }
+                    item { SummaryCard("New jobs", tasks.size.toString(), Icons.Default.Assignment, Color(0xFFE3F2FD), BluePrimary) }
+                    item { SummaryCard("Accepted", allTasks.count { it.status == "accepted" }.toString(), Icons.Default.CheckCircle, Color(0xFFE8F5E9), Color(0xFF2E7D32)) }
                 }
             }
 
             item {
                 Text(
-                    text = "Available Nearby Jobs",
+                    text = "Available Jobs",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = DarkNavy
@@ -143,7 +116,7 @@ fun WorkerHomeScreen(viewModel: HelperViewModel) {
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "No nearby jobs available at the moment.",
+                            text = "No jobs available yet.",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,
                             color = SecondaryGrey
@@ -187,77 +160,6 @@ fun SummaryCard(title: String, count: String, icon: ImageVector, bgColor: Color,
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = title, fontSize = 12.sp, color = DarkNavy.copy(alpha = 0.7f))
         }
-    }
-}
-
-@Composable
-fun PerformanceOverviewCard() {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkNavy),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Performance Overview", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("4.9", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                PerformanceStat("Today's Earnings", "₹1,250")
-                PerformanceStat("Jobs Completed", "142")
-                PerformanceStat("Response Time", "< 5m")
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-            Divider(color = Color.White.copy(alpha = 0.1f))
-            Spacer(modifier = Modifier.height(20.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                ProgressStat("Acceptance", 0.95f, "95%")
-                ProgressStat("Completion", 0.98f, "98%")
-                ProgressStat("Satisfaction", 0.96f, "96%")
-            }
-        }
-    }
-}
-
-@Composable
-fun PerformanceStat(label: String, value: String) {
-    Column {
-        Text(text = value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(text = label, fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
-    }
-}
-
-@Composable
-fun ProgressStat(label: String, progress: Float, percentage: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                progress = { 1f },
-                color = Color.White.copy(alpha = 0.1f),
-                modifier = Modifier.size(48.dp),
-                strokeWidth = 4.dp
-            )
-            CircularProgressIndicator(
-                progress = { progress },
-                color = BluePrimary,
-                modifier = Modifier.size(48.dp),
-                strokeWidth = 4.dp
-            )
-            Text(text = percentage, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(text = label, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
     }
 }
 
@@ -321,19 +223,7 @@ fun WorkerJobCard(task: TaskEntity, onSubmitProposalClick: () -> Unit, onAccept:
                         Icon(Icons.Default.Person, contentDescription = null, tint = SecondaryGrey, modifier = Modifier.size(24.dp))
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Customer Name", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(Icons.Default.Verified, contentDescription = "Verified", tint = BluePrimary, modifier = Modifier.size(14.dp))
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(12.dp))
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text("4.8", fontSize = 12.sp, color = SecondaryGrey)
-                            Text(" • 10 mins ago", fontSize = 12.sp, color = SecondaryGrey)
-                        }
-                    }
+                    Text("Customer", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
                 Surface(
                     color = Color(0xFFE3F2FD),
@@ -365,12 +255,7 @@ fun WorkerJobCard(task: TaskEntity, onSubmitProposalClick: () -> Unit, onAccept:
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = SecondaryGrey, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (task.useCurrentLocation) "2.5 km away" else task.locationQuery.ifEmpty { "Not specified" }, color = SecondaryGrey, fontSize = 13.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.AccessTime, contentDescription = null, tint = SecondaryGrey, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Urgent", color = OrangeSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (task.useCurrentLocation) "Current Location" else task.locationQuery.ifEmpty { "Not specified" }, color = SecondaryGrey, fontSize = 13.sp)
                 }
             }
             

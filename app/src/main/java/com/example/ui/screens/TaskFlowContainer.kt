@@ -160,9 +160,9 @@ fun TaskFlowContainer(onBackToRoles: () -> Unit) {
                                 Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF4CAF50), modifier = Modifier.size(40.dp))
                             }
                             Spacer(modifier = Modifier.height(24.dp))
-                            Text("Task Posted successfully!", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text("Task saved", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(12.dp))
-                            Text("We are finding helpers nearby. You will be notified once someone accepts your task.", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Your task is saved on this phone. Sending it to helpers is not available yet.", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.height(48.dp))
                             Button(
                                 onClick = onBackToRoles,

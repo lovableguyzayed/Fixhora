@@ -46,7 +46,7 @@ fun WorkerMapScreen(viewModel: HelperViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Interactive Map View", fontWeight = FontWeight.SemiBold) },
+                title = { Text("Map", fontWeight = FontWeight.SemiBold) },
                 actions = {
                     IconButton(onClick = { /* Open Filters */ }) {
                         Icon(Icons.Default.FilterList, contentDescription = "Filters", tint = DarkNavy)
@@ -96,7 +96,7 @@ fun WorkerMapScreen(viewModel: HelperViewModel) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(100.dp), tint = SecondaryGrey.copy(alpha = 0.3f))
-                    Text("Interactive Map View", color = SecondaryGrey, fontWeight = FontWeight.Bold)
+                    Text("Map is coming soon.\nPins do not show real places.", color = SecondaryGrey, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
 
                 // Mock Markers
@@ -220,8 +220,7 @@ fun WorkerMapScreen(viewModel: HelperViewModel) {
 
 @Composable
 fun MapMarker(task: TaskEntity, onClick: () -> Unit) {
-    val isUrgent = true // Mock logic
-    val markerColor = if (isUrgent) OrangeSecondary else BluePrimary
+    val markerColor = BluePrimary
     
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -276,24 +275,7 @@ fun JobDetailsContent(
                     Icon(Icons.Default.Person, contentDescription = null, tint = SecondaryGrey)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Customer Name", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(Icons.Default.Verified, contentDescription = "Verified", tint = BluePrimary, modifier = Modifier.size(16.dp))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("4.8", fontSize = 14.sp, color = SecondaryGrey)
-                    }
-                }
-            }
-            Surface(
-                color = OrangeSecondary.copy(alpha = 0.1f),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text("Urgent", color = OrangeSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                Text("Customer", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
 
@@ -307,7 +289,7 @@ fun JobDetailsContent(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = task.descriptionDetails.ifEmpty { "Looking for someone to help me out with this task as soon as possible." },
+            text = task.descriptionDetails.ifEmpty { "Looking for someone to help me out with this task." },
             color = SecondaryGrey,
             fontSize = 16.sp,
             lineHeight = 24.sp
@@ -315,9 +297,8 @@ fun JobDetailsContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            JobDetailItem(icon = Icons.Default.LocationOn, title = "Distance", value = "2.5 km away")
-            JobDetailItem(icon = Icons.Default.AccessTime, title = "Posted", value = "10 mins ago")
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            JobDetailItem(icon = Icons.Default.LocationOn, title = "Location", value = if (task.useCurrentLocation) "Current Location" else task.locationQuery.ifEmpty { "Not specified" })
             JobDetailItem(
                 icon = Icons.Default.AccountBalanceWallet,
                 title = "Budget",

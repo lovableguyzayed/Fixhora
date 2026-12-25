@@ -14,7 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -225,7 +225,7 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Within 5 km", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text("You will receive offers from helpers nearby", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("How far away helpers can be", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -244,14 +244,14 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Shield,
+                    imageVector = Icons.Default.Info,
                     contentDescription = null,
                     tint = BluePrimary,
                     modifier = Modifier.padding(end = 16.dp)
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Your location is safe with us", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("We never share your exact address with anyone.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Write only your area for now", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Helpers can see the address you type here. Do not add your house number.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }

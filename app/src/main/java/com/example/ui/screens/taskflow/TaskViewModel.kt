@@ -30,7 +30,7 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            repository.insertDummyData()
+            repository.removeSampleTasks()
         }
         viewModelScope.launch {
             try {

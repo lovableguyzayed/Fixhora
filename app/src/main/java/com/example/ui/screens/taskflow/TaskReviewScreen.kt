@@ -166,7 +166,7 @@ fun TaskReviewScreen(
         ReviewCard(
             label = "Your Budget",
             title = budgetTitle,
-            subtitle = "Helpers will submit their offers within this range",
+            subtitle = "Helpers will see this amount",
             onEditClick = { onNavigateToStep(TaskScreen.Photos.route) },
             icon = {
                 Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFE8F0FE)), contentAlignment = Alignment.Center) {
@@ -176,26 +176,6 @@ fun TaskReviewScreen(
         )
         
         Spacer(modifier = Modifier.height(12.dp))
-        
-        // Safety Guarantee
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = BluePrimary.copy(alpha = 0.05f))
-        ) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
-                    contentDescription = null,
-                    tint = BluePrimary,
-                    modifier = Modifier.padding(end = 16.dp).size(28.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("You're in control", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("You'll receive offers from nearby helpers and choose the best one for your task.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
         
         Button(
             onClick = {
@@ -218,15 +198,6 @@ fun TaskReviewScreen(
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
         }
         
-        Row(
-            modifier = Modifier.padding(bottom = 32.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(modifier = Modifier.width(4.dp))
-            Text("Your details are safe and secure", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 

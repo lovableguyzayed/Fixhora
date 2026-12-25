@@ -174,19 +174,6 @@ fun TaskPhotosScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
             }
         }
 
-        if (uiState.photoUris.isEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            TextButton(
-                onClick = {
-                    viewModel.addPhotoUri("https://images.unsplash.com/photo-1581094288338-2314dddb7eed?w=500&auto=format&fit=crop")
-                    viewModel.addPhotoUri("https://images.unsplash.com/photo-1595841696660-1e8c73d9370d?w=500&auto=format&fit=crop")
-                },
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                Text("⚡ Add high-quality sample photos for testing", fontSize = 13.sp, color = BluePrimary)
-            }
-        }
-        
         Spacer(modifier = Modifier.height(32.dp))
         
         // --- Task Details & Budget inputs ---

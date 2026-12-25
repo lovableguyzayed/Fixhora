@@ -201,12 +201,6 @@ fun WorkerTaskCard(task: TaskEntity, onAccept: () -> Unit, onReject: () -> Unit)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Customer Request", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DarkNavy)
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = "Rating", tint = OrangeSecondary, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("New User", fontSize = 12.sp, color = SecondaryGrey, fontWeight = FontWeight.Medium)
-                            Text(" • Just now", fontSize = 12.sp, color = SecondaryGrey)
-                        }
                     }
                 }
                 
@@ -261,8 +255,6 @@ fun WorkerTaskCard(task: TaskEntity, onAccept: () -> Unit, onReject: () -> Unit)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     TaskMetaRow(Icons.Default.AccountBalanceWallet, budgetText)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    TaskMetaRow(Icons.Default.Schedule, "ASAP")
                 }
             }
 
@@ -277,7 +269,6 @@ fun WorkerTaskCard(task: TaskEntity, onAccept: () -> Unit, onReject: () -> Unit)
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (displayStatus == "New") {
-                    Text("0 bids", fontSize = 12.sp, color = SecondaryGrey, fontWeight = FontWeight.Medium)
                     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.weight(1f)) {
                         OutlinedButton(
                             onClick = onReject,

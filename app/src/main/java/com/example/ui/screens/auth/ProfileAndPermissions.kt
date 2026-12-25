@@ -201,7 +201,7 @@ fun PermissionRequestScreen(onPermissionsHandled: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Get instant updates about your tasks, messages, and offers.",
+            text = "Updates about your tasks are coming soon.",
             fontSize = 16.sp,
             color = SecondaryGrey,
             textAlign = TextAlign.Center

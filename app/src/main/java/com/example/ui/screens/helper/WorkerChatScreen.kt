@@ -150,13 +150,6 @@ fun ChatListItem(task: TaskEntity, onClick: () -> Unit) {
             ) {
                 Icon(Icons.Default.Person, contentDescription = null, tint = SecondaryGrey, modifier = Modifier.size(32.dp))
             }
-            Box(
-                modifier = Modifier
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF4CAF50))
-                    .align(Alignment.BottomEnd)
-            )
         }
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -164,7 +157,6 @@ fun ChatListItem(task: TaskEntity, onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Customer Request", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DarkNavy)
                 }
-                Text("Just now", fontSize = 12.sp, color = SecondaryGrey, fontWeight = FontWeight.Normal)
             }
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -200,6 +192,8 @@ fun WorkerChatConversationScreen(task: TaskEntity, viewModel: HelperViewModel, o
     val quickReplies = listOf("I can do this today.", "My estimated cost is...", "I'll arrive in 20 minutes.", "Work has been completed.")
     val quickActions = listOf("Send Quote", "Accept Job", "Share Location", "Send Invoice")
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
     val messages by viewModel.getChatMessages(task.id).collectAsState(initial = emptyList())
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF8F9FA))) {
@@ -217,7 +211,6 @@ fun WorkerChatConversationScreen(task: TaskEntity, viewModel: HelperViewModel, o
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Customer", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DarkNavy)
                         }
-                        Text("Online", fontSize = 12.sp, color = Color(0xFF4CAF50))
                     }
                 }
             },
@@ -259,6 +252,14 @@ fun WorkerChatConversationScreen(task: TaskEntity, viewModel: HelperViewModel, o
             }
         }
 
+        Text(
+            "Messages are saved only on this phone. The customer cannot see them yet.",
+            fontSize = 12.sp,
+            color = SecondaryGrey,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+
         // Messages List
         LazyColumn(
             modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
@@ -268,10 +269,7 @@ fun WorkerChatConversationScreen(task: TaskEntity, viewModel: HelperViewModel, o
                 Spacer(modifier = Modifier.height(16.dp))
             }
             items(messages) { message ->
-                MessageBubble(text = message.text, isSender = message.senderId == "worker", time = "Just now")
-            }
-            item {
-                MessageBubble(text = "Hello! I saw your job request for ${task.descriptionTitle.ifEmpty { category }}. I'm available today.", isSender = false, time = "10:28 AM")
+                MessageBubble(text = message.text, isSender = message.senderId == "worker", time = timeFormat.format(java.util.Date(message.timestamp)))
             }
         }
 

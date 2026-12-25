@@ -22,7 +22,7 @@ class HelperViewModel(
 
     init {
         viewModelScope.launch {
-            repository.insertDummyData()
+            repository.removeSampleTasks()
         }
     }
 
