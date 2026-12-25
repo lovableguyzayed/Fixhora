@@ -98,15 +98,18 @@ class GuestTasksDialogTest {
 
   /**
    * What is asked when the screen is opened afresh, as after a new sign-in, or null if nothing is.
-   * Waits through the test rule, because the view model works on the main thread and blocking that
-   * would make every answer "nothing".
+   * The view model works on the main thread, which only moves when the test rule is told to let it:
+   * without `waitForIdle` every answer would be "nothing".
    */
   private fun nextPrompt(): GuestTasksPrompt? {
     val fresh = newViewModel()
     val latest = AtomicReference<GuestTasksPrompt?>(null)
     val watching = CoroutineScope(Dispatchers.Default).launch { fresh.prompt.collect { latest.set(it) } }
     try {
-      compose.waitUntil(3_000) { latest.get() != null }
+      compose.waitUntil(3_000) {
+        compose.waitForIdle()
+        latest.get() != null
+      }
     } catch (e: ComposeTimeoutException) {
       // Nothing to ask.
     } finally {
@@ -183,7 +186,12 @@ class GuestTasksDialogTest {
   @Test
   fun `a guest is not asked`() {
     postAsGuest("Tap leaks")
+    show()
 
     assertNull(nextPrompt())
+
+    // The same task, once there is somebody to ask.
+    signIn()
+    assertTrue(nextPrompt() is GuestTasksPrompt.Ask)
   }
 }
