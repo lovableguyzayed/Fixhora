@@ -70,7 +70,7 @@ import java.util.Locale
 private const val COPY_MIME_TYPE = "application/octet-stream"
 
 /** Offered as the file's name. In digits that sort, so the newest copy is the last in the folder. */
-private fun copyFileName(): String = "FixoraX-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.fixorax"
+private fun copyFileName(): String = "Fixhora-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.fixorax"
 
 /**
  * Saving everything in the app to a file, and bringing it back.

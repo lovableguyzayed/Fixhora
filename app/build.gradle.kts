@@ -118,7 +118,7 @@ android {
       signingConfig = signingConfigs.findByName("release")
       // app_name lives here rather than in strings.xml so each channel can label itself; a
       // resValue would otherwise collide with a same-named string resource.
-      resValue("string", "app_name", "FixoraX")
+      resValue("string", "app_name", "Fixhora")
     }
     debug {
       // Debug and release are signed with different keys — the committed keystore/fixhora-debug.jks
@@ -128,7 +128,7 @@ android {
       // the APK built for the channel it is running in.
       applicationIdSuffix = ".debug"
       versionNameSuffix = "-debug"
-      resValue("string", "app_name", "FixoraX (Debug)")
+      resValue("string", "app_name", "Fixhora (Debug)")
     }
   }
   compileOptions {

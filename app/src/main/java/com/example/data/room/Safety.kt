@@ -39,7 +39,7 @@ enum class ReportReason(val storageValue: String) {
 
 /**
  * One person's complaint about another. There is no server, so it is a record on this phone and not
- * something anybody at FixoraX reads; the screens say so.
+ * something anybody at Fixhora reads; the screens say so.
  */
 @Entity(tableName = "reports", indices = [Index(value = ["reporterId"])])
 data class ReportEntity(

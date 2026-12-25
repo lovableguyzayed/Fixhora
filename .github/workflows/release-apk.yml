@@ -4,7 +4,7 @@ name: Build APK
 #
 # Two channels, both updatable:
 #   debug   - always built, no secrets needed. Signed with the committed debug key, so every
-#             build from any machine updates the last. Installs as "FixoraX (Debug)".
+#             build from any machine updates the last. Installs as "Fixhora (Debug)".
 #   release - published only once the RELEASE_KEYSTORE_BASE64 secret exists. Signed with the private
 #             key, and the channel intended for real distribution. Until then it is built with a
 #             key that is thrown away, so that it is known to build on the day the real one arrives.
@@ -253,11 +253,11 @@ jobs:
           TAG="v$VERSION"
 
           if [ "$HAS_RELEASE_KEY" = "true" ]; then
-            WHICH_APK="**To install FixoraX, download \`fixhora-$VERSION.apk\` below** and open it on your phone.
+            WHICH_APK="**To install Fixhora, download \`fixhora-$VERSION.apk\` below** and open it on your phone.
 
           The file ending in \`-debug.apk\` is the old preview with sample jobs, a separate app. It is here
           for phones that already have it. To move from it, save your data there (Profile & settings →
-          Save or bring back your data), install FixoraX, and bring the file back on the same page."
+          Save or bring back your data), install Fixhora, and bring the file back on the same page."
           else
             WHICH_APK="Download the .apk below on your phone and open it to install.
 

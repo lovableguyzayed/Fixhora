@@ -77,7 +77,7 @@ class ApkInstaller(context: Context) {
     val fileName = downloadFileName(release)
     val request =
       DownloadManager.Request(Uri.parse(release.apkUrl))
-        .setTitle("FixoraX ${release.versionName}")
+        .setTitle("Fixhora ${release.versionName}")
         .setDescription("Downloading update")
         .setMimeType(APK_MIME_TYPE)
         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)

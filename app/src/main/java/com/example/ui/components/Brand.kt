@@ -38,7 +38,7 @@ fun BrandLogo(modifier: Modifier = Modifier, height: Dp = 72.dp) {
 }
 
 /**
- * "FixoraX" in the brand colours. One size for both halves: the larger "X" the screens used to
+ * "Fixhora" in the brand colours. One size for both halves: the larger "X" the screens used to
  * draw changed the line height, and was the other half of the reason for the offset hack.
  */
 @Composable

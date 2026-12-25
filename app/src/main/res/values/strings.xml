@@ -1,7 +1,7 @@
 <resources>
     <!--
       app_name is deliberately NOT declared here. It is supplied per build type by resValue in
-      app/build.gradle.kts, so the debug channel can label itself "FixoraX (Debug)" and sit on the
+      app/build.gradle.kts, so the debug channel can label itself "Fixhora (Debug)" and sit on the
       device alongside the release build. Declaring it here as well would be a duplicate resource.
 
       Everything else the user reads belongs in this file. Strings were previously written inline
@@ -15,11 +15,11 @@
     -->
 
     <!-- Brand. Not translated: it is a name. -->
-    <string name="brand_fixora" translatable="false">Fixora</string>
-    <string name="brand_x" translatable="false">X</string>
+    <string name="brand_fixora" translatable="false">Fix</string>
+    <string name="brand_x" translatable="false">hora</string>
 
     <!-- Splash and welcome -->
-    <string name="cd_logo">FixoraX logo</string>
+    <string name="cd_logo">Fixhora logo</string>
     <string name="cd_welcome_illustration">Welcome illustration</string>
     <string name="splash_tagline">Connecting skilled workers with people who need help.</string>
     <string name="welcome_headline">Get help. Give help.</string>
@@ -32,14 +32,14 @@
     <string name="legal_terms_title">Terms of Service</string>
     <string name="legal_privacy_title">Privacy Policy</string>
     <string name="legal_updated">Last updated: 25 December 2026</string>
-    <string name="legal_terms_s1_title">What FixoraX is</string>
-    <string name="legal_terms_s1_body">FixoraX helps people post small jobs and helps helpers find them. FixoraX does not employ helpers and is not part of the agreement between a customer and a helper.</string>
+    <string name="legal_terms_s1_title">What Fixhora is</string>
+    <string name="legal_terms_s1_body">Fixhora helps people post small jobs and helps helpers find them. Fixhora does not employ helpers and is not part of the agreement between a customer and a helper.</string>
     <string name="legal_terms_s2_title">Your account</string>
     <string name="legal_terms_s2_body">Use your real name and mobile number. You are responsible for what is done with your account on your phone.</string>
     <string name="legal_terms_s3_title">Posting and taking jobs</string>
     <string name="legal_terms_s3_body">Describe the work honestly and post only legal work. Helpers offer to do a job and the customer chooses one of them. Agree the price and the time with each other before the work starts.</string>
     <string name="legal_terms_s4_title">Payment</string>
-    <string name="legal_terms_s4_body">FixoraX does not handle money. The customer pays the helper directly, in cash or by UPI, once the work is done.</string>
+    <string name="legal_terms_s4_body">Fixhora does not handle money. The customer pays the helper directly, in cash or by UPI, once the work is done.</string>
     <string name="legal_terms_s5_title">Safety</string>
     <string name="legal_terms_s5_body">Never share your password or an OTP. Stop dealing with anyone who behaves badly; you can report and block them in the app. In an emergency, call 112.</string>
     <string name="legal_terms_s6_title">This version</string>
@@ -47,7 +47,7 @@
     <string name="legal_privacy_s1_title">What is stored</string>
     <string name="legal_privacy_s1_body">Your name and mobile number, and your email if you give it. Also the tasks you post, their photos and addresses, your chat messages, and whom you have blocked or reported. A report keeps a copy of the chat it is about.</string>
     <string name="legal_privacy_s2_title">Where it is kept</string>
-    <string name="legal_privacy_s2_body">Everything stays in the app\'s private storage on this phone. Nothing is sent to a FixoraX server; there is none yet. Before an update changes how it is stored, the app keeps a copy of it here, which can for a time still hold details it no longer asks for; deleting an account deletes these copies. Uninstalling the app deletes it all. The exception is a copy you save yourself in Profile &amp; settings: it holds everything in the app on this phone, locked with a password you choose, and stays where you put it until you delete it.</string>
+    <string name="legal_privacy_s2_body">Everything stays in the app\'s private storage on this phone. Nothing is sent to a Fixhora server; there is none yet. Before an update changes how it is stored, the app keeps a copy of it here, which can for a time still hold details it no longer asks for; deleting an account deletes these copies. Uninstalling the app deletes it all. The exception is a copy you save yourself in Profile &amp; settings: it holds everything in the app on this phone, locked with a password you choose, and stays where you put it until you delete it.</string>
     <string name="legal_privacy_s3_title">Location</string>
     <string name="legal_privacy_s3_body">With your permission the app reads your location to fill in a task\'s address and to show jobs on the map. To do this it uses your phone\'s address lookup and OpenStreetMap\'s map tiles.</string>
     <string name="legal_privacy_s4_title">Who can see what</string>
@@ -97,7 +97,7 @@
     <string name="help_s7_title">Someone is bothering me. What can I do?</string>
     <string name="help_s7_body">Tap Report at the top of the job or the chat. You can report the person, block them, or both. Reports are kept only on this phone for now. To unblock someone, open Profile &amp; settings, then Safety. If you are in danger, call 112.</string>
     <string name="help_s8_title">How do I take my data to a new phone?</string>
-    <string name="help_s8_body">On the old phone, open Profile &amp; settings, then Your data, and save a copy. Send the file to the new phone. Install FixoraX there, open the same page, choose the file and enter its password.</string>
+    <string name="help_s8_body">On the old phone, open Profile &amp; settings, then Your data, and save a copy. Send the file to the new phone. Install Fixhora there, open the same page, choose the file and enter its password.</string>
     <string name="action_read_terms">Terms</string>
     <string name="action_read_privacy">Privacy</string>
 
@@ -198,7 +198,7 @@
     <string name="action_dont_ask_again">Don\'t ask again</string>
     <string name="perm_location_title">Location</string>
     <string name="perm_title">Allow access</string>
-    <string name="perm_subtitle">FixoraX works best with location turned on. You choose in the next step.</string>
+    <string name="perm_subtitle">Fixhora works best with location turned on. You choose in the next step.</string>
     <string name="perm_location_body">Used to fill in your task address and to show jobs on the map.</string>
     <string name="perm_denied_notice">Permissions were turned off for this app. You can enable them in Settings, or continue without them.</string>
     <string name="action_open_settings">Open Settings</string>
@@ -585,7 +585,7 @@
     <string name="safety_done_report">Report saved</string>
     <string name="safety_done_block">Blocked: %1$s</string>
     <string name="safety_done_both">Report saved. Blocked: %1$s</string>
-    <string name="safety_done_report_body">It is kept on this phone. This is a demo, so nobody at FixoraX reads reports yet.</string>
+    <string name="safety_done_report_body">It is kept on this phone. This is a demo, so nobody at Fixhora reads reports yet.</string>
     <string name="safety_done_block_body">You can undo this in Profile &amp; settings, under Safety.</string>
     <string name="safety_danger">In danger? Get help now.</string>
     <string name="safety_call_emergency">Call %1$s (emergency)</string>
@@ -598,7 +598,7 @@
     <string name="safety_unblock_body">You will see each other\'s jobs and offers again.</string>
     <string name="safety_reports_heading">Your reports</string>
     <string name="safety_reports_empty">You have not reported anyone.</string>
-    <string name="safety_reports_note">Kept only on this phone. Nobody at FixoraX reads them yet.</string>
+    <string name="safety_reports_note">Kept only on this phone. Nobody at Fixhora reads them yet.</string>
     <string name="safety_report_about">About: %1$s</string>
     <string name="safety_report_job">Job: %1$s</string>
     <string name="safety_show_chat">Show the chat</string>
@@ -719,7 +719,7 @@
     <string name="data_title">Your data</string>
     <string name="data_save_title">Save a copy</string>
     <string name="data_save_body">Everything in the app on this phone goes into one file: all accounts, tasks, chats and photos. Do this before you change phones or uninstall the app.</string>
-    <string name="data_save_password">Choose a password for the file and write it down. Without it nobody can open the file, not even FixoraX.</string>
+    <string name="data_save_password">Choose a password for the file and write it down. Without it nobody can open the file, not even Fixhora.</string>
     <string name="data_file_password">The file\'s password</string>
     <string name="data_bring_title">Bring back a saved copy</string>
     <string name="data_bring_body">Choose the file you saved. You will see what is in it before anything changes.</string>
@@ -747,9 +747,9 @@
     <string name="data_not_back">Nothing was changed</string>
     <string name="data_not_back_body">The data could not be brought back. Everything in the app is as it was.</string>
     <string name="data_not_a_copy">This file cannot be used</string>
-    <string name="data_not_a_copy_body">It is not a copy saved by FixoraX, or it is damaged. Choose another file.</string>
+    <string name="data_not_a_copy_body">It is not a copy saved by Fixhora, or it is damaged. Choose another file.</string>
     <string name="data_too_new">Update the app first</string>
-    <string name="data_too_new_body">This copy was saved by a newer version of FixoraX. Update the app, then try again.</string>
+    <string name="data_too_new_body">This copy was saved by a newer version of Fixhora. Update the app, then try again.</string>
     <string name="data_no_file_app">No app for files</string>
     <string name="data_no_file_app_body">This phone has no app for choosing files. Install one, such as Files by Google, and try again.</string>
     <plurals name="data_tasks">
