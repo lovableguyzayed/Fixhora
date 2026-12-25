@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.room.TaskEntity
 import com.example.ui.screens.taskflow.dummyCategories
+import com.example.ui.screens.taskflow.whenText
 import com.example.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -275,7 +276,7 @@ fun JobDetailsContent(
                     Icon(Icons.Default.Person, contentDescription = null, tint = SecondaryGrey)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Customer", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(task.customerName.ifBlank { "Customer" }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
 
@@ -298,7 +299,8 @@ fun JobDetailsContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            JobDetailItem(icon = Icons.Default.LocationOn, title = "Location", value = if (task.useCurrentLocation) "Current Location" else task.locationQuery.ifEmpty { "Not specified" })
+            JobDetailItem(icon = Icons.Default.LocationOn, title = "Location", value = task.locationQuery.ifBlank { "Area not set" })
+            JobDetailItem(icon = Icons.Default.AccessTime, title = "When", value = whenText(task.neededOn, task.neededTime))
             JobDetailItem(
                 icon = Icons.Default.AccountBalanceWallet,
                 title = "Budget",

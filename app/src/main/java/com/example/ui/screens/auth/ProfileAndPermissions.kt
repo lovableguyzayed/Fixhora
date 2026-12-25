@@ -1,5 +1,7 @@
 package com.example.ui.screens.auth
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.screens.taskflow.locationPermissions
 import com.example.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,6 +152,11 @@ fun ProfileSetupScreen(onProfileComplete: () -> Unit) {
 
 @Composable
 fun PermissionRequestScreen(onPermissionsHandled: () -> Unit) {
+    // Whatever the answer is, go on: the area can also be typed.
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        onPermissionsHandled()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -175,7 +183,7 @@ fun PermissionRequestScreen(onPermissionsHandled: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "We need your location to show tasks and helpers near you.",
+            text = "Used to fill in your area when you post a task.",
             fontSize = 16.sp,
             color = SecondaryGrey,
             textAlign = TextAlign.Center
@@ -194,7 +202,7 @@ fun PermissionRequestScreen(onPermissionsHandled: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "Enable Notifications",
+            text = "Notifications",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = DarkNavy
@@ -210,14 +218,14 @@ fun PermissionRequestScreen(onPermissionsHandled: () -> Unit) {
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
-            onClick = onPermissionsHandled,
+            onClick = { permissionLauncher.launch(locationPermissions) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
         ) {
-            Text("Allow Permissions", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Allow Location", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(modifier = Modifier.height(16.dp))
         TextButton(onClick = onPermissionsHandled) {

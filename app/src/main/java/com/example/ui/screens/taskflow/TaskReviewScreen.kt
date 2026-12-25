@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,7 +37,9 @@ fun TaskReviewScreen(
     viewModel: TaskViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val submitState by viewModel.submitState.collectAsState()
     val scrollState = rememberScrollState()
+    DisposableEffect(Unit) { onDispose { viewModel.clearSubmitError() } }
     val category = dummyCategories.find { it.id == uiState.categoryId } ?: dummyCategories.first()
 
     Column(
@@ -95,7 +98,7 @@ fun TaskReviewScreen(
         // Location Card
         ReviewCard(
             label = "Location",
-            title = if (uiState.useCurrentLocation) "Current Location (Noida)" else uiState.locationQuery.ifEmpty { "Not specified" },
+            title = uiState.locationQuery.ifEmpty { "Not specified" },
             subtitle = null,
             onEditClick = { onNavigateToStep(TaskScreen.Location.route) },
             extraContent = {
@@ -120,6 +123,26 @@ fun TaskReviewScreen(
         
         Spacer(modifier = Modifier.height(12.dp))
         
+        ReviewCard(
+            label = "When",
+            title = whenText(uiState.neededOn, uiState.neededTime),
+            subtitle = null,
+            onEditClick = { onNavigateToStep(TaskScreen.Photos.route) },
+            icon = { ReviewIcon(Icons.Default.Schedule) }
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        ReviewCard(
+            label = "Your contact",
+            title = uiState.customerName.ifBlank { "Not added" },
+            subtitle = if (uiState.customerPhone.isBlank()) null else "+91 ${uiState.customerPhone}",
+            onEditClick = { onNavigateToStep(TaskScreen.Photos.route) },
+            icon = { ReviewIcon(Icons.Default.Person) }
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         // Photos Card
         ReviewCard(
             label = "Photos",
@@ -177,11 +200,14 @@ fun TaskReviewScreen(
         
         Spacer(modifier = Modifier.height(12.dp))
         
+        (submitState as? SubmitState.Failed)?.let {
+            Text(it.message, color = MaterialTheme.colorScheme.error, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+        }
+
+        val saving = submitState == SubmitState.Saving
         Button(
-            onClick = {
-                viewModel.submitTask()
-                onSubmit()
-            },
+            onClick = { viewModel.submitTask(onSaved = onSubmit) },
+            enabled = !saving,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 24.dp)
@@ -190,7 +216,7 @@ fun TaskReviewScreen(
             colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
         ) {
             Text(
-                text = "Post Task",
+                text = if (saving) "Saving..." else "Post Task",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -198,6 +224,13 @@ fun TaskReviewScreen(
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
         }
         
+    }
+}
+
+@Composable
+private fun ReviewIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFE8F0FE)), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = BluePrimary)
     }
 }
 

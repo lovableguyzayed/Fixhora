@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -26,6 +27,17 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun deleteTaskById(id: Int)
+
+    /** Saves the task and removes the draft together, so neither can be lost or doubled. */
+    @Transaction
+    suspend fun submitTask(task: TaskEntity) {
+        insertTask(task)
+        getDraftTask()?.let { deleteTaskById(it.id) }
+    }
+
+    /** The latest task with contact details, used to fill in the name and number next time. */
+    @Query("SELECT * FROM tasks WHERE status != 'draft' AND customerPhone != '' ORDER BY id DESC LIMIT 1")
+    suspend fun getLastTaskWithContact(): TaskEntity?
 
     // Matches only the exact text older builds generated for sample tasks.
     @Query(

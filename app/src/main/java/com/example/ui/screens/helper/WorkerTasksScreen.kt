@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.*
 import com.example.data.room.TaskEntity
 import com.example.ui.screens.taskflow.dummyCategories
+import com.example.ui.screens.taskflow.whenText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -199,7 +200,7 @@ fun WorkerTaskCard(task: TaskEntity, onAccept: () -> Unit, onReject: () -> Unit)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Customer Request", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DarkNavy)
+                            Text(task.customerName.ifBlank { "Customer" }, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DarkNavy)
                         }
                     }
                 }
@@ -251,10 +252,16 @@ fun WorkerTaskCard(task: TaskEntity, onAccept: () -> Unit, onReject: () -> Unit)
                 Column(modifier = Modifier.weight(1f)) {
                     TaskMetaRow(Icons.Default.Category, category)
                     Spacer(modifier = Modifier.height(4.dp))
-                    TaskMetaRow(Icons.Default.LocationOn, if (task.useCurrentLocation) "Current Location" else task.locationQuery.ifEmpty { "Not specified" })
+                    TaskMetaRow(Icons.Default.LocationOn, task.locationQuery.ifBlank { "Area not set" })
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     TaskMetaRow(Icons.Default.AccountBalanceWallet, budgetText)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TaskMetaRow(Icons.Default.Schedule, whenText(task.neededOn, task.neededTime))
+                    if (task.status == "accepted" && task.customerPhone.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TaskMetaRow(Icons.Default.Call, "+91 ${task.customerPhone}")
+                    }
                 }
             }
 

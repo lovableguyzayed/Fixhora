@@ -1,7 +1,6 @@
 package com.example
 
 import android.app.Application
-import androidx.room.Room
 import com.example.data.repository.TaskRepository
 import com.example.data.room.AppDatabase
 
@@ -14,11 +13,7 @@ class FixhoraApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        database = Room.databaseBuilder(
-            applicationContext,
-            AppDatabase::class.java,
-            "fixhora-database"
-        ).fallbackToDestructiveMigration().build()
+        database = AppDatabase.open(applicationContext)
         
         taskRepository = TaskRepository(database.taskDao())
         chatRepository = ChatRepository(database.chatDao())

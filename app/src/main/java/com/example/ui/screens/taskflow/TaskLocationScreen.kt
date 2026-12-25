@@ -1,13 +1,12 @@
 package com.example.ui.screens.taskflow
 
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -19,20 +18,45 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.BluePrimary
-
-import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
     val uiState by viewModel.uiState.collectAsState()
-    val useCurrentLocation = uiState.useCurrentLocation
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isFinding by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun findMe() {
+        if (isFinding) return
+        isFinding = true
+        message = null
+        scope.launch {
+            try {
+                when (val result = findCurrentLocation(context)) {
+                    is LocationResult.Found -> {
+                        viewModel.setCurrentLocation(result.latitude, result.longitude, result.area)
+                        if (result.area.isBlank() && viewModel.uiState.value.locationQuery.isBlank()) message = "Location found, but not its name. Please type your area."
+                    }
+                    LocationResult.TurnedOff -> message = "Location is off on your phone. Turn it on, or type your area."
+                    LocationResult.NotFound -> message = "Could not find your location. Please type your area."
+                }
+            } finally {
+                isFinding = false
+            }
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) findMe() else message = "Location permission was not given. Please type your area."
+    }
 
     Column(
         modifier = Modifier
@@ -59,146 +83,49 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
         
         var showError by remember { mutableStateOf(false) }
 
+        OutlinedButton(
+            onClick = { if (hasLocationPermission(context)) findMe() else permissionLauncher.launch(locationPermissions) },
+            enabled = !isFinding,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, BluePrimary)
+        ) {
+            if (isFinding) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = BluePrimary)
+            } else {
+                Icon(Icons.Default.MyLocation, contentDescription = null, tint = BluePrimary)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                if (isFinding) "Finding your location..." else "Use my current location",
+                color = BluePrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         OutlinedTextField(
             value = uiState.locationQuery,
-            onValueChange = { 
+            onValueChange = {
                 viewModel.updateLocationQuery(it)
-                if (it.isNotEmpty()) viewModel.updateUseCurrentLocation(false)
+                message = null
+                if (it.isNotBlank()) showError = false
             },
-            placeholder = { Text("Search address or area") },
+            label = { Text("Your area and city *") },
+            placeholder = { Text("e.g. Aliganj, Lucknow") },
             leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-            trailingIcon = { Icon(Icons.Default.MyLocation, contentDescription = null, tint = BluePrimary) },
+            isError = showError,
+            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            )
+            shape = RoundedCornerShape(12.dp)
         )
 
-        // Interactive Address Autocomplete suggestions
-        val mockSuggestions = listOf(
-            "Sector 62, Noida, Uttar Pradesh 201309",
-            "Connaught Place, New Delhi, Delhi 110001",
-            "Indiranagar, Bengaluru, Karnataka 560038",
-            "Bandra West, Mumbai, Maharashtra 400050",
-            "Salt Lake, Kolkata, West Bengal 700091"
-        )
-        val filteredSuggestions = if (uiState.locationQuery.isNotBlank() && !useCurrentLocation) {
-            mockSuggestions.filter { it.contains(uiState.locationQuery, ignoreCase = true) && it != uiState.locationQuery }
-        } else {
-            emptyList()
+        message?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
         }
 
-        if (filteredSuggestions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
-            ) {
-                Column {
-                    filteredSuggestions.forEach { suggestion ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.updateLocationQuery(suggestion)
-                                    viewModel.updateUseCurrentLocation(false)
-                                }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.LocationOn,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = suggestion,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        if (suggestion != filteredSuggestions.last()) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
-                        }
-                    }
-                }
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Mock Map Area
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().weight(1f).background(Color(0xFFE8F0FE)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // Map Pin
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(BluePrimary.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(BluePrimary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White)
-                            )
-                        }
-                    }
-                }
-                
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = null,
-                            tint = BluePrimary,
-                            modifier = Modifier.padding(end = 12.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Use my current location", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                            Text("Sector 62, Noida, Uttar Pradesh 201309", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = useCurrentLocation,
-                            onCheckedChange = { viewModel.updateUseCurrentLocation(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = BluePrimary)
-                        )
-                    }
-                }
-            }
-        }
-        
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
@@ -259,7 +186,7 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
         
         if (showError) {
             Text(
-                text = "Please enter an address or enable 'Use my current location'",
+                text = "Please type your area, or use your current location",
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(bottom = 8.dp)
@@ -268,7 +195,7 @@ fun TaskLocationScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
 
         Button(
             onClick = { 
-                if (useCurrentLocation || uiState.locationQuery.isNotBlank()) {
+                if (uiState.locationQuery.isNotBlank()) {
                     onNext()
                 } else {
                     showError = true

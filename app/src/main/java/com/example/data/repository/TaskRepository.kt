@@ -22,14 +22,9 @@ class TaskRepository(private val taskDao: TaskDao) {
         }
     }
 
-    suspend fun submitTask(task: TaskEntity) {
-        taskDao.insertTask(task.copy(status = "submitted"))
-        // Delete the draft after submission
-        val draft = taskDao.getDraftTask()
-        if (draft != null) {
-            taskDao.deleteTaskById(draft.id)
-        }
-    }
+    suspend fun submitTask(task: TaskEntity) = taskDao.submitTask(task)
+
+    suspend fun getLastTaskWithContact(): TaskEntity? = taskDao.getLastTaskWithContact()
 
     suspend fun updateTaskStatus(task: TaskEntity, newStatus: String) {
         taskDao.updateTask(task.copy(status = newStatus))

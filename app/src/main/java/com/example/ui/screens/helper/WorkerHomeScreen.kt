@@ -24,6 +24,7 @@ import com.example.ui.theme.*
 
 import com.example.data.room.TaskEntity
 import com.example.ui.screens.taskflow.dummyCategories
+import com.example.ui.screens.taskflow.whenText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -223,7 +224,7 @@ fun WorkerJobCard(task: TaskEntity, onSubmitProposalClick: () -> Unit, onAccept:
                         Icon(Icons.Default.Person, contentDescription = null, tint = SecondaryGrey, modifier = Modifier.size(24.dp))
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("Customer", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(task.customerName.ifBlank { "Customer" }, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
                 Surface(
                     color = Color(0xFFE3F2FD),
@@ -251,11 +252,16 @@ fun WorkerJobCard(task: TaskEntity, onSubmitProposalClick: () -> Unit, onAccept:
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = SecondaryGrey, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (task.useCurrentLocation) "Current Location" else task.locationQuery.ifEmpty { "Not specified" }, color = SecondaryGrey, fontSize = 13.sp)
+                    Text(task.locationQuery.ifBlank { "Area not set" }, color = SecondaryGrey, fontSize = 13.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.AccessTime, contentDescription = null, tint = SecondaryGrey, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(whenText(task.neededOn, task.neededTime), color = SecondaryGrey, fontSize = 13.sp)
                 }
             }
             

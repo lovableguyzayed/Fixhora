@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.BluePrimary
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -181,6 +183,7 @@ fun TaskPhotosScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
         Spacer(modifier = Modifier.height(12.dp))
 
         var titleError by remember { mutableStateOf(false) }
+        var showMissing by remember { mutableStateOf(false) }
 
         OutlinedTextField(
             value = uiState.descriptionTitle,
@@ -214,6 +217,24 @@ fun TaskPhotosScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
             ),
             maxLines = 5
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        WhenSection(
+            day = uiState.neededOn,
+            dayPart = uiState.neededTime,
+            showError = showMissing,
+            onChange = viewModel::updateNeeded
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        ContactSection(
+            name = uiState.customerName,
+            phone = uiState.customerPhone,
+            showError = showMissing,
+            onChange = viewModel::updateContact
         )
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -277,13 +298,21 @@ fun TaskPhotosScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
             }
         }
         
+        val missing = uiState.missingFields().filter { it != "category" && it != "area" }
+        if (showMissing && missing.isNotEmpty()) {
+            Text(
+                "Please add: ${missing.joinToString(", ")}",
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+        }
+
         Button(
             onClick = {
-                if (uiState.descriptionTitle.isBlank()) {
-                    titleError = true
-                } else {
-                    onNext()
-                }
+                titleError = uiState.descriptionTitle.isBlank()
+                showMissing = missing.isNotEmpty()
+                if (missing.isEmpty()) onNext()
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -301,4 +330,92 @@ fun TaskPhotosScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun WhenSection(day: String, dayPart: String, showError: Boolean, onChange: (String, String) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+    val today = dayFromToday(0)
+    val tomorrow = dayFromToday(1)
+
+    Text("When do you need it? *", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+    Spacer(modifier = Modifier.height(8.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChoiceChip("Today", day == today) { onChange(today, dayPart) }
+        ChoiceChip("Tomorrow", day == tomorrow) { onChange(tomorrow, dayPart) }
+        val otherDay = day.isNotBlank() && day != today && day != tomorrow
+        ChoiceChip(if (otherDay) whenText(day, "any") else "Pick a date", otherDay) { showPicker = true }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        dayParts.forEach { (id, label) -> ChoiceChip(label, dayPart == id) { onChange(day, id) } }
+    }
+    if (showError && day.isBlank()) {
+        Text("Choose a day", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+    }
+
+    if (showPicker) {
+        val pickerState = rememberDatePickerState(
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = !isPastDay(dayFromPicker(utcTimeMillis))
+            }
+        )
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(
+                    enabled = pickerState.selectedDateMillis != null,
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { onChange(dayFromPicker(it), dayPart) }
+                        showPicker = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } }
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, fontSize = 14.sp) },
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BluePrimary, selectedLabelColor = Color.White)
+    )
+}
+
+@Composable
+private fun ContactSection(name: String, phone: String, showError: Boolean, onChange: (String, String) -> Unit) {
+    Text("Your contact", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+    Spacer(modifier = Modifier.height(12.dp))
+    OutlinedTextField(
+        value = name,
+        onValueChange = { onChange(it, phone) },
+        label = { Text("Your name *") },
+        isError = showError && name.isBlank(),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp)
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    val phoneWrong = showError && !isValidMobile(phone)
+    OutlinedTextField(
+        value = phone,
+        onValueChange = { onChange(name, cleanMobile(it)) },
+        label = { Text("Mobile number *") },
+        prefix = { Text("+91 ") },
+        isError = phoneWrong,
+        supportingText = {
+            Text(if (phoneWrong) "Enter a 10-digit mobile number" else "A helper sees your number only after accepting the job.")
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp)
+    )
 }

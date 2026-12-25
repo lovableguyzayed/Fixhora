@@ -83,16 +83,7 @@ fun TaskFlowContainer(onBackToRoles: () -> Unit) {
                         }
                     },
                     actions = {
-                        if (currentScreen == TaskScreen.Photos) {
-                            TextButton(onClick = { navController.navigate(TaskScreen.Review.route) }) {
-                                Text(
-                                    text = "Skip",
-                                    color = BluePrimary,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        } else if (currentScreen == TaskScreen.Review) {
+                        if (currentScreen == TaskScreen.Review) {
                             TextButton(onClick = { 
                                 navController.navigate(TaskScreen.Category.route) {
                                     popUpTo(TaskScreen.Category.route) { inclusive = true }
