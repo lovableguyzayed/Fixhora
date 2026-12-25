@@ -25,6 +25,12 @@ data class JobOfferEntity(
 /** How many helpers want one task. */
 data class OfferCount(val taskId: Int, val offers: Int)
 
+/** Leaves out an offer between two people when either has blocked the other. */
+private const val NOT_BLOCKED =
+  "NOT EXISTS (SELECT 1 FROM blocks " +
+    "WHERE (blocks.blockerId = tasks.ownerId AND blocks.blockedId = job_offers.helperId) " +
+    "OR (blocks.blockerId = job_offers.helperId AND blocks.blockedId = tasks.ownerId))"
+
 @Dao
 interface JobOfferDao {
 
@@ -40,7 +46,7 @@ interface JobOfferDao {
    */
   @Query(
     "SELECT job_offers.* FROM job_offers INNER JOIN tasks ON tasks.id = job_offers.taskId " +
-      "WHERE job_offers.taskId = :taskId AND job_offers.helperId != tasks.ownerId " +
+      "WHERE job_offers.taskId = :taskId AND job_offers.helperId != tasks.ownerId AND " + NOT_BLOCKED + " " +
       "ORDER BY job_offers.createdAt, job_offers.helperId"
   )
   fun observeForTask(taskId: Int): Flow<List<JobOfferEntity>>
@@ -52,7 +58,7 @@ interface JobOfferDao {
   @Query(
     "SELECT job_offers.taskId AS taskId, COUNT(*) AS offers " +
       "FROM job_offers INNER JOIN tasks ON tasks.id = job_offers.taskId " +
-      "WHERE job_offers.helperId != tasks.ownerId GROUP BY job_offers.taskId"
+      "WHERE job_offers.helperId != tasks.ownerId AND " + NOT_BLOCKED + " GROUP BY job_offers.taskId"
   )
   fun observeCounts(): Flow<List<OfferCount>>
 

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
@@ -28,6 +29,8 @@ import com.example.ui.components.FloatingNavBar
 import com.example.ui.components.FloatingNavItem
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.screens.TaskFlowContainer
+import com.example.ui.screens.safety.ReportAndBlockDialogs
+import com.example.ui.screens.safety.SafetyTarget
 import com.example.ui.theme.FixTheme
 
 /** The two things a customer does: ask for something, and keep track of what they asked for. */
@@ -57,6 +60,9 @@ fun CustomerFlowContainer(
   val offers by viewModel.offers.collectAsStateWithLifecycle()
   val offerCounts by viewModel.offerCounts.collectAsStateWithLifecycle()
 
+  var reporting by rememberSaveable { mutableStateOf<SafetyTarget?>(null) }
+  ReportAndBlockDialogs(target = reporting, onDismiss = { reporting = null }, onSubmit = viewModel::reportAndBlock)
+
   val task = openTask
   if (tab == CustomerTab.MY_TASKS && task != null) {
     // Without this, system back skips the open task and leaves the customer flow entirely, losing
@@ -78,6 +84,7 @@ fun CustomerFlowContainer(
       onFindAnotherHelper = viewModel::findAnotherHelper,
       offers = offers,
       onChooseHelper = viewModel::chooseHelper,
+      onReportHelper = { helperId -> reporting = viewModel.safetyTarget(helperId) },
     )
     return
   }

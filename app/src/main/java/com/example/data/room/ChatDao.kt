@@ -11,6 +11,10 @@ interface ChatDao {
     @Query("SELECT * FROM chat_messages WHERE taskId = :taskId ORDER BY timestamp DESC")
     fun getMessagesForTask(taskId: Int): Flow<List<ChatMessageEntity>>
 
+    /** The end of the thread as it is right now, newest first. */
+    @Query("SELECT * FROM chat_messages WHERE taskId = :taskId ORDER BY timestamp DESC, id DESC LIMIT :limit")
+    suspend fun latestMessages(taskId: Int, limit: Int): List<ChatMessageEntity>
+
     @Query("DELETE FROM chat_messages WHERE taskId = :taskId")
     suspend fun deleteMessagesForTask(taskId: Int)
 

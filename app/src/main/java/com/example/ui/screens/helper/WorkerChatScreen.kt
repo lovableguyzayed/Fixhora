@@ -30,11 +30,12 @@ import com.example.ui.components.SearchField
 import com.example.ui.components.StatusBadge
 import com.example.ui.format.budgetText
 import com.example.ui.format.relativeTimeText
+import com.example.ui.screens.safety.ReportAction
 import com.example.ui.screens.taskflow.dummyCategories
 import com.example.ui.theme.*
 
 @Composable
-fun WorkerChatScreen(viewModel: HelperViewModel, onBack: () -> Unit = {}) {
+fun WorkerChatScreen(viewModel: HelperViewModel, onReport: (TaskEntity) -> Unit, onBack: () -> Unit = {}) {
     val conversations by viewModel.conversations.collectAsState()
     val query by viewModel.chatQuery.collectAsState()
     val pendingChatTaskId by viewModel.pendingChatTaskId.collectAsState()
@@ -67,6 +68,7 @@ fun WorkerChatScreen(viewModel: HelperViewModel, onBack: () -> Unit = {}) {
         WorkerChatConversationScreen(
             task = selectedTask,
             viewModel = viewModel,
+            onReport = onReport,
             onBack = { selectedTaskId = null }
         )
     }
@@ -164,10 +166,16 @@ fun ChatListItem(task: TaskEntity, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkerChatConversationScreen(task: TaskEntity, viewModel: HelperViewModel, onBack: () -> Unit) {
+fun WorkerChatConversationScreen(
+    task: TaskEntity,
+    viewModel: HelperViewModel,
+    onReport: (TaskEntity) -> Unit,
+    onBack: () -> Unit
+) {
     var messageText by remember { mutableStateOf("") }
     val category = dummyCategories.find { it.id == task.categoryId }
     val messages by viewModel.getChatMessages(task.id).collectAsState(initial = emptyList())
+    val ownerNames by viewModel.ownerNames.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().background(FixTheme.colors.background)) {
         // Was a hardcoded green "Online" under the title. Presence is not tracked; the budget is
@@ -177,7 +185,12 @@ fun WorkerChatConversationScreen(task: TaskEntity, viewModel: HelperViewModel, o
             title = task.descriptionTitle.ifBlank { category?.let { stringResource(it.titleRes) } ?: stringResource(R.string.task_conversation) },
             subtitle = budgetText(task.minBudget, task.maxBudget),
             onBack = onBack,
-            backDescription = stringResource(R.string.cd_back_to_chats)
+            backDescription = stringResource(R.string.cd_back_to_chats),
+            actions = {
+                if (viewModel.canReport(task)) {
+                    ReportAction(name = ownerNames[task.ownerId], onClick = { onReport(task) })
+                }
+            }
         )
 
         if (messages.isEmpty()) {

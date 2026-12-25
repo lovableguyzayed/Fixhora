@@ -25,6 +25,8 @@ import com.example.data.room.TaskEntity
 import com.example.ui.components.AppDialog
 import com.example.ui.components.FloatingNavBar
 import com.example.ui.components.FloatingNavItem
+import com.example.ui.screens.safety.ReportAndBlockDialogs
+import com.example.ui.screens.safety.SafetyTarget
 import com.example.ui.screens.taskflow.categoryTitles
 import com.example.ui.theme.FixTheme
 
@@ -93,6 +95,21 @@ fun HelperFlowContainer(
     LaunchedEffect(titles) { viewModel.onCategoryTitlesChanged(titles) }
 
     val navController = rememberNavController()
+
+    var reporting by rememberSaveable { mutableStateOf<SafetyTarget?>(null) }
+    fun report(task: TaskEntity) {
+        reporting = viewModel.safetyTarget(task)
+    }
+    ReportAndBlockDialogs(
+        target = reporting,
+        onDismiss = { reporting = null },
+        onSubmit = { target, reason, details, block ->
+            viewModel.reportAndBlock(target, reason, details, block)
+            // The job is out of this helper's sight from here on, so its page has nothing to show.
+            if (block && navController.currentDestination?.route == JOB_ROUTE) navController.popBackStack()
+        }
+    )
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentTab = helperBottomNavItems.indexOfFirst { screen ->
         navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
@@ -163,7 +180,7 @@ fun HelperFlowContainer(
                 )
             }
             composable(HelperScreen.Chat.route) {
-                WorkerChatScreen(viewModel = viewModel, onBack = onBackToRoles)
+                WorkerChatScreen(viewModel = viewModel, onReport = ::report, onBack = onBackToRoles)
             }
             composable(HelperScreen.Tasks.route) {
                 WorkerTasksScreen(
@@ -183,6 +200,7 @@ fun HelperFlowContainer(
                     viewModel = viewModel,
                     onOpenChat = ::openChat,
                     onOffer = ::offer,
+                    onReport = ::report,
                     onBack = { navController.popBackStack() },
                 )
             }

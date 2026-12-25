@@ -382,9 +382,13 @@ class AppDatabaseMigrationTest {
       createdAt = 1_700_000_000_000L,
     )
 
-  /** Built from the committed `4.json`, which is what v1.0.45 to v1.0.52 have on people's phones. */
-  private fun createPopulatedV4Database() {
-    val schema = JSONObject(File("schemas/com.example.data.room.AppDatabase/4.json").readText()).getJSONObject("database")
+  /**
+   * Built from the committed schema: 4 is what v1.0.45 to v1.0.52 have on people's phones, and 5 is
+   * what the versions after them have, up to the one that brought reports and blocks.
+   */
+  private fun createPopulatedDatabase(version: Int) {
+    val schema =
+      JSONObject(File("schemas/com.example.data.room.AppDatabase/$version.json").readText()).getJSONObject("database")
     val db = SQLiteDatabase.openOrCreateDatabase(databaseFile, null)
     val entities = schema.getJSONArray("entities")
     for (i in 0 until entities.length()) {
@@ -411,13 +415,37 @@ class AppDatabaseMigrationTest {
         "INSERT INTO chat_messages (id, taskId, senderId, text, timestamp, status) VALUES (1, 3, 'worker', 'On my way', 1, 'sent')",
       )
       .forEach { db.execSQL(it.trimIndent()) }
-    db.version = 4
+    if (version >= 5) db.execSQL("INSERT INTO job_offers (taskId, helperId, createdAt) VALUES (5, 'h1', 1), (5, 'h2', 2)")
+    db.version = version
     db.close()
   }
 
   @Test
+  fun `moving from v5 adds blocks and reports and leaves tasks, messages and offers as they were`() = runBlocking {
+    createPopulatedDatabase(version = 5)
+
+    val db = openMigrated()
+    try {
+      val tasks = db.taskDao().getAllPostedTasks().first().associateBy { it.id }
+      assertEquals(setOf(3, 4, 5), tasks.keys)
+      assertEquals("h1", tasks.getValue(3).acceptedByHelperId)
+      assertEquals(4, tasks.getValue(4).rating)
+      assertEquals("On my way", db.chatDao().getMessagesForTask(3).first().single().text)
+      assertEquals(listOf("h1", "h2"), db.jobOfferDao().observeForTask(5).first().map { it.helperId })
+
+      db.safetyDao().insertBlock(BlockEntity("guest", "h1"))
+      assertEquals(listOf("h2"), db.jobOfferDao().observeForTask(5).first().map { it.helperId })
+      db.safetyDao()
+        .insertReport(ReportEntity(reporterId = "guest", reportedId = "h1", taskTitle = "Sofa", reason = "rude", details = "", chat = ""))
+      assertEquals("Sofa", db.safetyDao().observeReportsBy("guest").first().single().taskTitle)
+    } finally {
+      db.close()
+    }
+  }
+
+  @Test
   fun `moving from v4 adds offers and leaves every task, rating and message as it was`() = runBlocking {
-    createPopulatedV4Database()
+    createPopulatedDatabase(version = 4)
 
     val db = openMigrated()
     try {

@@ -72,6 +72,7 @@ enum class LegalDocument(
       R.string.help_s4_title to R.string.help_s4_body,
       R.string.help_s5_title to R.string.help_s5_body,
       R.string.help_s6_title to R.string.help_s6_body,
+      R.string.help_s7_title to R.string.help_s7_body,
     ),
     showsUpdatedDate = false,
   );

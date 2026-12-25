@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -90,6 +91,7 @@ fun SettingsScreen(
   onSignOut: () -> Unit,
   onDeleteAccount: () -> Unit,
   onDismissDeleteError: () -> Unit,
+  onOpenSafety: () -> Unit,
   versionName: String = BuildConfig.VERSION_NAME,
   versionCode: Int = BuildConfig.VERSION_CODE,
 ) {
@@ -144,6 +146,13 @@ fun SettingsScreen(
 
       SettingsSection(stringResource(R.string.settings_section_help)) {
         SettingsGroup {
+          SettingsRow(
+            icon = Icons.Default.Shield,
+            title = stringResource(R.string.settings_safety),
+            subtitle = stringResource(R.string.settings_safety_subtitle),
+            onClick = onOpenSafety,
+          )
+          SettingsDivider()
           SettingsRow(
             icon = Icons.AutoMirrored.Filled.HelpOutline,
             title = stringResource(R.string.settings_help),

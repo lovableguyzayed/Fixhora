@@ -61,6 +61,7 @@ import com.example.data.room.TaskStatus
 import com.example.data.room.fullAddress
 import com.example.data.room.helperLeft
 import com.example.data.room.isOpenToHelpers
+import com.example.data.room.isOwnedBy
 import com.example.ui.components.AppDialog
 import com.example.ui.components.BentoAction
 import com.example.ui.components.BentoActionRow
@@ -84,6 +85,7 @@ import com.example.ui.format.ratingText
 import com.example.ui.format.relativeTimeText
 import com.example.ui.format.scheduleText
 import com.example.ui.format.taskLocationText
+import com.example.ui.screens.safety.ReportAction
 import com.example.ui.screens.taskflow.categoryBento
 import com.example.ui.screens.taskflow.dummyCategories
 import com.example.ui.theme.Bento
@@ -119,6 +121,7 @@ fun MyTaskDetailScreen(
   onFindAnotherHelper: () -> Unit = {},
   offers: List<InterestedHelper> = emptyList(),
   onChooseHelper: (helperId: String) -> Unit = {},
+  onReportHelper: (helperId: String) -> Unit = {},
 ) {
   val colors = FixTheme.colors
   val context = LocalContext.current
@@ -227,7 +230,8 @@ fun MyTaskDetailScreen(
   val chatOpen = hasAssignedHelper(task.status) || messages.isNotEmpty()
   val showHelper = hasAssignedHelper(task.status) && task.acceptedByHelperId != null
   // Nobody is reading the thread of a cancelled task, so it can be read back but not added to.
-  val canWrite = chatOpen && task.status != TaskStatus.CANCELLED
+  val contactClosed = showHelper && helper?.contactClosed == true
+  val canWrite = chatOpen && task.status != TaskStatus.CANCELLED && !contactClosed
 
   Scaffold(
     containerColor = colors.background,
@@ -236,6 +240,13 @@ fun MyTaskDetailScreen(
         title = task.descriptionTitle.ifBlank { stringResource(R.string.task_untitled) },
         onBack = onBack,
         backDescription = stringResource(R.string.cd_back_to_my_tasks),
+        actions = {
+          val helperId = task.acceptedByHelperId
+          // Not on a job somebody took from themselves, which older builds allowed.
+          if (helperId != null && !task.isOwnedBy(helperId)) {
+            ReportAction(name = helper?.name, onClick = { onReportHelper(helperId) })
+          }
+        },
       )
     },
   ) { padding ->
@@ -284,7 +295,16 @@ fun MyTaskDetailScreen(
           )
         }
 
-        if (messages.isEmpty() && task.status != TaskStatus.CANCELLED) {
+        if (contactClosed) {
+          item(key = "contact-closed") {
+            Text(
+              text = stringResource(R.string.mytasks_contact_closed),
+              color = colors.textSecondary,
+              style = MaterialTheme.typography.bodyMedium,
+              modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.lg, horizontal = Spacing.sm),
+            )
+          }
+        } else if (messages.isEmpty() && task.status != TaskStatus.CANCELLED) {
           item(key = "chat-note") {
             Text(
               // No thread before a helper is assigned: there is nobody on the other end, and an
@@ -302,6 +322,7 @@ fun MyTaskDetailScreen(
           OfferCard(
             helper = offer.profile,
             onChoose = { choosing = offer.helperId },
+            onReport = { onReportHelper(offer.helperId) },
             modifier = Modifier.padding(bottom = Spacing.sm),
           )
         }
@@ -422,7 +443,12 @@ private fun HelperFacts(helper: AssignedHelper?) {
  * not, because until they are chosen neither side has the other's.
  */
 @Composable
-private fun OfferCard(helper: AssignedHelper, onChoose: () -> Unit, modifier: Modifier = Modifier) {
+private fun OfferCard(
+  helper: AssignedHelper,
+  onChoose: () -> Unit,
+  onReport: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   val bento = Bento.Cream
   BentoCard(colors = bento, modifier = modifier.fillMaxWidth()) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -446,6 +472,12 @@ private fun OfferCard(helper: AssignedHelper, onChoose: () -> Unit, modifier: Mo
     }
     Spacer(Modifier.height(Spacing.md))
     BentoActionRow { BentoAction(stringResource(R.string.action_choose_helper), onChoose, bento, filled = true) }
+    ReportAction(
+      name = helper.name,
+      onClick = onReport,
+      tint = bento.onFillSecondary,
+      modifier = Modifier.align(Alignment.End),
+    )
   }
 }
 

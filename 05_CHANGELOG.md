@@ -1,5 +1,28 @@
 # Changelog
 
+## Batch 20 — Report and block
+
+Step 3 of the owner's second review (number 10).
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| **Report** in the top bar of a customer's job, of a helper's job page and of the helper's chat, and on every helper who offers | There was no way to do anything about somebody who threatens, cheats or is not who they say. Strangers go to each other's homes through this app. | Low. |
+| **Blocking** works both ways: neither sees the other's jobs or offers, and there is no chat or call between them. A job the two have going ends, as if one of them had left it | The rules sit in the database queries and in `TaskRepository`, not only on the screens, so a stale screen cannot get around them. | Medium: ending a job empties its chat. The dialog says so, blocking is off until chosen, and a report keeps a copy of the chat. |
+| Profile & settings → **Safety**: who is blocked, with Unblock; the reports, with Delete; 112 and 1930 | A block nobody can find again cannot be undone. | None. |
+| The app says that a report stays on this phone and that nobody reads it yet, and shows whom to call instead | There is no server. Saying "we will look into it" would be a lie at the worst moment. | None. |
+| Whom a guest blocked stays blocked when their tasks move into an account, and moving them back undoes it | The blocked helper would have seen the same tasks again. | None. |
+
+**Schema: version 5 → 6.** `MIGRATION_5_6` creates two tables, `blocks` and `reports`, and touches nothing
+else. The database is copied aside first, as in Batch 19. `AppDatabaseMigrationTest` migrates a
+populated v5 database built from the committed `5.json`.
+
+**Destructive operations:** deleting an account now also deletes its blocks and its reports. A report
+somebody else made about it stays with them. A single report can be deleted, after a question.
+
+**Known gaps:** a guest cannot be blocked, because all guests share one id. A helper who only asked a
+question, without offering, cannot be reported by the customer: the chat does not record which helper
+wrote (number 14 of the review).
+
 ## Tasks posted as a guest can move into the account
 
 Number 10 of the third product audit.

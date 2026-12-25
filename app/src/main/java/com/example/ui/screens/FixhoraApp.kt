@@ -41,6 +41,8 @@ import com.example.ui.screens.legal.LegalDocument
 import com.example.ui.screens.legal.LegalScreen
 import com.example.ui.screens.mytasks.CustomerFlowContainer
 import com.example.ui.screens.mytasks.MyTasksViewModel
+import com.example.ui.screens.safety.SafetyScreen
+import com.example.ui.screens.safety.SafetyViewModel
 import com.example.ui.screens.settings.SettingsScreen
 import com.example.ui.screens.settings.SettingsViewModel
 import com.example.ui.screens.update.UpdateDialog
@@ -74,6 +76,8 @@ sealed class Screen(val route: String) {
   object Settings : Screen("settings")
 
   object EditProfile : Screen("edit_profile")
+
+  object Safety : Screen("safety")
 
   object TaskFlow : Screen("task_flow")
 
@@ -318,6 +322,26 @@ private fun AppNavHost(
         onSignOut = { settingsViewModel.signOut(onSignedOut = toWelcome) },
         onDeleteAccount = { settingsViewModel.deleteAccount(onDeleted = toWelcome) },
         onDismissDeleteError = settingsViewModel::dismissDeleteError,
+        onOpenSafety = { navController.navigate(Screen.Safety.route) },
+      )
+    }
+
+    composable(Screen.Safety.route) {
+      val safetyViewModel: SafetyViewModel =
+        viewModel(
+          factory =
+            SafetyViewModel.Factory(
+              application.safetyRepository,
+              application.userRepository,
+              application.sessionManager,
+            )
+        )
+      val state by safetyViewModel.state.collectAsStateWithLifecycle()
+      SafetyScreen(
+        state = state,
+        onBack = { navController.popBackStack() },
+        onUnblock = safetyViewModel::unblock,
+        onDeleteReport = safetyViewModel::deleteReport,
       )
     }
 
@@ -337,6 +361,7 @@ private fun AppNavHost(
               application.taskRepository,
               application.chatRepository,
               application.sessionManager,
+              application.safetyRepository,
               application.taskPhotoStore,
               application.userRepository,
             )
@@ -357,6 +382,7 @@ private fun AppNavHost(
               application.chatRepository,
               application.userRepository,
               application.sessionManager,
+              application.safetyRepository,
             )
         )
       HelperFlowContainer(

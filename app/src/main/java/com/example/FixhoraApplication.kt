@@ -6,6 +6,7 @@ import com.example.data.location.LocationProvider
 import com.example.data.media.TaskPhotoStore
 import com.example.data.repository.AccountRepository
 import com.example.data.repository.ChatRepository
+import com.example.data.repository.SafetyRepository
 import com.example.data.repository.TaskRepository
 import com.example.data.repository.UserRepository
 import com.example.data.room.AppDatabase
@@ -32,6 +33,9 @@ class FixhoraApplication : Application() {
     private set
 
   lateinit var chatRepository: ChatRepository
+    private set
+
+  lateinit var safetyRepository: SafetyRepository
     private set
 
   lateinit var userRepository: UserRepository
@@ -74,6 +78,7 @@ class FixhoraApplication : Application() {
 
     taskRepository = TaskRepository(database)
     chatRepository = ChatRepository(database.chatDao())
+    safetyRepository = SafetyRepository(database, taskRepository)
     userRepository = UserRepository(database.userDao())
     sessionManager = SessionManager(this)
     accountRepository = AccountRepository(database, onAccountDeleted = databaseBackup::deleteAll)

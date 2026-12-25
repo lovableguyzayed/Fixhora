@@ -14,7 +14,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * change shows up in a diff and the next migration can be checked against it rather than guessed.
  */
 @Database(
-  entities = [TaskEntity::class, ChatMessageEntity::class, UserEntity::class, JobOfferEntity::class],
+  entities =
+    [
+      TaskEntity::class,
+      ChatMessageEntity::class,
+      UserEntity::class,
+      JobOfferEntity::class,
+      BlockEntity::class,
+      ReportEntity::class,
+    ],
   version = AppDatabase.VERSION,
   exportSchema = true,
 )
@@ -28,8 +36,10 @@ abstract class AppDatabase : RoomDatabase() {
 
   abstract fun jobOfferDao(): JobOfferDao
 
+  abstract fun safetyDao(): SafetyDao
+
   companion object {
-    const val VERSION = 5
+    const val VERSION = 6
 
     const val DATABASE_NAME = "fixhora-database"
 
@@ -164,7 +174,25 @@ abstract class AppDatabase : RoomDatabase() {
         }
       }
 
+    /** v5 -> v6: who has blocked whom, and reports. Two new tables; nothing that exists is touched. */
+    val MIGRATION_5_6 =
+      object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `blocks` (`blockerId` TEXT NOT NULL, `blockedId` TEXT NOT NULL, " +
+              "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`blockerId`, `blockedId`))"
+          )
+          db.execSQL("CREATE INDEX IF NOT EXISTS `index_blocks_blockedId` ON `blocks` (`blockedId`)")
+          db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `reports` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+              "`reporterId` TEXT NOT NULL, `reportedId` TEXT NOT NULL, `taskTitle` TEXT NOT NULL, " +
+              "`reason` TEXT NOT NULL, `details` TEXT NOT NULL, `chat` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+          )
+          db.execSQL("CREATE INDEX IF NOT EXISTS `index_reports_reporterId` ON `reports` (`reporterId`)")
+        }
+      }
+
     /** Every step from the first schema a phone may still have. A new one must be added here. */
-    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
   }
 }

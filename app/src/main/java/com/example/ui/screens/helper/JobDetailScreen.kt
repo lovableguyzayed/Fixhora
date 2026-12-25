@@ -25,6 +25,7 @@ import com.example.data.room.TaskEntity
 import com.example.ui.components.EmptyState
 import com.example.ui.components.FixTopBar
 import com.example.ui.format.posterText
+import com.example.ui.screens.safety.ReportAction
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.Spacing
 import com.example.util.dialMobile
@@ -42,6 +43,7 @@ fun JobDetailScreen(
   viewModel: HelperViewModel,
   onOpenChat: (Int) -> Unit,
   onOffer: (TaskEntity) -> Unit,
+  onReport: (TaskEntity) -> Unit,
   onBack: () -> Unit,
 ) {
   // Null until the database has answered, which is not the same as the job being gone.
@@ -52,7 +54,20 @@ fun JobDetailScreen(
   var releasing by rememberSaveable { mutableStateOf(false) }
 
   Scaffold(
-    topBar = { FixTopBar(title = stringResource(R.string.job_detail_title), onBack = onBack) },
+    topBar = {
+      FixTopBar(
+        title = stringResource(R.string.job_detail_title),
+        onBack = onBack,
+        actions = {
+          job?.let { view ->
+            val task = view.task
+            if (task != null && view.standing != JobStanding.NONE && viewModel.canReport(task)) {
+              ReportAction(name = ownerNames[task.ownerId], onClick = { onReport(task) })
+            }
+          }
+        },
+      )
+    },
     containerColor = FixTheme.colors.background,
   ) { paddingValues ->
     val view = job ?: return@Scaffold

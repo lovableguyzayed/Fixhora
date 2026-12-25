@@ -1,5 +1,6 @@
 package com.example.ui.screens.mytasks
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -7,8 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -35,6 +38,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -68,8 +72,8 @@ class CustomerJourneyTest {
   fun open() {
     // The session outlives one test: its store is shared by the whole process.
     runBlocking { app.sessionManager.signOut() }
-    val customer = MyTasksViewModel(app.taskRepository, app.chatRepository, app.sessionManager, app.taskPhotoStore, app.userRepository)
-    val helper = HelperViewModel(app.taskRepository, app.chatRepository, app.userRepository, app.sessionManager)
+    val customer = MyTasksViewModel(app.taskRepository, app.chatRepository, app.sessionManager, app.safetyRepository, app.taskPhotoStore, app.userRepository)
+    val helper = HelperViewModel(app.taskRepository, app.chatRepository, app.userRepository, app.sessionManager, app.safetyRepository)
     compose.setContent {
       MyApplicationTheme {
         when (side) {
@@ -236,5 +240,81 @@ class CustomerJourneyTest {
 
     waitForText(text(R.string.worker_signin_title))
     assertTrue(runBlocking { app.taskRepository.offerCounts.first() }.isEmpty())
+  }
+
+  private fun gone(value: String) =
+    compose.waitUntil(15_000) { compose.onAllNodesWithText(value).fetchSemanticsNodes().isEmpty() }
+
+  private fun tapReport(name: String) {
+    val description = text(R.string.cd_safety_action, name)
+    compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
+    compose.onNodeWithContentDescription(description).performClick()
+    compose.waitForIdle()
+  }
+
+  @Test
+  fun `a customer reports and blocks a helper who offered`() {
+    val id = seedJob(TaskStatus.SUBMITTED)
+    val helperId = signInAsHelper()
+    runBlocking {
+      app.taskRepository.offerToHelp(id, helperId)
+      app.sessionManager.signOut()
+    }
+    tap(text(R.string.customer_tab_my_tasks))
+    tap("Fix the geyser")
+    waitForText("Suresh Kumar")
+
+    tapReport("Suresh Kumar")
+    // Nothing chosen, nothing to send.
+    compose.onAllNodesWithText(text(R.string.safety_submit_report)).onLast().assertIsNotEnabled()
+    tap(text(R.string.safety_reason_money))
+    tap(text(R.string.safety_block_label, "Suresh Kumar"))
+    tap(text(R.string.safety_submit_both))
+
+    waitForText(text(R.string.safety_done_both, "Suresh Kumar"))
+    compose.onNodeWithText(text(R.string.safety_done_report_body)).assertExists()
+    // Dialled as they are: with +91 in front, neither reaches anybody.
+    for ((label, number) in listOf(R.string.safety_call_emergency to "112", R.string.safety_call_fraud to "1930")) {
+      compose.onNodeWithText(text(label, number)).performScrollTo().performClick()
+      compose.waitForIdle()
+      val started = shadowOf(app).nextStartedActivity
+      assertEquals(Intent.ACTION_DIAL, started.action)
+      assertEquals("tel:$number", started.dataString)
+    }
+    tap(text(R.string.update_action_ok))
+    gone("Suresh Kumar")
+    compose.waitUntil(15_000) {
+      runBlocking { app.safetyRepository.reportsBy(TaskEntity.GUEST_OWNER_ID).first() }.size == 1
+    }
+
+    // And the helper no longer sees the job.
+    runBlocking { app.sessionManager.signIn(helperId) }
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
+    gone("Fix the geyser")
+  }
+
+  @Test
+  fun `a helper blocks a customer in the middle of a job and is off it`() {
+    val helperId = signInAsHelper()
+    val customerId = runBlocking {
+      (app.userRepository.register("Anita Rao", "9876500001", null, "password123") as AuthResult.Success).user.id
+    }
+    val id = seedJob(TaskStatus.ACCEPTED, helperId = helperId, ownerId = customerId)
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
+    tap("Fix the geyser")
+    waitForText(text(R.string.job_detail_title))
+
+    tapReport("Anita Rao")
+    tap(text(R.string.safety_block_label, "Anita Rao"))
+    compose.onNodeWithText(text(R.string.safety_block_active_helper)).assertExists()
+    tap(text(R.string.safety_submit_block))
+
+    waitForText(text(R.string.safety_done_block, "Anita Rao"))
+    tap(text(R.string.update_action_ok))
+    compose.waitUntil(15_000) { row(id).status == TaskStatus.SUBMITTED }
+    gone("Fix the geyser")
+    gone(text(R.string.job_detail_title))
   }
 }

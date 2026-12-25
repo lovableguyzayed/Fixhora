@@ -21,6 +21,8 @@ class TaskRepository(private val database: AppDatabase) {
 
   private val offerDao = database.jobOfferDao()
 
+  private val safetyDao = database.safetyDao()
+
   /** Tasks a helper can still pick up. */
   val openTasks: Flow<List<TaskEntity>> = taskDao.getTasksByStatus(TaskStatus.SUBMITTED)
 
@@ -114,13 +116,21 @@ class TaskRepository(private val database: AppDatabase) {
   /**
    * Makes the guest tasks among [ids] [userId]'s. Only the owner changes: the threads, the offers and
    * the helper already chosen belong to the task and stay with it. [returnToGuest] undoes it.
+   *
+   * Whoever they blocked as a guest comes along, or that person would see the same tasks again.
    */
   suspend fun claimGuestTasks(ids: Collection<Int>, userId: String) =
-    changeOwner(ids, from = TaskEntity.GUEST_OWNER_ID, to = userId) { it.acceptedByHelperId != userId }
+    database.withTransaction {
+      changeOwner(ids, from = TaskEntity.GUEST_OWNER_ID, to = userId) { it.acceptedByHelperId != userId }
+      safetyDao.copyBlocks(from = TaskEntity.GUEST_OWNER_ID, to = userId)
+    }
 
   /** Takes [claimGuestTasks] back for the same [ids]. */
   suspend fun returnToGuest(ids: Collection<Int>, userId: String) =
-    changeOwner(ids, from = userId, to = TaskEntity.GUEST_OWNER_ID)
+    database.withTransaction {
+      changeOwner(ids, from = userId, to = TaskEntity.GUEST_OWNER_ID)
+      safetyDao.removeCopiedBlocks(from = TaskEntity.GUEST_OWNER_ID, to = userId)
+    }
 
   private suspend fun changeOwner(
     ids: Collection<Int>,
@@ -155,8 +165,8 @@ class TaskRepository(private val database: AppDatabase) {
 
   /**
    * [helperId] says they can do the job. Nothing about the customer is revealed by it. Does nothing
-   * on a job that is no longer open, for a helper the customer has already replaced on it, or for the
-   * customer themselves.
+   * on a job that is no longer open, for a helper the customer has already replaced on it, for the
+   * customer themselves, or when either of the two has blocked the other.
    */
   suspend fun offerToHelp(taskId: Int, helperId: String) {
     database.withTransaction {
@@ -164,6 +174,7 @@ class TaskRepository(private val database: AppDatabase) {
       if (!task.isOpenToHelpers() || task.isOwnedBy(helperId) || task.wasReplaced(helperId)) {
         return@withTransaction
       }
+      if (safetyDao.countBlocksBetween(task.ownerId, helperId) > 0) return@withTransaction
       // Offering after an earlier "not for me" takes that back.
       if (helperId in task.declinedHelperIds()) taskDao.updateTask(task.withoutDeclineBy(helperId))
       offerDao.insert(JobOfferEntity(taskId, helperId))
@@ -184,7 +195,8 @@ class TaskRepository(private val database: AppDatabase) {
    * The customer picks [helperId], which is what gives them the job, the address and the number.
    *
    * Returns false, changing nothing, if that helper has taken the offer back or the job is no longer
-   * open, or if they would be choosing themselves. The other offers are kept, in case this helper drops out.
+   * open, if they would be choosing themselves, or if either has blocked the other. The other offers
+   * are kept, in case this helper drops out.
    */
   suspend fun chooseHelper(taskId: Int, helperId: String): Boolean =
     database.withTransaction {
@@ -193,7 +205,8 @@ class TaskRepository(private val database: AppDatabase) {
         task == null ||
           !task.isOpenToHelpers() ||
           task.isOwnedBy(helperId) ||
-          offerDao.find(taskId, helperId) == null
+          offerDao.find(taskId, helperId) == null ||
+          safetyDao.countBlocksBetween(task.ownerId, helperId) > 0
       ) {
         false
       } else {

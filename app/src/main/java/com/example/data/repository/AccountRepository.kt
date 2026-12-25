@@ -25,6 +25,9 @@ class AccountRepository(
    * customer who posted them is not left waiting on someone who no longer exists. Their thread goes
    * too: the next helper must not inherit a conversation with somebody else. Finished jobs are left
    * as they are; they are the customer's record of work that was done.
+   *
+   * Blocks go in both directions, and so do the reports this user made. A report somebody else made
+   * about them stays: it is that person's record.
    */
   suspend fun deleteAccount(userId: String): List<String> {
     val photos = deleteRows(userId)
@@ -54,6 +57,8 @@ class AccountRepository(
         }
 
       offerDao.deleteByHelper(userId)
+      database.safetyDao().deleteBlocksInvolving(userId)
+      database.safetyDao().deleteReportsBy(userId)
       database.userDao().deleteById(userId)
       owned.flatMap { it.photoUriList() }
     }

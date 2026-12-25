@@ -61,7 +61,7 @@ class JobDetailTest {
    * so a job that arrived after the list was drawn would sit out of sight over the first card.
    */
   private fun show() {
-    val helper = HelperViewModel(app.taskRepository, app.chatRepository, app.userRepository, app.sessionManager)
+    val helper = HelperViewModel(app.taskRepository, app.chatRepository, app.userRepository, app.sessionManager, app.safetyRepository)
     compose.setContent { MyApplicationTheme { HelperFlowContainer(onBackToRoles = {}, viewModel = helper) } }
   }
 

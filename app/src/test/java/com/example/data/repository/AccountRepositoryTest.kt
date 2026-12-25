@@ -5,8 +5,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.room.AppDatabase
+import com.example.data.room.BlockEntity
 import com.example.data.room.ChatMessageEntity
 import com.example.data.room.JobOfferEntity
+import com.example.data.room.ReportEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.UserEntity
@@ -86,6 +88,9 @@ class AccountRepositoryTest {
       photoUris = photos,
     )
 
+  private fun report(by: String, about: String) =
+    ReportEntity(reporterId = by, reportedId = about, taskTitle = "", reason = "rude", details = "", chat = "")
+
   private suspend fun message(taskId: Int) =
     database.chatDao().insertMessage(ChatMessageEntity(taskId = taskId, senderId = "worker", text = "hi"))
 
@@ -98,6 +103,11 @@ class AccountRepositoryTest {
     database.userDao().insert(user("me", "9000000001"))
     database.jobOfferDao().insert(JobOfferEntity(taskId = 1, helperId = "other"))
     database.jobOfferDao().insert(JobOfferEntity(taskId = 9, helperId = "me"))
+    val safety = database.safetyDao()
+    safety.insertBlock(BlockEntity("me", "other"))
+    safety.insertBlock(BlockEntity("other", "me"))
+    safety.insertReport(report(by = "me", about = "other"))
+    safety.insertReport(report(by = "other", about = "me"))
     database.taskDao().insertTask(task(1, "me", TaskStatus.SUBMITTED, photos = "file:///a.jpg\nfile:///b.jpg"))
     database.taskDao().insertTask(task(2, "me", TaskStatus.DRAFT, photos = "file:///c.jpg"))
     message(1)
@@ -110,6 +120,9 @@ class AccountRepositoryTest {
     assertEquals(setOf("file:///a.jpg", "file:///b.jpg", "file:///c.jpg"), photos.toSet())
     assertTrue("offers on their tasks and offers they made", database.jobOfferDao().observeCounts().first().isEmpty())
     assertEquals("copies outside the database", 1, cleared)
+    assertTrue("blocks in either direction", safety.observeApartFrom("other").first().isEmpty())
+    assertTrue(safety.observeReportsBy("me").first().isEmpty())
+    assertEquals("somebody else's report is theirs to keep", 1, safety.observeReportsBy("other").first().size)
   }
 
   @Test

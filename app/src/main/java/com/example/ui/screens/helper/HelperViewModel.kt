@@ -4,12 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.repository.ChatRepository
+import com.example.data.repository.SafetyRepository
 import com.example.data.repository.TaskRepository
 import com.example.data.repository.UserRepository
 import com.example.data.room.ChatMessageEntity
+import com.example.data.room.ReportReason
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
+import com.example.data.room.isOwnedBy
 import com.example.data.session.SessionManager
+import com.example.ui.screens.safety.SafetyTarget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +36,7 @@ class HelperViewModel(
   private val chatRepository: ChatRepository,
   private val userRepository: UserRepository,
   sessionManager: SessionManager,
+  private val safetyRepository: SafetyRepository,
 ) : ViewModel() {
 
   private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
@@ -46,8 +51,13 @@ class HelperViewModel(
       .map { it.ownerId(TaskEntity.GUEST_OWNER_ID) }
       .stateIn(viewModelScope, SharingStarted.Eagerly, TaskEntity.GUEST_OWNER_ID)
 
-  /** Every posted task, whatever its state. */
-  private val postedTasks: StateFlow<List<TaskEntity>> = repository.allPostedTasks.asState(emptyList())
+  /** Customers this helper has blocked, or who have blocked them. */
+  private val apart: Flow<Set<String>> = helperId.flatMapLatest { safetyRepository.apartFrom(it) }
+
+  /** Every posted task, whatever its state, except those of somebody they are kept [apart] from. */
+  private val postedTasks: StateFlow<List<TaskEntity>> =
+    combine(repository.allPostedTasks, apart) { tasks, apart -> tasks.filterNot { it.ownerId in apart } }
+      .asState(emptyList())
 
   /** The jobs this helper has said they can do. */
   val offeredTaskIds: StateFlow<Set<Int>> =
@@ -72,7 +82,11 @@ class HelperViewModel(
    * stand behind.
    */
   val stats: StateFlow<HelperStats> =
-    combine(postedTasks, helperId) { tasks, me -> tasks.toHelperStats(me) }.asState(HelperStats())
+    combine(repository.allPostedTasks, postedTasks, helperId) { all, visible, me ->
+        // Blocking somebody does not take back the stars they gave: customers still see them.
+        visible.toHelperStats(me).copy(rating = all.toHelperStats(me).rating)
+      }
+      .asState(HelperStats())
 
   /**
    * Display names for the accounts that posted the visible tasks, so a card can say who it is
@@ -107,8 +121,9 @@ class HelperViewModel(
    */
   fun observeJob(taskId: Int): Flow<JobView> =
     helperId.flatMapLatest { me ->
-      combine(repository.observeTask(taskId), repository.offeredTaskIds(me)) { task, offered ->
-        JobView(task, task?.standingFor(me, taskId in offered) ?: JobStanding.NONE)
+      combine(repository.observeTask(taskId), repository.offeredTaskIds(me), apart) { task, offered, apart ->
+        val visible = task?.takeUnless { it.ownerId in apart }
+        JobView(visible, visible?.standingFor(me, taskId in offered) ?: JobStanding.NONE)
       }
     }
 
@@ -265,16 +280,38 @@ class HelperViewModel(
     viewModelScope.launch { repository.updateTaskStatus(task, status) }
   }
 
+  // ------------------------------------------------------------------ safety
+
+  /** Whether somebody else is behind [task], so there is a person to report. */
+  fun canReport(task: TaskEntity): Boolean =
+    SafetyRepository.canReport(task.ownerId) && !task.isOwnedBy(helperId.value)
+
+  /** The customer behind [task], for the report dialog. */
+  fun safetyTarget(task: TaskEntity) =
+    SafetyTarget(
+      userId = task.ownerId,
+      name = ownerNames.value[task.ownerId],
+      taskId = task.id,
+      activeJob = task.status.isActiveEngagement && task.isTakenBy(helperId.value),
+    )
+
+  fun reportAndBlock(target: SafetyTarget, reason: ReportReason?, details: String, block: Boolean) {
+    viewModelScope.launch {
+      safetyRepository.submit(helperId.value, target.userId, target.taskId, reason, details, block)
+    }
+  }
+
   class Factory(
     private val repository: TaskRepository,
     private val chatRepository: ChatRepository,
     private val userRepository: UserRepository,
     private val sessionManager: SessionManager,
+    private val safetyRepository: SafetyRepository,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
       if (modelClass.isAssignableFrom(HelperViewModel::class.java)) {
-        return HelperViewModel(repository, chatRepository, userRepository, sessionManager) as T
+        return HelperViewModel(repository, chatRepository, userRepository, sessionManager, safetyRepository) as T
       }
       throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

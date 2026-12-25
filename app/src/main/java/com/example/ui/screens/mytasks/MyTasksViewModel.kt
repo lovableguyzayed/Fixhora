@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.media.TaskPhotoStore
 import com.example.data.repository.ChatRepository
+import com.example.data.repository.SafetyRepository
 import com.example.data.repository.TaskRepository
 import com.example.data.repository.UserRepository
 import com.example.data.room.CancelReason
 import com.example.data.room.ChatMessageEntity
+import com.example.data.room.ReportReason
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.photoUriList
@@ -19,6 +21,7 @@ import com.example.ui.format.awaitsCustomerConfirmation
 import com.example.ui.format.isCancellableByCustomer
 import com.example.ui.format.isDeletableByCustomer
 import com.example.ui.format.ratingSummaryOf
+import com.example.ui.screens.safety.SafetyTarget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +45,8 @@ data class AssignedHelper(
   val skills: List<String>,
   val about: String?,
   val rating: RatingSummary?,
+  /** Either of the two has blocked the other, so there is no calling or messaging any more. */
+  val contactClosed: Boolean = false,
 )
 
 /** A helper who has offered to do the open task, for the customer to choose from. */
@@ -60,6 +65,7 @@ class MyTasksViewModel(
   private val taskRepository: TaskRepository,
   private val chatRepository: ChatRepository,
   sessionManager: SessionManager,
+  private val safetyRepository: SafetyRepository,
   private val photoStore: TaskPhotoStore? = null,
   private val userRepository: UserRepository? = null,
 ) : ViewModel() {
@@ -111,7 +117,13 @@ class MyTasksViewModel(
       .map { it?.acceptedByHelperId }
       .distinctUntilChanged()
       .flatMapLatest { helperId ->
-        if (helperId == null) flowOf(null) else helperProfile(helperId)
+        if (helperId == null) {
+          flowOf(null)
+        } else {
+          combine(helperProfile(helperId), ownerId.flatMapLatest { safetyRepository.apartFrom(it) }) { profile, apart ->
+            if (helperId in apart) profile.copy(mobile = null, contactClosed = true) else profile
+          }
+        }
       }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -152,6 +164,26 @@ class MyTasksViewModel(
   fun chooseHelper(helperId: String) {
     val task = openTask.value ?: return
     viewModelScope.launch { taskRepository.chooseHelper(task.id, helperId) }
+  }
+
+  /** [helperId] is the helper who has the open task, or one of those who offered to do it. */
+  fun safetyTarget(helperId: String): SafetyTarget? {
+    val task = openTask.value ?: return null
+    val assigned = task.acceptedByHelperId == helperId
+    val profile = if (assigned) assignedHelper.value else offers.value.firstOrNull { it.helperId == helperId }?.profile
+    return SafetyTarget(
+      userId = helperId,
+      name = profile?.name,
+      taskId = task.id,
+      activeJob = assigned && task.status.isActiveEngagement,
+      fromCustomer = true,
+    )
+  }
+
+  fun reportAndBlock(target: SafetyTarget, reason: ReportReason?, details: String, block: Boolean) {
+    viewModelScope.launch {
+      safetyRepository.submit(ownerId.value, target.userId, target.taskId, reason, details, block)
+    }
   }
 
   fun openTask(taskId: Int) {
@@ -242,12 +274,13 @@ class MyTasksViewModel(
     private val taskRepository: TaskRepository,
     private val chatRepository: ChatRepository,
     private val sessionManager: SessionManager,
+    private val safetyRepository: SafetyRepository,
     private val photoStore: TaskPhotoStore? = null,
     private val userRepository: UserRepository? = null,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
-      MyTasksViewModel(taskRepository, chatRepository, sessionManager, photoStore, userRepository) as T
+      MyTasksViewModel(taskRepository, chatRepository, sessionManager, safetyRepository, photoStore, userRepository) as T
   }
 
   companion object {
