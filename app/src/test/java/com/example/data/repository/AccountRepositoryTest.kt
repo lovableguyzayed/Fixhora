@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.room.AppDatabase
 import com.example.data.room.BlockEntity
 import com.example.data.room.ChatMessageEntity
+import com.example.data.room.EarningEntity
 import com.example.data.room.JobOfferEntity
 import com.example.data.room.ReportEntity
 import com.example.data.room.TaskEntity
@@ -150,5 +151,18 @@ class AccountRepositoryTest {
     assertEquals(TaskStatus.SUBMITTED, database.taskDao().observeTask(4).first()?.status)
     assertEquals(TaskStatus.COMPLETED, database.taskDao().observeTask(5).first()?.status)
     assertEquals(1, messageCount(4))
+  }
+
+  @Test
+  fun `deleting an account takes its own earnings and leaves another helper's`() = runBlocking {
+    database.userDao().insert(user("me", "9000000001"))
+    database.taskDao().insertTask(task(1, "me", TaskStatus.COMPLETED, helper = "other"))
+    database.earningDao().insert(EarningEntity(taskId = 1, helperId = "other", amount = 500))
+    database.earningDao().insert(EarningEntity(taskId = 9, helperId = "me", amount = 700))
+
+    AccountRepository(database).deleteAccount("me")
+
+    assertTrue(database.earningDao().observeFor("me").first().isEmpty())
+    assertEquals(listOf(500), database.earningDao().observeFor("other").first().map { it.amount })
   }
 }

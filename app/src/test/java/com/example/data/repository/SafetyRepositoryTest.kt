@@ -85,17 +85,17 @@ class SafetyRepositoryTest {
   @Test
   fun `a blocked helper's offers disappear, and come back when they are unblocked`() = runBlocking {
     val id = job()
-    tasks.offerToHelp(id, HELPER)
-    tasks.offerToHelp(id, "other")
+    tasks.offerToHelp(id, HELPER, 500)
+    tasks.offerToHelp(id, "other", 500)
 
     block(CUSTOMER, HELPER, id)
     assertEquals(listOf("other"), offers(id))
     assertEquals(mapOf(id to 1), tasks.offerCounts.first())
-    assertFalse("a stale screen must not be able to choose them", tasks.chooseHelper(id, HELPER))
+    assertFalse("a stale screen must not be able to choose them", tasks.chooseHelper(id, HELPER, 500))
 
     safety.unblock(CUSTOMER, HELPER)
     assertEquals(setOf(HELPER, "other"), offers(id).toSet())
-    assertTrue(tasks.chooseHelper(id, HELPER))
+    assertTrue(tasks.chooseHelper(id, HELPER, 500))
   }
 
   @Test
@@ -103,7 +103,7 @@ class SafetyRepositoryTest {
     val id = job()
     block(HELPER, CUSTOMER, id)
 
-    tasks.offerToHelp(id, HELPER)
+    tasks.offerToHelp(id, HELPER, 500)
 
     assertTrue(offers(id).isEmpty())
     assertEquals(setOf(CUSTOMER), safety.apartFrom(HELPER).first())
@@ -167,7 +167,7 @@ class SafetyRepositoryTest {
   @Test
   fun `a report on a helper who only offered does not blame them for the thread`() = runBlocking {
     val id = job()
-    tasks.offerToHelp(id, HELPER)
+    tasks.offerToHelp(id, HELPER, 500)
     chat.sendMessage(id, ChatRepository.SENDER_WORKER, "Asked by some other helper")
 
     safety.submit(CUSTOMER, HELPER, id, ReportReason.FAKE, "", block = false)
@@ -202,8 +202,8 @@ class SafetyRepositoryTest {
   fun `whom a guest blocked stays blocked when their tasks move to an account`() = runBlocking {
     val guest = TaskEntity.GUEST_OWNER_ID
     val id = job(owner = guest)
-    tasks.offerToHelp(id, HELPER)
-    tasks.offerToHelp(id, "other")
+    tasks.offerToHelp(id, HELPER, 500)
+    tasks.offerToHelp(id, "other", 500)
     block(guest, HELPER, id)
     block(CUSTOMER, "own block")
 

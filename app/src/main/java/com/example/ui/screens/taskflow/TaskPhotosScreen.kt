@@ -42,14 +42,12 @@ import com.example.ui.components.BottomActionBar
 import com.example.ui.components.FixButton
 import com.example.ui.components.PillChip
 import com.example.ui.components.SectionHeader
+import com.example.ui.format.MAX_PRICE_DIGITS
 import com.example.ui.format.budgetText
 import com.example.ui.theme.FixTheme
 import com.example.ui.theme.MinTouchTarget
 import com.example.ui.theme.Radius
 import com.example.ui.theme.Spacing
-
-/** Budgets are whole rupees; seven digits is already ₹99,99,999, far past any household job. */
-private const val BUDGET_MAX_DIGITS = 7
 
 /**
  * The "Details" step: what the job is, optional photos, and an optional budget.
@@ -209,7 +207,7 @@ fun TaskPhotosScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                 StepTextField(
                     value = uiState.minBudget,
                     onValueChange = {
-                        viewModel.updateBudget(it.filter(Char::isDigit).take(BUDGET_MAX_DIGITS), uiState.maxBudget)
+                        viewModel.updateBudget(it.filter(Char::isDigit).take(MAX_PRICE_DIGITS), uiState.maxBudget)
                     },
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.budget_field_min),
@@ -220,7 +218,7 @@ fun TaskPhotosScreen(onNext: () -> Unit, viewModel: TaskViewModel) {
                 StepTextField(
                     value = uiState.maxBudget,
                     onValueChange = {
-                        viewModel.updateBudget(uiState.minBudget, it.filter(Char::isDigit).take(BUDGET_MAX_DIGITS))
+                        viewModel.updateBudget(uiState.minBudget, it.filter(Char::isDigit).take(MAX_PRICE_DIGITS))
                     },
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.budget_field_max),

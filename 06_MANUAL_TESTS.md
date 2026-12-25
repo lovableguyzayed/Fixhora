@@ -115,6 +115,11 @@ The section this app went longest without: seeing what you posted.
 | D10 | Tap **Navigate** | A maps app opens at the location, or nothing happens if none is installed — never a crash | |
 | D11 | Bottom nav with TalkBack on | The active tab announces as **selected** | |
 | D12 | Look for Place Bid, a notification bell, a "3" chat badge, an online toggle | **None of them exist.** They were removed rather than left dead | |
+| D13 | **I can do it** on a job | Asks for your price first; **Send offer** stays off until one is typed. The card then shows it, with **Change the price** | |
+| D14 | As the customer, open the task and choose that helper | The price is on their card and in the question; afterwards the task shows it as agreed | |
+| D15 | As the helper, **Change the price** on the job, then answer as the customer: once **Keep**, once **Agree** | The old price stays until **Agree** | |
+| D16 | Mark the job done, then **I received ₹…**, then look at Home | Earnings went up by it. **Not paid yet** takes it back | |
+| D17 | Update over a version older than this one with finished jobs in it | Earnings says how many jobs have no price recorded; none is guessed | |
 
 ## E. Theme and contrast
 

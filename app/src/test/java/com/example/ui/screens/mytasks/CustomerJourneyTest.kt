@@ -198,6 +198,11 @@ class CustomerJourneyTest {
     compose.onNodeWithText("Kavi Nagar, Ghaziabad, Uttar Pradesh 201002").assertExists()
 
     compose.onAllNodesWithText(text(R.string.action_offer)).onFirst().performClick()
+    // Nothing is sent without a price.
+    waitForText(text(R.string.price_offer_title))
+    compose.onNodeWithText(text(R.string.price_offer_send)).assertIsNotEnabled()
+    compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("600")
+    tap(text(R.string.price_offer_send))
     waitForText(text(R.string.worker_offer_sent))
     assertEquals("an offer must not take the job", TaskStatus.SUBMITTED, row(id).status)
     compose.onAllNodesWithText("H-No 42", substring = true).assertCountEquals(0)
@@ -210,10 +215,13 @@ class CustomerJourneyTest {
     waitForText(compose.activity.resources.getQuantityString(R.plurals.offers_ready, 1, 1))
     tap("Fix the geyser")
     waitForText("Suresh Kumar")
+    waitForText("₹600")
     tap(text(R.string.action_choose_helper))
+    waitForText(text(R.string.choose_price, "₹600"))
     tap(text(R.string.choose_confirm))
     compose.waitUntil(15_000) { row(id).status == TaskStatus.ACCEPTED }
     assertEquals(helperId, row(id).acceptedByHelperId)
+    assertEquals(600, row(id).agreedPrice)
 
     runBlocking { app.sessionManager.signIn(helperId) }
     side = Side.HELPER
@@ -258,7 +266,7 @@ class CustomerJourneyTest {
     val id = seedJob(TaskStatus.SUBMITTED)
     val helperId = signInAsHelper()
     runBlocking {
-      app.taskRepository.offerToHelp(id, helperId)
+      app.taskRepository.offerToHelp(id, helperId, 500)
       app.sessionManager.signOut()
     }
     tap(text(R.string.customer_tab_my_tasks))
@@ -349,7 +357,7 @@ class CustomerJourneyTest {
     val helperId = signInAsHelper()
     runBlocking {
       app.sessionManager.signOut()
-      app.taskRepository.offerToHelp(id, helperId)
+      app.taskRepository.offerToHelp(id, helperId, 500)
     }
     tap(text(R.string.customer_tab_my_tasks))
     tap("Fix the geyser")
@@ -401,5 +409,46 @@ class CustomerJourneyTest {
     waitForText(text(R.string.mytasks_find_another))
     compose.onAllNodesWithText(text(R.string.edit_task_action)).assertCountEquals(0)
     compose.onAllNodesWithText(text(R.string.post_again_action)).assertCountEquals(0)
+  }
+
+  @Test
+  fun `a new price waits for the customer, and the money counts once it is received`() {
+    val id = seedJob(TaskStatus.SUBMITTED)
+    val helperId = signInAsHelper()
+    runBlocking {
+      app.taskRepository.offerToHelp(id, helperId, 600)
+      app.taskRepository.chooseHelper(id, helperId, 600)
+    }
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
+    tap("Fix the geyser")
+    waitForText(text(R.string.job_detail_title))
+    scrollAndTap(text(R.string.price_change_action))
+    waitForText(text(R.string.price_change_title))
+    compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("800")
+    tap(text(R.string.price_change_send))
+    waitForText(text(R.string.price_waiting, "₹800"))
+    assertEquals(600, row(id).agreedPrice)
+
+    runBlocking { app.sessionManager.signOut() }
+    side = Side.CUSTOMER
+    tap(text(R.string.customer_tab_my_tasks))
+    waitForText(text(R.string.status_price_asked))
+    tap("Fix the geyser")
+    tap(text(R.string.price_asked_accept, "₹800"))
+    compose.waitUntil(15_000) { row(id).agreedPrice == 800 }
+    gone(text(R.string.price_asked_title, "₹800"))
+
+    runBlocking {
+      app.taskRepository.updateTaskStatus(row(id), TaskStatus.COMPLETED)
+      app.sessionManager.signIn(helperId)
+    }
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
+    tap("Fix the geyser")
+    waitForText(text(R.string.job_detail_title))
+    scrollAndTap(text(R.string.paid_action, "₹800"))
+    waitForText(text(R.string.paid_note))
+    assertEquals(listOf(800), runBlocking { app.taskRepository.earningsOf(helperId).first() }.map { it.amount })
   }
 }

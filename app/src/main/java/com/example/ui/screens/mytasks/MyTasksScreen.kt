@@ -49,7 +49,7 @@ import com.example.ui.components.EmptyState
 import com.example.ui.components.FixTopBar
 import com.example.ui.components.PillChip
 import com.example.ui.components.SettingsButton
-import com.example.ui.format.budgetText
+import com.example.ui.format.priceText
 import com.example.ui.format.awaitsCustomerConfirmation
 import com.example.ui.format.customerStatusLabel
 import com.example.ui.format.relativeTimeText
@@ -143,6 +143,7 @@ private fun MyTaskCard(task: TaskEntity, offers: Int, onClick: () -> Unit) {
         BentoTag(
           text =
             when {
+              task.proposedPrice != null -> stringResource(R.string.status_price_asked)
               awaitsCustomerConfirmation(task) -> stringResource(R.string.status_confirm_needed)
               // The task is waiting for the customer now, not for a helper.
               offers > 0 -> pluralStringResource(R.plurals.offers_ready, offers, offers)
@@ -195,7 +196,7 @@ private fun MyTaskCard(task: TaskEntity, offers: Int, onClick: () -> Unit) {
       Icon(Icons.Default.Payments, contentDescription = null, tint = StripInk, modifier = Modifier.size(18.dp))
       Spacer(Modifier.width(Spacing.sm))
       Text(
-        text = budgetText(task.minBudget, task.maxBudget),
+        text = priceText(task),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.ExtraBold,
         color = StripInk,

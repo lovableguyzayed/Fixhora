@@ -49,8 +49,11 @@ data class AssignedHelper(
   val contactClosed: Boolean = false,
 )
 
-/** A helper who has offered to do the open task, for the customer to choose from. */
-data class InterestedHelper(val helperId: String, val profile: AssignedHelper)
+/**
+ * A helper who has offered to do the open task, for the customer to choose from. [price] is null only
+ * for an offer from before prices were asked for.
+ */
+data class InterestedHelper(val helperId: String, val profile: AssignedHelper, val price: Int? = null)
 
 /**
  * The customer's own tasks, and the conversation on each one.
@@ -149,7 +152,7 @@ class MyTasksViewModel(
         if (offers.isEmpty()) {
           flowOf(emptyList())
         } else {
-          combine(offers.map { offer -> helperProfile(offer.helperId).map { InterestedHelper(offer.helperId, it) } }) {
+          combine(offers.map { offer -> helperProfile(offer.helperId).map { InterestedHelper(offer.helperId, it, offer.price) } }) {
             it.toList()
           }
         }
@@ -160,10 +163,16 @@ class MyTasksViewModel(
   val offerCounts: StateFlow<Map<Int, Int>> =
     taskRepository.offerCounts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-  /** Gives the open task to [helperId]: from here on they see the address and can call. */
-  fun chooseHelper(helperId: String) {
+  /** Gives the open task to [helperId] for [price]: from here on they see the address and can call. */
+  fun chooseHelper(helperId: String, price: Int?) {
     val task = openTask.value ?: return
-    viewModelScope.launch { taskRepository.chooseHelper(task.id, helperId) }
+    viewModelScope.launch { taskRepository.chooseHelper(task.id, helperId, price) }
+  }
+
+  /** Answers the helper of the open task, who asks for [price] instead of what was agreed. */
+  fun answerPrice(price: Int, accept: Boolean) {
+    val task = openTask.value ?: return
+    viewModelScope.launch { taskRepository.answerProposal(task.id, ownerId.value, price, accept) }
   }
 
   /** [helperId] is the helper who has the open task, or one of those who offered to do it. */
@@ -215,7 +224,9 @@ class MyTasksViewModel(
     val task = openTask.value ?: return
     if (!isCancellableByCustomer(task.status)) return
     viewModelScope.launch {
-      taskRepository.updateTask(task.copy(status = TaskStatus.CANCELLED, cancelReason = reason?.storageValue))
+      taskRepository.updateTask(
+        task.copy(status = TaskStatus.CANCELLED, cancelReason = reason?.storageValue, proposedPrice = null)
+      )
     }
   }
 

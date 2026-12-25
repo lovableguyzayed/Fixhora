@@ -35,6 +35,7 @@ import com.example.ui.components.StatusTone
 import com.example.ui.format.awaitsCustomerConfirmation
 import com.example.ui.format.label
 import com.example.ui.format.posterText
+import com.example.ui.format.rupees
 import com.example.ui.theme.*
 import com.example.util.dialMobile
 
@@ -44,6 +45,7 @@ fun WorkerTasksScreen(
     viewModel: HelperViewModel,
     onOpenChat: (Int) -> Unit,
     onOffer: (TaskEntity) -> Unit,
+    onChangePrice: (TaskEntity) -> Unit,
     onOpenJob: (Int) -> Unit,
     onBack: () -> Unit = {},
 ) {
@@ -55,6 +57,8 @@ fun WorkerTasksScreen(
     val ownerMobiles by viewModel.ownerMobiles.collectAsState()
     val helperId by viewModel.helperId.collectAsState()
     val offered by viewModel.offeredTaskIds.collectAsState()
+    val offerPrices by viewModel.offerPrices.collectAsState()
+    val paid by viewModel.paidTaskIds.collectAsState()
     val context = LocalContext.current
     var releasing by remember { mutableStateOf<TaskEntity?>(null) }
 
@@ -145,7 +149,12 @@ fun WorkerTasksScreen(
                             onNavigate = { context.openDirectionsTo(task) },
                             onCall = { mobile -> context.dialMobile(mobile) },
                             onRelease = { releasing = task },
-                            onOpen = { onOpenJob(task.id) }
+                            onOpen = { onOpenJob(task.id) },
+                            offerPrice = offerPrices[task.id],
+                            paid = task.id in paid,
+                            onChangePrice = { onChangePrice(task) },
+                            onWithdrawPrice = { viewModel.withdrawProposal(task) },
+                            onPaidChange = { viewModel.setPaid(task, it) }
                         )
                     }
                 }
@@ -217,6 +226,13 @@ fun WorkerTaskCard(
     onCall: (String) -> Unit = {},
     onRelease: () -> Unit = {},
     onOpen: (() -> Unit)? = null,
+    /** What this helper asked for in their offer. */
+    offerPrice: Int?,
+    /** Whether they have marked the job as paid. */
+    paid: Boolean,
+    onChangePrice: () -> Unit,
+    onWithdrawPrice: () -> Unit,
+    onPaidChange: (Boolean) -> Unit,
     /** The whole job, with every photo: see [JobDetailScreen]. */
     expanded: Boolean = false
 ) {
@@ -237,6 +253,7 @@ fun WorkerTaskCard(
         onChat = if (mine || canAsk) onChat else null,
         chatLabel = stringResource(if (canAsk) R.string.action_ask_question else R.string.action_chat),
         showFullAddress = mine,
+        showAgreedPrice = mine,
         addressMayOpen = standing == JobStanding.OPEN || standing == JobStanding.OFFERED || standing == JobStanding.DECLINED,
         onCall = customerMobile?.takeIf { mine && task.status.isActiveEngagement }?.let { mobile -> { onCall(mobile) } },
         callLabel = stringResource(R.string.cd_call_name, posterName),
@@ -249,12 +266,19 @@ fun WorkerTaskCard(
                 OpenJobActions(
                     task,
                     offered = standing == JobStanding.OFFERED,
+                    offerPrice = offerPrice,
                     bento = bento,
                     onOffer = onOffer,
                     onWithdraw = onWithdraw,
                     onDecline = onDecline.takeIf { standing != JobStanding.DECLINED }
                 )
-            JobStanding.TAKEN -> TakenJobActions(task, bento, onNavigate, onStart, onComplete, onRelease)
+            JobStanding.TAKEN -> {
+                TakenJobActions(task, bento, onNavigate, onStart, onComplete, onRelease)
+                // A job from before v4 does not say whose it was, so there is nobody to agree with.
+                if (task.acceptedByHelperId != null) {
+                    PriceActions(task, bento, paid, onChangePrice, onWithdrawPrice, onPaidChange)
+                }
+            }
             JobStanding.NOT_CHOSEN -> CardNote(stringResource(R.string.worker_not_chosen), bento)
             JobStanding.REPLACED -> CardNote(stringResource(R.string.worker_replaced), bento)
             JobStanding.CANCELLED -> {
@@ -313,6 +337,57 @@ private fun ColumnScope.TakenJobActions(
     Spacer(modifier = Modifier.height(Spacing.sm))
     BentoActionRow {
         BentoAction(stringResource(R.string.worker_release_action), onRelease, bento, filled = false)
+    }
+}
+
+/** The money side of a job this helper holds: asking for another price, and noting that they were paid. */
+@Composable
+private fun ColumnScope.PriceActions(
+    task: TaskEntity,
+    bento: BentoColors,
+    paid: Boolean,
+    onChangePrice: () -> Unit,
+    onWithdrawPrice: () -> Unit,
+    onPaidChange: (Boolean) -> Unit
+) {
+    val agreed = task.agreedPrice
+    val proposed = task.proposedPrice
+    Spacer(modifier = Modifier.height(Spacing.sm))
+    if (proposed != null) {
+        CardNote(stringResource(R.string.price_waiting, rupees(proposed)), bento)
+        Spacer(modifier = Modifier.height(Spacing.sm))
+        BentoActionRow { BentoAction(stringResource(R.string.price_withdraw), onWithdrawPrice, bento, filled = false) }
+        Spacer(modifier = Modifier.height(Spacing.sm))
+    }
+    when {
+        paid -> {
+            CardNote(stringResource(R.string.paid_note), bento)
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            BentoActionRow { BentoAction(stringResource(R.string.paid_undo), { onPaidChange(false) }, bento, filled = false) }
+        }
+        task.status == TaskStatus.COMPLETED ->
+            if (agreed != null) {
+                BentoActionRow {
+                    BentoAction(
+                        stringResource(R.string.paid_action, rupees(agreed)),
+                        { onPaidChange(true) },
+                        bento,
+                        filled = true,
+                        icon = Icons.Default.Payments
+                    )
+                }
+            } else {
+                CardNote(stringResource(R.string.price_never_agreed), bento)
+            }
+        proposed == null ->
+            BentoActionRow {
+                BentoAction(
+                    stringResource(if (agreed != null) R.string.price_change_action else R.string.price_set_action),
+                    onChangePrice,
+                    bento,
+                    filled = false
+                )
+            }
     }
 }
 

@@ -34,7 +34,7 @@ Listed so the boundary is explicit. The plan, and what the owner has to set up f
 | **Real OTP** | There is no SMS gateway. The OTP screen says "Demo mode — no SMS is sent" and shows the code in debug builds rather than pretending one was sent. |
 | **Bidding / offers** | "Place Bid" was removed rather than faked. A marketplace needs a server to arbitrate. |
 | **Ratings that hold across phones** | Customers now rate confirmed jobs and helpers' cards show the real average (Batch 17), but only from ratings on this phone. Server-side ratings stop a rating being edited and let it travel. |
-| **Payments** | Not started. The budget fields are a number the customer types, nothing more. |
+| **Payments** | Not started: the app moves no money. The agreed price and a helper's earnings are notes the two of them make. |
 | **Server-side identity** | Passwords are hashed correctly (PBKDF2, 100k iterations, per-user salt) but only locally. There is no account recovery beyond the on-device reset. |
 
 ## 3. Deliberately not doing

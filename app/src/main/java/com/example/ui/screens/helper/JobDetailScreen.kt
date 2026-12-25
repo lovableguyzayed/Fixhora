@@ -43,6 +43,7 @@ fun JobDetailScreen(
   viewModel: HelperViewModel,
   onOpenChat: (Int) -> Unit,
   onOffer: (TaskEntity) -> Unit,
+  onChangePrice: (TaskEntity) -> Unit,
   onReport: (TaskEntity) -> Unit,
   onBack: () -> Unit,
 ) {
@@ -122,6 +123,11 @@ fun JobDetailScreen(
         onCall = { mobile -> context.dialMobile(mobile) },
         onRelease = { releasing = true },
         expanded = true,
+        offerPrice = view.offerPrice,
+        paid = view.paid,
+        onChangePrice = { onChangePrice(task) },
+        onWithdrawPrice = { viewModel.withdrawProposal(task) },
+        onPaidChange = { viewModel.setPaid(task, it) },
       )
     }
   }

@@ -286,9 +286,9 @@ class TaskRepositoryTest {
   fun `offering to help does not take the job`() = runBlocking {
     val id = openJob()
 
-    repository.offerToHelp(id, "h1")
-    repository.offerToHelp(id, "h1")
-    repository.offerToHelp(id, "h2")
+    repository.offerToHelp(id, "h1", 500)
+    repository.offerToHelp(id, "h1", 500)
+    repository.offerToHelp(id, "h2", 500)
 
     assertEquals(setOf("h1", "h2"), offerIds(id).toSet())
     assertEquals(mapOf(id to 2), repository.offerCounts.first())
@@ -299,11 +299,11 @@ class TaskRepositoryTest {
   @Test
   fun `the job goes to the helper the customer chooses, once`() = runBlocking {
     val id = openJob()
-    repository.offerToHelp(id, "h1")
-    repository.offerToHelp(id, "h2")
+    repository.offerToHelp(id, "h1", 500)
+    repository.offerToHelp(id, "h2", 500)
 
-    assertTrue(repository.chooseHelper(id, "h2"))
-    assertFalse("it was already given away", repository.chooseHelper(id, "h1"))
+    assertTrue(repository.chooseHelper(id, "h2", 500))
+    assertFalse("it was already given away", repository.chooseHelper(id, "h1", 500))
 
     assertEquals(TaskStatus.ACCEPTED, current(id).status)
     assertEquals("h2", current(id).acceptedByHelperId)
@@ -312,39 +312,39 @@ class TaskRepositoryTest {
   @Test
   fun `a helper who did not offer, or took it back, cannot be given the job`() = runBlocking {
     val id = openJob()
-    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h1", 500)
     repository.withdrawOffer(id, "h1")
 
-    assertFalse(repository.chooseHelper(id, "h1"))
-    assertFalse(repository.chooseHelper(id, "stranger"))
+    assertFalse(repository.chooseHelper(id, "h1", 500))
+    assertFalse(repository.chooseHelper(id, "stranger", 500))
     assertEquals(TaskStatus.SUBMITTED, current(id).status)
   }
 
   @Test
   fun `when the chosen helper drops out the others are still there to choose`() = runBlocking {
     val id = openJob()
-    repository.offerToHelp(id, "h1")
-    repository.offerToHelp(id, "h2")
-    repository.chooseHelper(id, "h1")
+    repository.offerToHelp(id, "h1", 500)
+    repository.offerToHelp(id, "h2", 500)
+    repository.chooseHelper(id, "h1", 500)
 
     repository.replaceHelper(id)
 
     assertEquals(listOf("h2"), offerIds(id))
-    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h1", 500)
     assertEquals("a replaced helper cannot ask again", listOf("h2"), offerIds(id))
-    assertTrue(repository.chooseHelper(id, "h2"))
+    assertTrue(repository.chooseHelper(id, "h2", 500))
   }
 
   @Test
   fun `saying not for me takes an offer back, and offering takes a no back`() = runBlocking {
     val id = openJob()
-    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h1", 500)
 
     repository.declineJob(id, "h1")
     assertTrue(offerIds(id).isEmpty())
     assertTrue("h1" in current(id).declinedHelperIds())
 
-    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h1", 500)
     assertEquals(listOf("h1"), offerIds(id))
     assertFalse("h1" in current(id).declinedHelperIds())
   }
@@ -352,7 +352,7 @@ class TaskRepositoryTest {
   @Test
   fun `deleting a task deletes its offers`() = runBlocking {
     val id = openJob()
-    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h1", 500)
 
     repository.deleteTask(id)
 
@@ -364,7 +364,7 @@ class TaskRepositoryTest {
   fun `nobody can offer to do their own job`() = runBlocking {
     val id = openJob()
 
-    repository.offerToHelp(id, owner)
+    repository.offerToHelp(id, owner, 500)
 
     assertNull(database.jobOfferDao().find(id, owner))
   }
@@ -377,13 +377,13 @@ class TaskRepositoryTest {
 
     assertTrue(offerIds(id).isEmpty())
     assertTrue(repository.offerCounts.first().isEmpty())
-    assertFalse(repository.chooseHelper(id, owner))
+    assertFalse(repository.chooseHelper(id, owner, null))
     assertEquals(TaskStatus.SUBMITTED, current(id).status)
 
-    repository.offerToHelp(id, "h1")
+    repository.offerToHelp(id, "h1", 500)
     assertEquals(listOf("h1"), offerIds(id))
     assertEquals(mapOf(id to 1), repository.offerCounts.first())
-    assertTrue(repository.chooseHelper(id, "h1"))
+    assertTrue(repository.chooseHelper(id, "h1", 500))
   }
 
   @Test
@@ -480,7 +480,7 @@ class TaskRepositoryTest {
   @Test
   fun `changing the money takes back the offers and keeps the rest of the task`() = runBlocking {
     val task = posted(open("Leak").copy(maxBudget = "500", declinedBy = "ravi"))
-    repository.offerToHelp(task.id, "suresh")
+    repository.offerToHelp(task.id, "suresh", 500)
 
     assertTrue(repository.editTask(task.id, owner, open("Leak").copy(maxBudget = "800", createdAt = 9_000)))
 
@@ -492,7 +492,7 @@ class TaskRepositoryTest {
   @Test
   fun `adding a landmark or a photo keeps the offers`() = runBlocking {
     val task = posted(open("Leak"))
-    repository.offerToHelp(task.id, "suresh")
+    repository.offerToHelp(task.id, "suresh", 500)
 
     assertTrue(repository.editTask(task.id, owner, open("Leak").copy(landmark = "Near the temple", photoUris = "file:///a.jpg")))
 
@@ -504,7 +504,7 @@ class TaskRepositoryTest {
   fun `a task somebody is coming for, or somebody else's, is not changed`() = runBlocking {
     val taken = posted(open("Leak").copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = "suresh"))
     val foreign = posted(open("Fan").copy(ownerId = "meena"))
-    repository.offerToHelp(foreign.id, "suresh")
+    repository.offerToHelp(foreign.id, "suresh", 500)
 
     assertFalse(repository.editTask(taken.id, owner, open("Changed")))
     assertFalse(repository.editTask(foreign.id, owner, open("Changed")))
@@ -525,5 +525,147 @@ class TaskRepositoryTest {
     assertEquals(old, database.taskDao().findById(old.id))
     assertEquals("Half written", repository.getDraftTask(owner)!!.descriptionTitle)
     assertEquals(listOf(TaskStatus.SUBMITTED, TaskStatus.CANCELLED), allRows().map { it.status })
+  }
+
+  // ---------------------------------------------------------------- price and earnings
+
+  /** A job [helperId] was chosen for at 500. */
+  private suspend fun agreedJob(helperId: String = "h1"): Int {
+    val id = openJob()
+    repository.offerToHelp(id, helperId, 500)
+    assertTrue(repository.chooseHelper(id, helperId, 500))
+    return id
+  }
+
+  private suspend fun finish(id: Int) {
+    repository.updateTaskStatus(current(id), TaskStatus.IN_PROGRESS)
+    repository.updateTaskStatus(current(id), TaskStatus.COMPLETED)
+  }
+
+  private suspend fun paidTo(helperId: String) = repository.earningsOf(helperId).first().map { it.taskId to it.amount }
+
+  @Test
+  fun `the price of the chosen helper is the agreed one`() = runBlocking {
+    val id = openJob()
+    repository.offerToHelp(id, "h1", 500)
+    repository.offerToHelp(id, "h2", 700)
+
+    assertTrue(repository.chooseHelper(id, "h2", 700))
+
+    assertEquals(700, current(id).agreedPrice)
+  }
+
+  @Test
+  fun `a price changed after the customer saw it is not agreed to`() = runBlocking {
+    val id = openJob()
+    repository.offerToHelp(id, "h1", 500)
+    repository.offerToHelp(id, "h1", 900)
+
+    assertEquals(listOf(900), repository.offersFor(id).first().map { it.price })
+    assertFalse(repository.chooseHelper(id, "h1", 500))
+    assertEquals(TaskStatus.SUBMITTED, current(id).status)
+    assertTrue(repository.chooseHelper(id, "h1", 900))
+  }
+
+  @Test
+  fun `an offer needs a price that makes sense`() = runBlocking {
+    val id = openJob()
+
+    repository.offerToHelp(id, "h1", 0)
+    repository.offerToHelp(id, "h1", 10_000_000)
+
+    assertTrue(offerIds(id).isEmpty())
+  }
+
+  @Test
+  fun `an offer from before prices can be chosen, and its price agreed later`() = runBlocking {
+    val id = openJob()
+    database.jobOfferDao().insert(JobOfferEntity(id, "h1"))
+
+    assertTrue(repository.chooseHelper(id, "h1", null))
+    assertNull(current(id).agreedPrice)
+
+    assertTrue(repository.proposePrice(id, "h1", 600))
+    assertTrue(repository.answerProposal(id, owner, 600, accept = true))
+    assertEquals(600, current(id).agreedPrice)
+  }
+
+  @Test
+  fun `a new price counts only once the customer agrees to it`() = runBlocking {
+    val id = agreedJob()
+
+    assertFalse("not their job", repository.proposePrice(id, "h2", 800))
+    assertTrue(repository.proposePrice(id, "h1", 800))
+    assertEquals(500, current(id).agreedPrice)
+
+    assertFalse("not the customer", repository.answerProposal(id, "h1", 800, accept = true))
+    assertFalse("not what they were shown", repository.answerProposal(id, owner, 700, accept = true))
+    assertTrue(repository.answerProposal(id, owner, 800, accept = false))
+    assertEquals(500 to null, current(id).let { it.agreedPrice to it.proposedPrice })
+
+    repository.proposePrice(id, "h1", 800)
+    assertTrue(repository.answerProposal(id, owner, 800, accept = true))
+    assertEquals(800 to null, current(id).let { it.agreedPrice to it.proposedPrice })
+  }
+
+  @Test
+  fun `a helper can take back a new price`() = runBlocking {
+    val id = agreedJob()
+    repository.proposePrice(id, "h1", 800)
+
+    repository.withdrawProposal(id, "h1")
+
+    assertFalse(repository.answerProposal(id, owner, 800, accept = true))
+    assertEquals(500, current(id).agreedPrice)
+  }
+
+  @Test
+  fun `moving a job on does not undo a price agreed a moment before`() = runBlocking {
+    val id = agreedJob()
+    val seenByHelper = current(id)
+    repository.proposePrice(id, "h1", 800)
+    repository.answerProposal(id, owner, 800, accept = true)
+
+    repository.updateTaskStatus(seenByHelper, TaskStatus.IN_PROGRESS)
+
+    assertEquals(TaskStatus.IN_PROGRESS, current(id).status)
+    assertEquals(800, current(id).agreedPrice)
+  }
+
+  @Test
+  fun `the next helper does not inherit the price`() = runBlocking {
+    val id = agreedJob()
+    repository.proposePrice(id, "h1", 800)
+
+    repository.replaceHelper(id)
+
+    assertNull(current(id).agreedPrice)
+    assertNull(current(id).proposedPrice)
+  }
+
+  @Test
+  fun `only a finished job can be marked as paid, once, and it can be taken back`() = runBlocking {
+    val id = agreedJob()
+    assertFalse(repository.markPaid(id, "h1"))
+    finish(id)
+    assertFalse("somebody else's job", repository.markPaid(id, "h2"))
+
+    assertTrue(repository.markPaid(id, "h1"))
+    repository.markPaid(id, "h1")
+    assertEquals(listOf(id to 500), paidTo("h1"))
+
+    repository.undoPaid(id, "h1")
+    assertTrue(paidTo("h1").isEmpty())
+  }
+
+  @Test
+  fun `deleting a finished task leaves what the helper was paid`() = runBlocking {
+    val id = agreedJob()
+    finish(id)
+    repository.markPaid(id, "h1")
+
+    repository.deleteTask(id)
+
+    assertEquals(listOf(id to 500), paidTo("h1"))
   }
 }

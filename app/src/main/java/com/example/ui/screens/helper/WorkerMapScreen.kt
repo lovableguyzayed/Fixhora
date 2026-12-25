@@ -49,6 +49,7 @@ fun WorkerMapScreen(
     val selectedCategoryId by viewModel.mapCategoryId.collectAsState()
     val ownerNames by viewModel.ownerNames.collectAsState()
     val offered by viewModel.offeredTaskIds.collectAsState()
+    val offerPrices by viewModel.offerPrices.collectAsState()
 
     Scaffold(
         topBar = {
@@ -153,6 +154,7 @@ fun WorkerMapScreen(
                             task = task,
                             posterName = posterText(task.ownerId, ownerNames),
                             offered = task.id in offered,
+                            offerPrice = offerPrices[task.id],
                             onOffer = { onOffer(task) },
                             onWithdraw = { viewModel.withdrawOffer(task) },
                             onDecline = { viewModel.rejectTask(task) },

@@ -27,8 +27,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** A job and where this helper stands on it. [task] is null once it has been deleted. */
-data class JobView(val task: TaskEntity?, val standing: JobStanding)
+/**
+ * A job and where this helper stands on it. [task] is null once it has been deleted. [offerPrice] is
+ * what they asked for in their offer, and [paid] whether they have marked it as paid.
+ */
+data class JobView(
+  val task: TaskEntity?,
+  val standing: JobStanding,
+  val offerPrice: Int? = null,
+  val paid: Boolean = false,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HelperViewModel(
@@ -59,9 +67,21 @@ class HelperViewModel(
     combine(repository.allPostedTasks, apart) { tasks, apart -> tasks.filterNot { it.ownerId in apart } }
       .asState(emptyList())
 
+  private val offers = helperId.flatMapLatest { repository.offersBy(it) }
+
   /** The jobs this helper has said they can do. */
   val offeredTaskIds: StateFlow<Set<Int>> =
-    helperId.flatMapLatest { repository.offeredTaskIds(it) }.map { it.toSet() }.asState(emptySet())
+    offers.map { list -> list.map { it.taskId }.toSet() }.asState(emptySet())
+
+  /** What they asked for in each of those offers; an offer from before prices is absent. */
+  val offerPrices: StateFlow<Map<Int, Int>> =
+    offers.map { list -> list.mapNotNull { offer -> offer.price?.let { offer.taskId to it } }.toMap() }.asState(emptyMap())
+
+  private val earnings = helperId.flatMapLatest { repository.earningsOf(it) }
+
+  /** The jobs this helper has marked as paid. */
+  val paidTaskIds: StateFlow<Set<Int>> =
+    earnings.map { list -> list.map { it.taskId }.toSet() }.asState(emptySet())
 
   /** Jobs open to this helper: not yet taken, and not ones they turned down. */
   val availableTasks: StateFlow<List<TaskEntity>> =
@@ -82,9 +102,10 @@ class HelperViewModel(
    * stand behind.
    */
   val stats: StateFlow<HelperStats> =
-    combine(repository.allPostedTasks, postedTasks, helperId) { all, visible, me ->
-        // Blocking somebody does not take back the stars they gave: customers still see them.
-        visible.toHelperStats(me).copy(rating = all.toHelperStats(me).rating)
+    combine(repository.allPostedTasks, postedTasks, helperId, earnings) { all, visible, me, paid ->
+        // Blocking somebody takes back neither the stars they gave, which customers still see, nor
+        // the money.
+        visible.toHelperStats(me).copy(rating = all.toHelperStats(me).rating, earnings = all.earningsSummary(me, paid))
       }
       .asState(HelperStats())
 
@@ -121,9 +142,16 @@ class HelperViewModel(
    */
   fun observeJob(taskId: Int): Flow<JobView> =
     helperId.flatMapLatest { me ->
-      combine(repository.observeTask(taskId), repository.offeredTaskIds(me), apart) { task, offered, apart ->
+      combine(repository.observeTask(taskId), repository.offersBy(me), apart, repository.earningsOf(me)) {
+        task, offers, apart, paid ->
         val visible = task?.takeUnless { it.ownerId in apart }
-        JobView(visible, visible?.standingFor(me, taskId in offered) ?: JobStanding.NONE)
+        val offer = offers.firstOrNull { it.taskId == taskId }
+        JobView(
+          task = visible,
+          standing = visible?.standingFor(me, offer != null) ?: JobStanding.NONE,
+          offerPrice = offer?.price,
+          paid = paid.any { it.taskId == taskId },
+        )
       }
     }
 
@@ -248,11 +276,27 @@ class HelperViewModel(
 
   /**
    * "I can do it". Asks for the job rather than taking it: the customer sees who is offering and
-   * picks one, and only that helper gets the address and the number.
+   * picks one, and only that helper gets the address and the number. Doing it again changes [price].
    */
-  fun offerToHelp(task: TaskEntity) {
+  fun offerToHelp(task: TaskEntity, price: Int) {
     if (!canOffer) return
-    viewModelScope.launch { repository.offerToHelp(task.id, helperId.value) }
+    viewModelScope.launch { repository.offerToHelp(task.id, helperId.value, price) }
+  }
+
+  /** Asks the customer for a different price on a job this helper holds. */
+  fun proposePrice(task: TaskEntity, price: Int) {
+    viewModelScope.launch { repository.proposePrice(task.id, helperId.value, price) }
+  }
+
+  fun withdrawProposal(task: TaskEntity) {
+    viewModelScope.launch { repository.withdrawProposal(task.id, helperId.value) }
+  }
+
+  /** The customer paid the agreed price, or, with [paid] false, that was tapped by mistake. */
+  fun setPaid(task: TaskEntity, paid: Boolean) {
+    viewModelScope.launch {
+      if (paid) repository.markPaid(task.id, helperId.value) else repository.undoPaid(task.id, helperId.value)
+    }
   }
 
   fun withdrawOffer(task: TaskEntity) {

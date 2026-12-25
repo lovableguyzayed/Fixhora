@@ -2,7 +2,9 @@ package com.example.data.repository
 
 import androidx.room.withTransaction
 import com.example.data.room.AppDatabase
+import com.example.data.room.EarningEntity
 import com.example.data.room.JobOfferEntity
+import com.example.data.room.PRICE_RANGE
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.changesTheJob
@@ -25,6 +27,8 @@ class TaskRepository(private val database: AppDatabase) {
   private val offerDao = database.jobOfferDao()
 
   private val safetyDao = database.safetyDao()
+
+  private val earningDao = database.earningDao()
 
   /** Tasks a helper can still pick up. */
   val openTasks: Flow<List<TaskEntity>> = taskDao.getTasksByStatus(TaskStatus.SUBMITTED)
@@ -191,19 +195,21 @@ class TaskRepository(private val database: AppDatabase) {
   /** Everyone who wants [taskId], first to ask first. */
   fun offersFor(taskId: Int): Flow<List<JobOfferEntity>> = offerDao.observeForTask(taskId)
 
-  /** The tasks [helperId] has offered to do. */
-  fun offeredTaskIds(helperId: String): Flow<List<Int>> = offerDao.observeTaskIdsFor(helperId)
+  /** Every offer [helperId] has made. */
+  fun offersBy(helperId: String): Flow<List<JobOfferEntity>> = offerDao.observeBy(helperId)
 
   /** How many helpers want each task; tasks nobody wants yet are absent. */
   val offerCounts: Flow<Map<Int, Int>> =
     offerDao.observeCounts().map { counts -> counts.associate { it.taskId to it.offers } }
 
   /**
-   * [helperId] says they can do the job. Nothing about the customer is revealed by it. Does nothing
+   * [helperId] says they can do the job, and for how much. Nothing about the customer is revealed by
+   * it. Offering again changes the price and keeps the place in the queue. Does nothing
    * on a job that is no longer open, for a helper the customer has already replaced on it, for the
    * customer themselves, or when either of the two has blocked the other.
    */
-  suspend fun offerToHelp(taskId: Int, helperId: String) {
+  suspend fun offerToHelp(taskId: Int, helperId: String, price: Int) {
+    if (price !in PRICE_RANGE) return
     database.withTransaction {
       val task = taskDao.findById(taskId) ?: return@withTransaction
       if (!task.isOpenToHelpers() || task.isOwnedBy(helperId) || task.wasReplaced(helperId)) {
@@ -212,7 +218,8 @@ class TaskRepository(private val database: AppDatabase) {
       if (safetyDao.countBlocksBetween(task.ownerId, helperId) > 0) return@withTransaction
       // Offering after an earlier "not for me" takes that back.
       if (helperId in task.declinedHelperIds()) taskDao.updateTask(task.withoutDeclineBy(helperId))
-      offerDao.insert(JobOfferEntity(taskId, helperId))
+      offerDao.insert(JobOfferEntity(taskId, helperId, price = price))
+      offerDao.updatePrice(taskId, helperId, price)
     }
   }
 
@@ -227,30 +234,112 @@ class TaskRepository(private val database: AppDatabase) {
   }
 
   /**
-   * The customer picks [helperId], which is what gives them the job, the address and the number.
+   * The customer picks [helperId], which is what gives them the job, the address and the number, and
+   * makes their price the agreed one. [price] is what the customer was shown: if the helper has
+   * changed it since, nothing happens and the new one is there to see. It is null for an offer from
+   * before prices were asked for; that job has no price until one is proposed and accepted.
    *
    * Returns false, changing nothing, if that helper has taken the offer back or the job is no longer
    * open, if they would be choosing themselves, or if either has blocked the other. The other offers
    * are kept, in case this helper drops out.
    */
-  suspend fun chooseHelper(taskId: Int, helperId: String): Boolean =
+  suspend fun chooseHelper(taskId: Int, helperId: String, price: Int?): Boolean =
     database.withTransaction {
       val task = taskDao.findById(taskId)
+      val offer = offerDao.find(taskId, helperId)
       if (
         task == null ||
           !task.isOpenToHelpers() ||
           task.isOwnedBy(helperId) ||
-          offerDao.find(taskId, helperId) == null ||
+          offer == null ||
+          offer.price != price ||
           safetyDao.countBlocksBetween(task.ownerId, helperId) > 0
       ) {
         false
       } else {
         taskDao.updateTask(
-          task.copy(status = TaskStatus.ACCEPTED, acceptedByHelperId = helperId, cancelReason = null)
+          task.copy(
+            status = TaskStatus.ACCEPTED,
+            acceptedByHelperId = helperId,
+            cancelReason = null,
+            agreedPrice = price,
+            proposedPrice = null,
+          )
         )
         true
       }
     }
+
+  // ------------------------------------------------------------------ price and earnings
+
+  /**
+   * [helperId] asks for a different price on a job they hold. The agreed one stands until the
+   * customer answers. Returns false, changing nothing, if the job is not theirs, is finished, or is
+   * already paid for.
+   */
+  suspend fun proposePrice(taskId: Int, helperId: String, price: Int): Boolean =
+    database.withTransaction {
+      val task = taskDao.findById(taskId)
+      if (
+        price !in PRICE_RANGE ||
+          task == null ||
+          task.acceptedByHelperId != helperId ||
+          !task.status.isActiveEngagement ||
+          task.agreedPrice == price ||
+          earningDao.find(taskId, helperId) != null
+      ) {
+        false
+      } else {
+        taskDao.updateTask(task.copy(proposedPrice = price))
+        true
+      }
+    }
+
+  /** The helper no longer asks for a different price. */
+  suspend fun withdrawProposal(taskId: Int, helperId: String) {
+    database.withTransaction {
+      val task = taskDao.findById(taskId) ?: return@withTransaction
+      if (task.acceptedByHelperId == helperId) taskDao.updateTask(task.copy(proposedPrice = null))
+    }
+  }
+
+  /**
+   * [ownerId] agrees to the price their helper asks for, or does not and keeps the old one. [price]
+   * is the one they were shown: nobody agrees to a figure they have not seen.
+   */
+  suspend fun answerProposal(taskId: Int, ownerId: String, price: Int, accept: Boolean): Boolean =
+    database.withTransaction {
+      val task = taskDao.findById(taskId)
+      if (task == null || !task.isOwnedBy(ownerId) || task.proposedPrice != price) {
+        false
+      } else {
+        taskDao.updateTask(task.copy(agreedPrice = if (accept) price else task.agreedPrice, proposedPrice = null))
+        true
+      }
+    }
+
+  /** What [helperId] says they were paid, one entry a job. */
+  fun earningsOf(helperId: String): Flow<List<EarningEntity>> = earningDao.observeFor(helperId)
+
+  /**
+   * [helperId] was paid the agreed price for a job they finished. A new price nobody has answered goes
+   * with it: the money has changed hands.
+   */
+  suspend fun markPaid(taskId: Int, helperId: String): Boolean =
+    database.withTransaction {
+      val task = taskDao.findById(taskId)
+      val price = task?.agreedPrice
+      if (task == null || price == null || task.acceptedByHelperId != helperId || task.status != TaskStatus.COMPLETED) {
+        false
+      } else {
+        earningDao.insert(EarningEntity(taskId, helperId, price))
+        if (task.proposedPrice != null) taskDao.updateTask(task.copy(proposedPrice = null))
+        true
+      }
+    }
+
+  /** Takes [markPaid] back, for a tap by mistake. */
+  suspend fun undoPaid(taskId: Int, helperId: String) = earningDao.delete(taskId, helperId)
 
   // ------------------------------------------------------------------ leaving a job
 
@@ -289,7 +378,15 @@ class TaskRepository(private val database: AppDatabase) {
       if (!task.status.isActiveEngagement) return@withTransaction
       val changed = change(task) ?: return@withTransaction
       task.acceptedByHelperId?.let { offerDao.delete(taskId, it) }
-      taskDao.updateTask(changed.copy(status = TaskStatus.SUBMITTED, acceptedByHelperId = null))
+      taskDao.updateTask(
+        changed.copy(
+          status = TaskStatus.SUBMITTED,
+          acceptedByHelperId = null,
+          // Agreed with that helper; the next one names their own.
+          agreedPrice = null,
+          proposedPrice = null,
+        )
+      )
       database.chatDao().deleteMessagesForTask(taskId)
     }
   }
@@ -299,7 +396,14 @@ class TaskRepository(private val database: AppDatabase) {
     taskDao.updateTask(task)
   }
 
+  /**
+   * Moves [task] on to [newStatus], unless it has moved already. The row is read again, so that a
+   * price agreed since [task] was read is not written over.
+   */
   suspend fun updateTaskStatus(task: TaskEntity, newStatus: TaskStatus) {
-    taskDao.updateTask(task.copy(status = newStatus))
+    database.withTransaction {
+      val current = taskDao.findById(task.id) ?: return@withTransaction
+      if (current.status == task.status) taskDao.updateTask(current.copy(status = newStatus))
+    }
   }
 }

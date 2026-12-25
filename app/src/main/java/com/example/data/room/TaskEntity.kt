@@ -56,6 +56,10 @@ data class TaskEntity(
   val review: String? = null,
   /** When the customer confirmed the work was done; null until then. */
   val confirmedAt: Long? = null,
+  /** Whole rupees the customer and the helper who has the job agreed on. Null until one is chosen. */
+  val agreedPrice: Int? = null,
+  /** What the helper asks for instead of [agreedPrice], until the customer answers. */
+  val proposedPrice: Int? = null,
 ) {
   companion object {
     /** Owner id used for tasks created before signing in ("Continue as Guest"). */

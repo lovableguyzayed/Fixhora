@@ -1,5 +1,29 @@
 # Changelog
 
+## The price of a job, and what a helper earned
+
+Number 18 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| A helper gives a price with "I can do it", and can change it until chosen | The app showed only the customer's budget; what was agreed was written nowhere. | Low |
+| The customer sees each helper's price, and choosing one makes it the agreed price | If the helper changed it in the meantime, nothing is agreed and the new price shows. | Low |
+| The helper can ask for a new price while the job is theirs; it changes only if the customer agrees | More work is often found on the spot. | Low |
+| Finished jobs have "I received ₹…", which can be taken back. The helper's home shows received, still to come, and jobs without a price | The app moves no money, so this is the helper's own note, and says so. | Low |
+| Moving a job on no longer writes back an old copy of it | It could have undone a price agreed a moment before. | Low |
+
+**Schema: version 7 → 8.** `MIGRATION_7_8` adds three empty columns and the table `earnings`. No existing row
+changes. Offers and jobs from before have no price: such a helper can still be chosen and then send a price
+to agree to. Finished ones are counted apart, not guessed from the budget.
+
+What was received is kept apart from the task, so it stays when the customer deletes the task. What was
+still to come for that task does not.
+
+**Backup:** `DatabaseBackup` copies the database aside before the upgrade. **Rollback:** not by a revert
+alone, because the app cannot open a newer schema; it takes a version 9 without these.
+
+**Not run on a device.**
+
 ## Batch 23 — Ready for the owner's signing key
 
 Number 6 of the owner's second review, second half. Nothing in the app changes. The key itself is made

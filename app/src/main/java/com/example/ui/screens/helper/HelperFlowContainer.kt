@@ -63,8 +63,32 @@ fun HelperFlowContainer(
 ) {
     var askingToSignIn by rememberSaveable { mutableStateOf(false) }
 
+    // The job a price is being typed for, for an offer or for a job this helper already holds.
+    var pricing by rememberSaveable { mutableStateOf<Int?>(null) }
+
     fun offer(task: TaskEntity) {
-        if (viewModel.canOffer) viewModel.offerToHelp(task) else askingToSignIn = true
+        if (viewModel.canOffer) pricing = task.id else askingToSignIn = true
+    }
+
+    fun changePrice(task: TaskEntity) {
+        pricing = task.id
+    }
+
+    val jobs by viewModel.allTasks.collectAsState()
+    val helperId by viewModel.helperId.collectAsState()
+    val offerPrices by viewModel.offerPrices.collectAsState()
+    jobs.firstOrNull { it.id == pricing }?.let { task ->
+        val taken = task.acceptedByHelperId == helperId
+        PriceDialog(
+            task = task,
+            taken = taken,
+            current = if (taken) task.agreedPrice else offerPrices[task.id],
+            onDismiss = { pricing = null },
+            onSend = { price ->
+                pricing = null
+                if (taken) viewModel.proposePrice(task, price) else viewModel.offerToHelp(task, price)
+            }
+        )
     }
 
     if (askingToSignIn) {
@@ -187,6 +211,7 @@ fun HelperFlowContainer(
                     viewModel = viewModel,
                     onOpenChat = ::openChat,
                     onOffer = ::offer,
+                    onChangePrice = ::changePrice,
                     onOpenJob = ::openJob,
                     onBack = onBackToRoles,
                 )
@@ -200,6 +225,7 @@ fun HelperFlowContainer(
                     viewModel = viewModel,
                     onOpenChat = ::openChat,
                     onOffer = ::offer,
+                    onChangePrice = ::changePrice,
                     onReport = ::report,
                     onBack = { navController.popBackStack() },
                 )

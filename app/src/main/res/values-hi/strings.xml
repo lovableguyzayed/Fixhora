@@ -29,19 +29,19 @@
     <string name="legal_terms_s3_title">काम डालना और लेना</string>
     <string name="legal_terms_s3_body">काम की सही जानकारी दें और सिर्फ़ क़ानूनी काम डालें। हेल्पर बताते हैं कि वे काम कर सकते हैं, और ग्राहक उनमें से एक को चुनते हैं। काम शुरू होने से पहले कीमत और समय आपस में तय कर लें।</string>
     <string name="legal_terms_s4_title">भुगतान</string>
-    <string name="legal_terms_s4_body">FixoraX पैसों का लेन-देन नहीं करता। काम पूरा होने पर ग्राहक हेल्पर को सीधे नकद या UPI से भुगतान करता है।</string>
+    <string name="legal_terms_s4_body">FixoraX पैसों का लेन-देन नहीं करता। काम पूरा होने पर ग्राहक हेल्पर को सीधे नकद या UPI से भुगतान करता है। ऐप में दिखने वाला दाम और कमाई सिर्फ़ आप दोनों का लिखा हिसाब है, भुगतान का सबूत नहीं।</string>
     <string name="legal_terms_s5_title">सुरक्षा</string>
     <string name="legal_terms_s5_body">अपना पासवर्ड या OTP कभी किसी को न बताएँ। जो ठीक से व्यवहार न करे, उससे लेन-देन बंद कर दें; ऐप में आप उसकी शिकायत कर सकते हैं और उसे ब्लॉक कर सकते हैं। आपात स्थिति में 112 पर कॉल करें।</string>
     <string name="legal_terms_s6_title">यह संस्करण</string>
     <string name="legal_terms_s6_body">यह एक प्रीव्यू संस्करण है। खाते और काम सिर्फ़ इसी फ़ोन पर रहते हैं, OTP SMS से नहीं भेजा जाता, और ऐप जैसा है वैसा ही, बिना किसी गारंटी के दिया जाता है।</string>
     <string name="legal_privacy_s1_title">क्या सेव किया जाता है</string>
-    <string name="legal_privacy_s1_body">आपका नाम और मोबाइल नंबर, और अगर आप दें तो ईमेल। साथ ही आपके डाले गए काम, उनकी फ़ोटो और पते, आपके चैट मैसेज, और आपने किसे ब्लॉक किया या किसकी शिकायत की। शिकायत के साथ उस चैट की कॉपी भी रहती है।</string>
+    <string name="legal_privacy_s1_body">आपका नाम और मोबाइल नंबर, और अगर आप दें तो ईमेल। साथ ही आपके डाले गए काम, उनकी फ़ोटो और पते, आपके चैट मैसेज, आपके बताए या माने हुए दाम, आपने जो पैसे “मिल गए” बताए, और आपने किसे ब्लॉक किया या किसकी शिकायत की। शिकायत के साथ उस चैट की कॉपी भी रहती है।</string>
     <string name="legal_privacy_s2_title">यह कहाँ रहता है</string>
     <string name="legal_privacy_s2_body">सब कुछ इसी फ़ोन पर ऐप की निजी स्टोरेज में रहता है। FixoraX के किसी सर्वर पर कुछ नहीं भेजा जाता; अभी कोई सर्वर है ही नहीं। ऐप हटाने पर सब मिट जाता है। इससे अलग वह कॉपी है जो आप खुद प्रोफ़ाइल और सेटिंग्स में सेव करें: उसमें इस फ़ोन पर ऐप का सब कुछ होता है, वह आपके चुने पासवर्ड से बंद रहती है, और जब तक आप उसे न मिटाएँ, वहीं रहती है जहाँ आपने रखी। किसी अपडेट से डेटा रखने का तरीका बदलने से पहले ऐप उसकी एक कॉपी इसी फ़ोन में रखता है। उसमें कुछ समय तक वह जानकारी भी रह सकती है जो ऐप अब नहीं पूछता। अकाउंट हटाने पर ये कॉपियाँ भी हट जाती हैं।</string>
     <string name="legal_privacy_s3_title">लोकेशन</string>
     <string name="legal_privacy_s3_body">आपकी अनुमति से ऐप आपकी लोकेशन पढ़ता है ताकि काम का पता भरा जा सके और काम मैप पर दिखें। इसके लिए यह आपके फ़ोन की पता खोज सेवा और OpenStreetMap के मैप का इस्तेमाल करता है।</string>
     <string name="legal_privacy_s4_title">कौन क्या देख सकता है</string>
-    <string name="legal_privacy_s4_body">इस फ़ोन पर ऐप इस्तेमाल करने वाला कोई भी व्यक्ति इस पर डाले गए काम देख सकता है। जब तक आप किसी एक हेल्पर को नहीं चुनते, हेल्परों को सिर्फ़ आपका इलाका दिखता है। पूरा पता, मकान नंबर, लैंडमार्क और फ़ोन नंबर सिर्फ़ उसी हेल्पर को दिखता है जिसे आप चुनते हैं। जब आप कोई काम करने को कहते हैं, तो उस ग्राहक को आपका नाम, आपकी रेटिंग और आपने अपने बारे में जो लिखा है, वह दिखता है।</string>
+    <string name="legal_privacy_s4_body">इस फ़ोन पर ऐप इस्तेमाल करने वाला कोई भी व्यक्ति इस पर डाले गए काम देख सकता है। जब तक आप किसी एक हेल्पर को नहीं चुनते, हेल्परों को सिर्फ़ आपका इलाका दिखता है। पूरा पता, मकान नंबर, लैंडमार्क और फ़ोन नंबर सिर्फ़ उसी हेल्पर को दिखता है जिसे आप चुनते हैं। जब आप कोई काम करने को कहते हैं, तो उस ग्राहक को आपका नाम, आपका दाम, आपकी रेटिंग और आपने अपने बारे में जो लिखा है, वह दिखता है।</string>
     <string name="legal_privacy_s5_title">इंटरनेट का इस्तेमाल</string>
     <string name="legal_privacy_s5_body">ऐप सिर्फ़ GitHub पर अपडेट देखने, OpenStreetMap के मैप लोड करने और आपके फ़ोन पर पता खोजने के लिए इंटरनेट इस्तेमाल करता है।</string>
     <string name="legal_privacy_s6_title">आपके विकल्प</string>
@@ -73,13 +73,13 @@
     <string name="action_save">सेव करें</string>
     <string name="help_title">मदद और आम सवाल</string>
     <string name="help_s1_title">मैं कोई काम कैसे करवाऊँ?</string>
-    <string name="help_s1_body">“मुझे मदद चाहिए” चुनें, काम का प्रकार चुनें, काम बताएँ, कब और कहाँ चाहिए बताएँ, बजट डालें और पोस्ट करें। जो हेल्पर तैयार होंगे, वे “मेरे काम” में दिखेंगे। उनकी जानकारी देखें और एक को चुनें।</string>
+    <string name="help_s1_body">“मुझे मदद चाहिए” चुनें, काम का प्रकार चुनें, काम बताएँ, कब और कहाँ चाहिए बताएँ, बजट डालें और पोस्ट करें। जो हेल्पर तैयार होंगे, वे “मेरे काम” में दिखेंगे। उनकी जानकारी और दाम देखें और एक को चुनें।</string>
     <string name="help_s2_title">मुझे काम कैसे मिलेगा?</string>
-    <string name="help_s2_body">“मुझे काम चाहिए” चुनें, खुले काम देखें और जो काम ठीक लगे उस पर “मुझे करना है” दबाएँ। ग्राहक देखते हैं कि कौन-कौन तैयार है, और चुनते हैं। अगर वे आपको चुनें, तो आपको पता दिखेगा और आप कॉल कर पाएँगे। इसके लिए खाता ज़रूरी है।</string>
+    <string name="help_s2_body">“मुझे काम चाहिए” चुनें, खुले काम देखें और जो काम ठीक लगे उस पर “मुझे करना है” दबाएँ और अपना दाम लिखें। ग्राहक देखते हैं कि कौन-कौन तैयार है, और चुनते हैं। अगर वे आपको चुनें, तो आपको पता दिखेगा और आप कॉल कर पाएँगे। इसके लिए खाता ज़रूरी है।</string>
     <string name="help_s3_title">मेरा काम और पता कौन देख सकता है?</string>
     <string name="help_s3_body">इस प्रीव्यू में सब कुछ इसी फ़ोन पर रहता है, इसलिए आपका काम सिर्फ़ वही लोग देखते हैं जो इस फ़ोन पर ऐप चलाते हैं। आपका पूरा पता और फ़ोन नंबर सिर्फ़ उसी हेल्पर को दिखता है जिसे आप चुनते हैं।</string>
     <string name="help_s4_title">पैसे कैसे दूँ?</string>
-    <string name="help_s4_body">काम पूरा होने पर हेल्पर को सीधे नकद या UPI से पैसे दें। ऐप कभी आपके कार्ड, बैंक या UPI की जानकारी नहीं माँगता।</string>
+    <string name="help_s4_body">काम पूरा होने पर हेल्पर को तय दाम सीधे नकद या UPI से दें। आपके माने बिना दाम नहीं बदल सकता। ऐप कभी आपके कार्ड, बैंक या UPI की जानकारी नहीं माँगता।</string>
     <string name="help_s5_title">मुझे SMS से OTP क्यों नहीं आया?</string>
     <string name="help_s5_body">यह प्रीव्यू अभी SMS नहीं भेजता। कोड स्क्रीन पर ही दिखता है, ताकि आप फिर भी साइन इन कर सकें।</string>
     <string name="help_s6_title">ऐप अपडेट कैसे करूँ?</string>
@@ -764,5 +764,45 @@
     <plurals name="edit_offers_body">
         <item quantity="one">%d हेल्पर ने पुरानी जानकारी पर हाँ कहा था। उन्हें दोबारा हाँ कहना होगा।</item>
         <item quantity="other">%d हेल्पर ने पुरानी जानकारी पर हाँ कहा था। उन्हें दोबारा हाँ कहना होगा।</item>
+    </plurals>
+
+    <!-- Price of a job, and earnings -->
+    <string name="price_agreed">%1$s तय</string>
+    <string name="price_offer_title">आप कितने पैसे लेंगे?</string>
+    <string name="price_offer_body">पूरे काम का दाम लिखें। ग्राहक चुनने से पहले इसे देखेंगे।</string>
+    <string name="price_offer_send">भेजें</string>
+    <string name="price_change_title">नया दाम माँगें</string>
+    <string name="price_change_body">पूरे काम का दाम लिखें। ग्राहक मानेंगे, तभी दाम बदलेगा।</string>
+    <string name="price_change_send">ग्राहक से पूछें</string>
+    <string name="price_now">अभी: %1$s</string>
+    <string name="price_budget">बजट: %1$s</string>
+    <string name="price_field">आपका दाम</string>
+    <string name="price_hint">जैसे 600</string>
+    <string name="price_yours">आपका दाम: %1$s</string>
+    <string name="price_yours_missing">आपने अभी दाम नहीं बताया</string>
+    <string name="price_change_action">दाम बदलें</string>
+    <string name="price_set_action">दाम बताएँ</string>
+    <string name="price_waiting">आपने %1$s माँगे हैं। ग्राहक ने अभी जवाब नहीं दिया।</string>
+    <string name="price_withdraw">नया दाम वापस लें</string>
+    <string name="price_never_agreed">इस काम का दाम तय नहीं हुआ था, इसलिए यह कमाई में नहीं जुड़ा।</string>
+    <string name="paid_action">%1$s मिल गए</string>
+    <string name="paid_note">आपने बताया कि पैसे मिल गए।</string>
+    <string name="paid_undo">अभी पैसे नहीं मिले</string>
+    <string name="earnings_title">कमाई</string>
+    <string name="earnings_note">जो आपने “मिल गए” बताया</string>
+    <string name="earnings_due">%1$s मिलना बाकी</string>
+    <string name="choose_price">दाम: %1$s। आपके माने बिना नहीं बदलेगा।</string>
+    <string name="choose_price_missing">दाम नहीं बताया है। चुनने के बाद वे दाम भेज सकते हैं, जिसे आप मानें या न मानें।</string>
+    <string name="offer_no_price">अभी दाम नहीं बताया</string>
+    <string name="status_price_asked">नया दाम माँगा है</string>
+    <string name="price_asked_title">नया दाम: %1$s</string>
+    <string name="price_asked_body">%1$s ने %2$s की जगह यह दाम माँगा है। आप मानेंगे, तभी बदलेगा।</string>
+    <string name="price_asked_body_first">%1$s ने यह दाम माँगा है। अभी तक कोई दाम तय नहीं हुआ है।</string>
+    <string name="price_asked_accept">%1$s मंज़ूर है</string>
+    <string name="price_asked_keep">%1$s ही रखें</string>
+    <string name="price_asked_decline">मंज़ूर नहीं</string>
+    <plurals name="earnings_unpriced">
+        <item quantity="one">%1$d काम का दाम दर्ज नहीं</item>
+        <item quantity="other">%1$d कामों का दाम दर्ज नहीं</item>
     </plurals>
 </resources>

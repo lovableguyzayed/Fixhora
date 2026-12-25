@@ -516,4 +516,34 @@ class AppDatabaseMigrationTest {
       db.close()
     }
   }
+
+  @Test
+  fun `moving to v8 adds prices and earnings and leaves tasks, offers and accounts as they were`() = runBlocking {
+    createPopulatedDatabase(version = 7)
+    SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+      db.execSQL(
+        "INSERT INTO users (id, fullName, mobile, passwordHash, passwordSalt, preferredLanguage, createdAt) " +
+          "VALUES ('h1', 'Suresh Kumar', '9876500000', 'hash', 'salt', 'en', 1)"
+      )
+    }
+
+    val db = openMigrated()
+    try {
+      assertEquals("Suresh Kumar", db.userDao().findById("h1")?.fullName)
+      val tasks = db.taskDao().getAllPostedTasks().first().associateBy { it.id }
+      assertEquals(setOf(3, 4, 5), tasks.keys)
+      assertEquals("500", tasks.getValue(3).maxBudget)
+      assertEquals("h1", tasks.getValue(3).acceptedByHelperId)
+      // Nobody ever said a price, and the budget is not one.
+      assertTrue(tasks.values.all { it.agreedPrice == null && it.proposedPrice == null })
+      val offers = db.jobOfferDao().observeForTask(5).first()
+      assertEquals(listOf("h1" to null, "h2" to null), offers.map { it.helperId to it.price })
+      assertEquals("On my way", db.chatDao().getMessagesForTask(3).first().single().text)
+
+      db.earningDao().insert(EarningEntity(taskId = 4, helperId = "h1", amount = 600))
+      assertEquals(600, db.earningDao().observeFor("h1").first().single().amount)
+    } finally {
+      db.close()
+    }
+  }
 }

@@ -1,5 +1,6 @@
 package com.example.ui.screens.helper
 
+import com.example.data.room.EarningEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedByHelper
@@ -314,5 +315,24 @@ class TaskFiltersTest {
 
     assertEquals(JobStanding.TAKEN, taken.standingFor("me", offered = false))
     assertEquals(null, listOf(taken, rated).toHelperStats("me").rating)
+  }
+
+  @Test
+  fun `earnings are what was marked as paid, what is still due, and jobs without a price`() {
+    fun done(id: Int, price: Int?, helper: String = "me", owner: String = "someone") =
+      task(id, TaskStatus.COMPLETED).copy(ownerId = owner, acceptedByHelperId = helper, agreedPrice = price)
+    val tasks =
+      listOf(
+        done(1, 500),
+        done(2, 700),
+        done(3, null),
+        done(4, 900, helper = "other"),
+        done(5, 900, owner = "me"),
+        done(6, 900).copy(status = TaskStatus.IN_PROGRESS),
+      )
+    // Job 99 is gone: its customer deleted it.
+    val paid = listOf(EarningEntity(1, "me", 500), EarningEntity(99, "me", 1_000))
+
+    assertEquals(EarningsSummary(received = 1_500, due = 700, unpriced = 1), tasks.earningsSummary("me", paid))
   }
 }

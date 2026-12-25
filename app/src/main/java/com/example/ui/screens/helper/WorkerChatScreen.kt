@@ -28,7 +28,7 @@ import com.example.ui.components.FixTopBar
 import com.example.ui.components.MessageBubble
 import com.example.ui.components.SearchField
 import com.example.ui.components.StatusBadge
-import com.example.ui.format.budgetText
+import com.example.ui.format.priceText
 import com.example.ui.format.relativeTimeText
 import com.example.ui.screens.safety.ReportAction
 import com.example.ui.screens.taskflow.dummyCategories
@@ -183,7 +183,7 @@ fun WorkerChatConversationScreen(
         // phone number stored and no menu to show.
         FixTopBar(
             title = task.descriptionTitle.ifBlank { category?.let { stringResource(it.titleRes) } ?: stringResource(R.string.task_conversation) },
-            subtitle = budgetText(task.minBudget, task.maxBudget),
+            subtitle = priceText(task, showAgreed = task.isTakenBy(viewModel.helperId.collectAsState().value)),
             onBack = onBack,
             backDescription = stringResource(R.string.cd_back_to_chats),
             actions = {

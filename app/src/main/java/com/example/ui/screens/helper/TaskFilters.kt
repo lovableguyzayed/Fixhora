@@ -1,5 +1,6 @@
 package com.example.ui.screens.helper
 
+import com.example.data.room.EarningEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
 import com.example.data.room.declinedHelperIds
@@ -166,6 +167,26 @@ fun List<TaskEntity>.conversations(): List<TaskEntity> =
 fun List<TaskEntity>.conversationsFor(helperId: String, withMessages: Set<Int>): List<TaskEntity> =
   filter { it.isTakenBy(helperId) || (it.isOpenFor(helperId) && it.id in withMessages) }
 
+/**
+ * What a helper's finished jobs came to, in whole rupees. [received] is what they marked as paid and
+ * [due] what was agreed but not yet marked. [unpriced] jobs have no agreed price, so they are counted
+ * and not guessed at from the budget.
+ */
+data class EarningsSummary(val received: Long = 0, val due: Long = 0, val unpriced: Int = 0)
+
+fun List<TaskEntity>.earningsSummary(helperId: String, paid: List<EarningEntity>): EarningsSummary {
+  val paidIds = paid.map { it.taskId }.toSet()
+  val unpaid =
+    filter {
+      it.status == TaskStatus.COMPLETED && it.isTakenBy(helperId) && !it.isOwnedBy(helperId) && it.id !in paidIds
+    }
+  return EarningsSummary(
+    received = paid.sumOf { it.amount.toLong() },
+    due = unpaid.sumOf { (it.agreedPrice ?: 0).toLong() },
+    unpriced = unpaid.count { it.agreedPrice == null },
+  )
+}
+
 /** Counts per status, for the summary row. */
 data class HelperStats(
   val availableNow: Int = 0,
@@ -175,6 +196,7 @@ data class HelperStats(
   val declined: Int = 0,
   /** What customers who confirmed this helper's work said, or null before anyone has. */
   val rating: RatingSummary? = null,
+  val earnings: EarningsSummary = EarningsSummary(),
 ) {
   val activeNow: Int
     get() = accepted + inProgress

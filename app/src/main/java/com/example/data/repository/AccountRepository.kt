@@ -27,7 +27,8 @@ class AccountRepository(
    * as they are; they are the customer's record of work that was done.
    *
    * Blocks go in both directions, and so do the reports this user made. A report somebody else made
-   * about them stays: it is that person's record.
+   * about them stays: it is that person's record. In the same way their own earnings go, and what
+   * another helper was paid for one of their tasks stays with that helper.
    */
   suspend fun deleteAccount(userId: String): List<String> {
     val photos = deleteRows(userId)
@@ -53,10 +54,18 @@ class AccountRepository(
         .filter { it.status.isActiveEngagement }
         .forEach { task ->
           chatDao.deleteMessagesForTask(task.id)
-          taskDao.updateTask(task.copy(status = TaskStatus.SUBMITTED, acceptedByHelperId = null))
+          taskDao.updateTask(
+            task.copy(
+              status = TaskStatus.SUBMITTED,
+              acceptedByHelperId = null,
+              agreedPrice = null,
+              proposedPrice = null,
+            )
+          )
         }
 
       offerDao.deleteByHelper(userId)
+      database.earningDao().deleteByHelper(userId)
       database.safetyDao().deleteBlocksInvolving(userId)
       database.safetyDao().deleteReportsBy(userId)
       database.userDao().deleteById(userId)

@@ -26,6 +26,7 @@ import com.example.ui.components.SettingsButton
 import com.example.ui.components.SkeletonBox
 import com.example.ui.format.posterText
 import com.example.ui.format.ratingText
+import com.example.ui.format.rupees
 import com.example.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,6 +43,7 @@ fun WorkerHomeScreen(
     val stats by viewModel.stats.collectAsState()
     val ownerNames by viewModel.ownerNames.collectAsState()
     val offered by viewModel.offeredTaskIds.collectAsState()
+    val offerPrices by viewModel.offerPrices.collectAsState()
     // Saveable, so coming back from a job does not flash the skeleton and lose the place in the list.
     var isLoading by rememberSaveable { mutableStateOf(true) }
 
@@ -91,6 +93,7 @@ fun WorkerHomeScreen(
                         task = task,
                         posterName = posterText(task.ownerId, ownerNames),
                         offered = task.id in offered,
+                        offerPrice = offerPrices[task.id],
                         onOffer = { onOffer(task) },
                         onWithdraw = { viewModel.withdrawOffer(task) },
                         onDecline = { viewModel.rejectTask(task) },
@@ -108,8 +111,8 @@ fun WorkerHomeScreen(
  * now, and the four stages of the helper's own work beneath it.
  *
  * This replaces a "Performance Overview" card of earnings, a star rating, a response time and
- * three percentage rings, none of which had any data behind them. Payments, ratings and response
- * times are not tracked, so they are not shown.
+ * three percentage rings, none of which had any data behind them. Earnings and ratings are back
+ * because they are real now: what was agreed and marked as paid, and what customers gave.
  */
 @Composable
 fun WorkSummaryGrid(stats: HelperStats) {
@@ -161,7 +164,28 @@ fun WorkSummaryGrid(stats: HelperStats) {
                 modifier = Modifier.weight(1f)
             )
         }
+        EarningsCard(stats.earnings)
     }
+}
+
+/** What the helper noted as received, what is still to come, and the jobs that have no price. */
+@Composable
+private fun EarningsCard(earnings: EarningsSummary) {
+    val lines = listOfNotNull(
+        stringResource(R.string.earnings_note),
+        if (earnings.due > 0) stringResource(R.string.earnings_due, rupees(earnings.due)) else null,
+        if (earnings.unpriced > 0) {
+            pluralStringResource(R.plurals.earnings_unpriced, earnings.unpriced, earnings.unpriced)
+        } else null
+    )
+    BentoStat(
+        value = rupees(earnings.received),
+        label = stringResource(R.string.earnings_title),
+        colors = Bento.Cream,
+        icon = Icons.Default.Payments,
+        caption = lines.joinToString("\n"),
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
@@ -199,6 +223,7 @@ fun WorkerJobCard(
     task: TaskEntity,
     posterName: String,
     offered: Boolean,
+    offerPrice: Int?,
     onOffer: () -> Unit,
     onWithdraw: () -> Unit,
     onDecline: () -> Unit,
@@ -213,6 +238,6 @@ fun WorkerJobCard(
         chatLabel = stringResource(R.string.action_ask_question),
         onOpen = onOpen
     ) { bento ->
-        OpenJobActions(task, offered, bento, onOffer = onOffer, onWithdraw = onWithdraw, onDecline = onDecline)
+        OpenJobActions(task, offered, offerPrice, bento, onOffer = onOffer, onWithdraw = onWithdraw, onDecline = onDecline)
     }
 }

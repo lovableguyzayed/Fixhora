@@ -20,7 +20,12 @@ data class JobOfferEntity(
   val taskId: Int,
   val helperId: String,
   val createdAt: Long = System.currentTimeMillis(),
+  /** Whole rupees this helper asks for. Null only on an offer made before prices were asked for. */
+  val price: Int? = null,
 )
+
+/** What a price can be, in whole rupees. */
+val PRICE_RANGE = 1..9_999_999
 
 /** How many helpers want one task. */
 data class OfferCount(val taskId: Int, val offers: Int)
@@ -51,8 +56,11 @@ interface JobOfferDao {
   )
   fun observeForTask(taskId: Int): Flow<List<JobOfferEntity>>
 
-  @Query("SELECT taskId FROM job_offers WHERE helperId = :helperId")
-  fun observeTaskIdsFor(helperId: String): Flow<List<Int>>
+  @Query("SELECT * FROM job_offers WHERE helperId = :helperId")
+  fun observeBy(helperId: String): Flow<List<JobOfferEntity>>
+
+  @Query("UPDATE job_offers SET price = :price WHERE taskId = :taskId AND helperId = :helperId")
+  suspend fun updatePrice(taskId: Int, helperId: String, price: Int)
 
   /** Counts the same offers [observeForTask] lists. */
   @Query(

@@ -43,9 +43,10 @@ import com.example.ui.components.BentoActionRow
 import com.example.ui.components.BentoCard
 import com.example.ui.components.BentoTag
 import com.example.ui.components.CircleIconButton
-import com.example.ui.format.budgetText
+import com.example.ui.format.priceText
 import com.example.ui.format.publicArea
 import com.example.ui.format.relativeTimeText
+import com.example.ui.format.rupees
 import com.example.ui.format.scheduleText
 import com.example.ui.format.taskLocationText
 import com.example.ui.screens.taskflow.categoryBento
@@ -79,6 +80,8 @@ fun JobBentoCard(
   showFullAddress: Boolean = false,
   /** Whether being chosen could still open the address; if not, the card does not say it will. */
   addressMayOpen: Boolean = true,
+  /** Only for the helper whose job it is: what somebody else agreed on is not theirs to see. */
+  showAgreedPrice: Boolean = false,
   /** Rings the customer; set only once this helper holds the job and the customer has a number. */
   onCall: (() -> Unit)? = null,
   callLabel: String = "",
@@ -199,7 +202,7 @@ fun JobBentoCard(
       )
       Spacer(Modifier.width(Spacing.sm))
       Text(
-        budgetText(task.minBudget, task.maxBudget),
+        priceText(task, showAgreed = showAgreedPrice),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.ExtraBold,
         color = StripInk,
@@ -252,6 +255,8 @@ private fun JobMeta(icon: ImageVector, text: String, colors: BentoColors, emphas
 fun ColumnScope.OpenJobActions(
   task: TaskEntity,
   offered: Boolean,
+  /** What they asked for; null when they have not offered, or did before prices were asked for. */
+  offerPrice: Int?,
   bento: BentoColors,
   onOffer: () -> Unit,
   onWithdraw: () -> Unit,
@@ -262,7 +267,22 @@ fun ColumnScope.OpenJobActions(
     val note =
       // Nobody is behind a sample job, so waiting for its customer would be waiting for ever.
       if (task.ownerId == DemoDataSeeder.DEMO_OWNER_ID) R.string.worker_offer_sent_demo else R.string.worker_offer_sent
+    Text(
+      if (offerPrice != null) stringResource(R.string.price_yours, rupees(offerPrice)) else stringResource(R.string.price_yours_missing),
+      style = MaterialTheme.typography.titleSmall,
+      fontWeight = FontWeight.ExtraBold,
+      color = bento.onFill,
+    )
     Text(stringResource(note), style = MaterialTheme.typography.bodyMedium, color = bento.onFill)
+    Spacer(Modifier.height(Spacing.sm))
+    BentoActionRow {
+      BentoAction(
+        stringResource(if (offerPrice != null) R.string.price_change_action else R.string.price_set_action),
+        onOffer,
+        bento,
+        filled = offerPrice == null,
+      )
+    }
     Spacer(Modifier.height(Spacing.sm))
     BentoActionRow { BentoAction(stringResource(R.string.action_withdraw_offer), onWithdraw, bento, filled = false) }
   } else {

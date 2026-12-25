@@ -22,6 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
       JobOfferEntity::class,
       BlockEntity::class,
       ReportEntity::class,
+      EarningEntity::class,
     ],
   version = AppDatabase.VERSION,
   exportSchema = true,
@@ -38,8 +39,10 @@ abstract class AppDatabase : RoomDatabase() {
 
   abstract fun safetyDao(): SafetyDao
 
+  abstract fun earningDao(): EarningDao
+
   companion object {
-    const val VERSION = 7
+    const val VERSION = 8
 
     const val DATABASE_NAME = "fixhora-database"
 
@@ -231,7 +234,26 @@ abstract class AppDatabase : RoomDatabase() {
         }
       }
 
+    /**
+     * v7 -> v8: the price of a job, and what a helper was paid. Three nullable columns and one new
+     * table; no row that exists is changed. Jobs and offers from before stay without a price, because
+     * nobody ever said one.
+     */
+    val MIGRATION_7_8 =
+      object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL("ALTER TABLE `tasks` ADD COLUMN `agreedPrice` INTEGER")
+          db.execSQL("ALTER TABLE `tasks` ADD COLUMN `proposedPrice` INTEGER")
+          db.execSQL("ALTER TABLE `job_offers` ADD COLUMN `price` INTEGER")
+          db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `earnings` (`taskId` INTEGER NOT NULL, `helperId` TEXT NOT NULL, " +
+              "`amount` INTEGER NOT NULL, `paidAt` INTEGER NOT NULL, PRIMARY KEY(`taskId`, `helperId`))"
+          )
+          db.execSQL("CREATE INDEX IF NOT EXISTS `index_earnings_helperId` ON `earnings` (`helperId`)")
+        }
+      }
+
     /** Every step from the first schema a phone may still have. A new one must be added here. */
-    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
   }
 }

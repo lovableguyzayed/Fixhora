@@ -39,19 +39,19 @@
     <string name="legal_terms_s3_title">Posting and taking jobs</string>
     <string name="legal_terms_s3_body">Describe the work honestly and post only legal work. Helpers offer to do a job and the customer chooses one of them. Agree the price and the time with each other before the work starts.</string>
     <string name="legal_terms_s4_title">Payment</string>
-    <string name="legal_terms_s4_body">FixoraX does not handle money. The customer pays the helper directly, in cash or by UPI, once the work is done.</string>
+    <string name="legal_terms_s4_body">FixoraX does not handle money. The customer pays the helper directly, in cash or by UPI, once the work is done. The price and the earnings in the app are a note of what the two of you entered, not proof of payment.</string>
     <string name="legal_terms_s5_title">Safety</string>
     <string name="legal_terms_s5_body">Never share your password or an OTP. Stop dealing with anyone who behaves badly; you can report and block them in the app. In an emergency, call 112.</string>
     <string name="legal_terms_s6_title">This version</string>
     <string name="legal_terms_s6_body">This build is a preview. Accounts and tasks are kept only on this phone, OTP codes are not sent by SMS, and the app is provided as it is, without any guarantee.</string>
     <string name="legal_privacy_s1_title">What is stored</string>
-    <string name="legal_privacy_s1_body">Your name and mobile number, and your email if you give it. Also the tasks you post, their photos and addresses, your chat messages, and whom you have blocked or reported. A report keeps a copy of the chat it is about.</string>
+    <string name="legal_privacy_s1_body">Your name and mobile number, and your email if you give it. Also the tasks you post, their photos and addresses, your chat messages, the prices you give or agree to, what you mark as received, and whom you have blocked or reported. A report keeps a copy of the chat it is about.</string>
     <string name="legal_privacy_s2_title">Where it is kept</string>
     <string name="legal_privacy_s2_body">Everything stays in the app\'s private storage on this phone. Nothing is sent to a FixoraX server; there is none yet. Before an update changes how it is stored, the app keeps a copy of it here, which can for a time still hold details it no longer asks for; deleting an account deletes these copies. Uninstalling the app deletes it all. The exception is a copy you save yourself in Profile &amp; settings: it holds everything in the app on this phone, locked with a password you choose, and stays where you put it until you delete it.</string>
     <string name="legal_privacy_s3_title">Location</string>
     <string name="legal_privacy_s3_body">With your permission the app reads your location to fill in a task\'s address and to show jobs on the map. To do this it uses your phone\'s address lookup and OpenStreetMap\'s map tiles.</string>
     <string name="legal_privacy_s4_title">Who can see what</string>
-    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Helpers see only your area until you choose one of them. Your full address, house number, landmark and phone number are shown only to the helper you choose. When you offer to do a job, its customer sees your name, your ratings and what you wrote about yourself.</string>
+    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Helpers see only your area until you choose one of them. Your full address, house number, landmark and phone number are shown only to the helper you choose. When you offer to do a job, its customer sees your name, your price, your ratings and what you wrote about yourself.</string>
     <string name="legal_privacy_s5_title">Internet use</string>
     <string name="legal_privacy_s5_body">The app goes online only to check for updates on GitHub, to load OpenStreetMap map tiles, and for address search on your phone.</string>
     <string name="legal_privacy_s6_title">Your choices</string>
@@ -83,13 +83,13 @@
     <string name="action_save">Save</string>
     <string name="help_title">Help &amp; questions</string>
     <string name="help_s1_title">How do I get a job done?</string>
-    <string name="help_s1_body">Choose “I need help”, pick the kind of work, describe it, say when and where, add a budget and post it. Helpers who can do it show up in My tasks. See who they are and choose one.</string>
+    <string name="help_s1_body">Choose “I need help”, pick the kind of work, describe it, say when and where, add a budget and post it. Helpers who can do it show up in My tasks. See who they are and what they charge, and choose one.</string>
     <string name="help_s2_title">How do I find work?</string>
-    <string name="help_s2_body">Choose “I want to help”, look through the open jobs and tap “I can do it” on one that suits you. The customer sees who is offering and chooses. If they choose you, you see the address and can call. You need an account for this.</string>
+    <string name="help_s2_body">Choose “I want to help”, look through the open jobs and tap “I can do it” on one that suits you and give your price. The customer sees who is offering and chooses. If they choose you, you see the address and can call. You need an account for this.</string>
     <string name="help_s3_title">Who can see my task and address?</string>
     <string name="help_s3_body">In this preview everything stays on this phone, so only people using the app on this phone see your task. Your full address and phone number are shown only to the helper you choose.</string>
     <string name="help_s4_title">How do I pay?</string>
-    <string name="help_s4_body">Pay the helper directly, in cash or by UPI, once the work is done. The app never asks for your card, bank or UPI details.</string>
+    <string name="help_s4_body">Pay the helper the agreed price directly, in cash or by UPI, once the work is done. The price can change only if you agree. The app never asks for your card, bank or UPI details.</string>
     <string name="help_s5_title">Why did I not get an OTP by SMS?</string>
     <string name="help_s5_body">This preview does not send SMS yet. The code is shown on the screen instead, so you can still sign in.</string>
     <string name="help_s6_title">How do I update the app?</string>
@@ -777,5 +777,45 @@
     <plurals name="edit_offers_body">
         <item quantity="one">%d helper said yes to the task as it was. They will have to offer again.</item>
         <item quantity="other">%d helpers said yes to the task as it was. They will have to offer again.</item>
+    </plurals>
+
+    <!-- Price of a job, and earnings -->
+    <string name="price_agreed">%1$s agreed</string>
+    <string name="price_offer_title">What is your price?</string>
+    <string name="price_offer_body">The price for the whole job. The customer sees it before choosing.</string>
+    <string name="price_offer_send">Send offer</string>
+    <string name="price_change_title">Ask for a new price</string>
+    <string name="price_change_body">The price for the whole job. It changes only if the customer agrees.</string>
+    <string name="price_change_send">Ask the customer</string>
+    <string name="price_now">Now: %1$s</string>
+    <string name="price_budget">Budget: %1$s</string>
+    <string name="price_field">Your price</string>
+    <string name="price_hint">e.g. 600</string>
+    <string name="price_yours">Your price: %1$s</string>
+    <string name="price_yours_missing">You have not given a price yet</string>
+    <string name="price_change_action">Change the price</string>
+    <string name="price_set_action">Set a price</string>
+    <string name="price_waiting">You asked for %1$s. The customer has not answered yet.</string>
+    <string name="price_withdraw">Take back the new price</string>
+    <string name="price_never_agreed">No price was agreed for this job, so it is not in your earnings.</string>
+    <string name="paid_action">I received %1$s</string>
+    <string name="paid_note">You marked this as paid.</string>
+    <string name="paid_undo">Not paid yet</string>
+    <string name="earnings_title">Earnings</string>
+    <string name="earnings_note">What you marked as received</string>
+    <string name="earnings_due">%1$s still to come</string>
+    <string name="choose_price">Price: %1$s. It changes only if you agree.</string>
+    <string name="choose_price_missing">No price given. Once chosen, they can send you one to agree to.</string>
+    <string name="offer_no_price">No price given yet</string>
+    <string name="status_price_asked">New price asked</string>
+    <string name="price_asked_title">New price: %1$s</string>
+    <string name="price_asked_body">%1$s asks for this instead of %2$s. Nothing changes unless you agree.</string>
+    <string name="price_asked_body_first">%1$s asks for this. No price has been agreed yet.</string>
+    <string name="price_asked_accept">Agree to %1$s</string>
+    <string name="price_asked_keep">Keep %1$s</string>
+    <string name="price_asked_decline">Do not agree</string>
+    <plurals name="earnings_unpriced">
+        <item quantity="one">%1$d job has no price recorded</item>
+        <item quantity="other">%1$d jobs have no price recorded</item>
     </plurals>
 </resources>

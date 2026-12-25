@@ -114,6 +114,7 @@ fun CustomerFlowContainer(
       onFindAnotherHelper = viewModel::findAnotherHelper,
       offers = offers,
       onChooseHelper = viewModel::chooseHelper,
+      onAnswerPrice = viewModel::answerPrice,
       onReportHelper = { helperId -> reporting = viewModel.safetyTarget(helperId) },
       onEditTask = { form = TaskFormPurpose.Edit(task.id) },
       onPostAgain = { form = TaskFormPurpose.Again(task.id) },

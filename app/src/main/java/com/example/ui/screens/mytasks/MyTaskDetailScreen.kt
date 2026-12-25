@@ -76,7 +76,6 @@ import com.example.ui.components.InitialsAvatar
 import com.example.ui.components.MessageBubble
 import com.example.ui.components.PillChip
 import com.example.ui.format.awaitsCustomerConfirmation
-import com.example.ui.format.budgetText
 import com.example.ui.format.canBePostedAgain
 import com.example.ui.format.customerStatusDetail
 import com.example.ui.format.customerStatusLabel
@@ -84,8 +83,10 @@ import com.example.ui.format.hasAssignedHelper
 import com.example.ui.format.isCancellableByCustomer
 import com.example.ui.format.isDeletableByCustomer
 import com.example.ui.format.label
+import com.example.ui.format.priceText
 import com.example.ui.format.ratingText
 import com.example.ui.format.relativeTimeText
+import com.example.ui.format.rupees
 import com.example.ui.format.scheduleText
 import com.example.ui.format.taskLocationText
 import com.example.ui.screens.safety.ReportAction
@@ -123,7 +124,8 @@ fun MyTaskDetailScreen(
   onReopenTask: () -> Unit = {},
   onFindAnotherHelper: () -> Unit = {},
   offers: List<InterestedHelper> = emptyList(),
-  onChooseHelper: (helperId: String) -> Unit = {},
+  onChooseHelper: (helperId: String, price: Int?) -> Unit = { _, _ -> },
+  onAnswerPrice: (price: Int, accept: Boolean) -> Unit = { _, _ -> },
   onReportHelper: (helperId: String) -> Unit = {},
   onEditTask: () -> Unit = {},
   onPostAgain: () -> Unit = {},
@@ -151,13 +153,22 @@ fun MyTaskDetailScreen(
       text = {
         // A guest has given no number, so there is none to say will be shown.
         val guest = task.ownerId == TaskEntity.GUEST_OWNER_ID
-        Text(stringResource(if (guest) R.string.choose_body_guest else R.string.choose_body))
+        Column {
+          Text(
+            chosen.price?.let { stringResource(R.string.choose_price, rupees(it)) }
+              ?: stringResource(R.string.choose_price_missing),
+            color = colors.textPrimary,
+            fontWeight = FontWeight.SemiBold,
+          )
+          Spacer(Modifier.height(Spacing.sm))
+          Text(stringResource(if (guest) R.string.choose_body_guest else R.string.choose_body))
+        }
       },
       confirmButton = {
         TextButton(
           onClick = {
             choosing = null
-            onChooseHelper(chosen.helperId)
+            onChooseHelper(chosen.helperId, chosen.price)
           }
         ) {
           Text(stringResource(R.string.choose_confirm), color = colors.primary, fontWeight = FontWeight.SemiBold)
@@ -281,6 +292,18 @@ fun MyTaskDetailScreen(
         verticalArrangement = Arrangement.Top,
         contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
       ) {
+        val proposed = task.proposedPrice
+        if (proposed != null && showHelper) {
+          item(key = "price") {
+            PriceProposalCard(
+              helperName = helper?.name,
+              agreed = task.agreedPrice,
+              proposed = proposed,
+              onAnswer = { accept -> onAnswerPrice(proposed, accept) },
+              modifier = Modifier.padding(top = Spacing.sm),
+            )
+          }
+        }
         if (awaitsCustomerConfirmation(task)) {
           item(key = "confirm") {
             ConfirmCompletionCard(
@@ -326,6 +349,7 @@ fun MyTaskDetailScreen(
         items(openOffers.asReversed(), key = { "offer-" + it.helperId }) { offer ->
           OfferCard(
             helper = offer.profile,
+            price = offer.price,
             onChoose = { choosing = offer.helperId },
             onReport = { onReportHelper(offer.helperId) },
             modifier = Modifier.padding(bottom = Spacing.sm),
@@ -452,6 +476,7 @@ private fun HelperFacts(helper: AssignedHelper?) {
 @Composable
 private fun OfferCard(
   helper: AssignedHelper,
+  price: Int?,
   onChoose: () -> Unit,
   onReport: () -> Unit,
   modifier: Modifier = Modifier,
@@ -477,6 +502,12 @@ private fun OfferCard(
       Spacer(Modifier.height(Spacing.sm))
       Text(about, style = MaterialTheme.typography.bodyMedium, color = bento.onFillSecondary)
     }
+    Spacer(Modifier.height(Spacing.sm))
+    if (price != null) {
+      Text(rupees(price), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = bento.onFill)
+    } else {
+      Text(stringResource(R.string.offer_no_price), style = MaterialTheme.typography.bodyMedium, color = bento.onFill)
+    }
     Spacer(Modifier.height(Spacing.md))
     BentoActionRow { BentoAction(stringResource(R.string.action_choose_helper), onChoose, bento, filled = true) }
     ReportAction(
@@ -485,6 +516,48 @@ private fun OfferCard(
       tint = bento.onFillSecondary,
       modifier = Modifier.align(Alignment.End),
     )
+  }
+}
+
+/** The helper asks for another price. Nothing changes until the customer says so. */
+@Composable
+private fun PriceProposalCard(
+  helperName: String?,
+  agreed: Int?,
+  proposed: Int,
+  onAnswer: (accept: Boolean) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val bento = Bento.Sun
+  val name = helperName ?: stringResource(R.string.helper_fallback_name)
+  BentoCard(colors = bento, modifier = modifier.fillMaxWidth()) {
+    Text(
+      stringResource(R.string.price_asked_title, rupees(proposed)),
+      style = MaterialTheme.typography.titleLarge,
+      fontWeight = FontWeight.ExtraBold,
+      color = bento.onFill,
+    )
+    Spacer(Modifier.height(Spacing.xs))
+    Text(
+      if (agreed != null) stringResource(R.string.price_asked_body, name, rupees(agreed))
+      else stringResource(R.string.price_asked_body_first, name),
+      style = MaterialTheme.typography.bodyMedium,
+      color = bento.onFillSecondary,
+    )
+    Spacer(Modifier.height(Spacing.md))
+    BentoActionRow {
+      BentoAction(stringResource(R.string.price_asked_accept, rupees(proposed)), { onAnswer(true) }, bento, filled = true)
+    }
+    Spacer(Modifier.height(Spacing.sm))
+    BentoActionRow {
+      BentoAction(
+        if (agreed != null) stringResource(R.string.price_asked_keep, rupees(agreed))
+        else stringResource(R.string.price_asked_decline),
+        { onAnswer(false) },
+        bento,
+        filled = false,
+      )
+    }
   }
 }
 
@@ -666,6 +739,7 @@ private fun TaskSummary(
       BentoTag(
         text =
           when {
+            task.proposedPrice != null -> stringResource(R.string.status_price_asked)
             awaitsCustomerConfirmation(task) -> stringResource(R.string.status_confirm_needed)
             offers > 0 -> pluralStringResource(R.plurals.offers_ready, offers, offers)
             else -> customerStatusLabel(task.status)
@@ -722,7 +796,7 @@ private fun TaskSummary(
       Text(text = it, style = MaterialTheme.typography.bodyMedium, color = bento.onFillSecondary)
     }
     Text(
-      text = budgetText(task.minBudget, task.maxBudget),
+      text = priceText(task),
       style = MaterialTheme.typography.titleMedium,
       fontWeight = FontWeight.ExtraBold,
       color = bento.onFill,
