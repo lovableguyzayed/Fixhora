@@ -72,17 +72,17 @@ fun RoleSelectionScreen(onRoleSelected: (String) -> Unit) {
                 // Branding Area
                 Image(
                     painter = painterResource(id = R.drawable.img_logo),
-                    contentDescription = "FixoraX Logo",
+                    contentDescription = "Fixhora Logo",
                     modifier = Modifier.size(120.dp),
                     contentScale = ContentScale.Fit
                 )
 
                 val appName = buildAnnotatedString {
                     withStyle(style = SpanStyle(color = BluePrimary, fontStyle = FontStyle.Italic)) {
-                        append("Fixora")
+                        append("Fix")
                     }
-                    withStyle(style = SpanStyle(color = OrangeSecondary, fontStyle = FontStyle.Italic, fontSize = 56.sp)) {
-                        append("X")
+                    withStyle(style = SpanStyle(color = OrangeSecondary, fontStyle = FontStyle.Italic)) {
+                        append("hora")
                     }
                 }
                 Text(

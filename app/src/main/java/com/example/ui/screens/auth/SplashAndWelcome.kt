@@ -50,7 +50,7 @@ fun SplashScreen(onSplashComplete: () -> Unit) {
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_logo),
-                contentDescription = "FixoraX Logo",
+                contentDescription = "Fixhora Logo",
                 modifier = Modifier
                     .size(120.dp)
                     .alpha(alpha.value)
@@ -58,10 +58,10 @@ fun SplashScreen(onSplashComplete: () -> Unit) {
             Text(
                 text = buildAnnotatedString {
                     withStyle(style = SpanStyle(color = BluePrimary, fontStyle = FontStyle.Italic)) {
-                        append("Fixora")
+                        append("Fix")
                     }
-                    withStyle(style = SpanStyle(color = OrangeSecondary, fontStyle = FontStyle.Italic, fontSize = 48.sp)) {
-                        append("X")
+                    withStyle(style = SpanStyle(color = OrangeSecondary, fontStyle = FontStyle.Italic)) {
+                        append("hora")
                     }
                 },
                 fontSize = 40.sp,
@@ -114,10 +114,10 @@ fun WelcomeScreen(
                     append("Welcome to ")
                 }
                 withStyle(style = SpanStyle(color = BluePrimary, fontStyle = FontStyle.Italic)) {
-                    append("Fixora")
+                    append("Fix")
                 }
-                withStyle(style = SpanStyle(color = OrangeSecondary, fontStyle = FontStyle.Italic, fontSize = 42.sp)) {
-                    append("X")
+                withStyle(style = SpanStyle(color = OrangeSecondary, fontStyle = FontStyle.Italic)) {
+                    append("hora")
                 }
             },
             fontSize = 32.sp,
