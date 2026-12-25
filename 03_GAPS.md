@@ -51,6 +51,6 @@ Listed so the boundary is explicit. The plan, and what the owner has to set up f
 | Item | State |
 | :--- | :--- |
 | Debug channel | **Working.** Every push publishes a debug-signed APK; the app updates itself from it. |
-| Release channel | **Not enabled.** Needs `./scripts/make-release-keystore.sh` run by the owner and four repository secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. Until then CI builds and publishes the debug APK only. |
+| Release channel | **Ready, waiting for the owner's key.** See `08_RELEASE_KEY.md`: a key made on their own computer and two repository secrets. Until then CI builds the release APK with a throwaway key to prove that it builds, and publishes the debug APK only. |
 | Play Store | **Not viable yet**, and not only for signing: i18n, a privacy policy, and a data-safety declaration for the location permission are all prerequisites. |
 | ProGuard / R8 | `isMinifyEnabled = false`. Turning it on needs Room and Compose keep rules verified on a device first. |

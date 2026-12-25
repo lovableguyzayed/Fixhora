@@ -28,6 +28,8 @@ older one without being refused.
 | A9 | Let it finish | The system installer opens by itself | |
 | A10 | Confirm the install | App reopens; footer shows the **higher** version | |
 | A11 | **After updating, sign in state and posted tasks** | Still there. An update must not wipe data. Only an uninstall does, and then a saved copy (section G) brings it back | |
+| A12 | Once the release key exists: install `fixhora-<version>.apk` next to the debug app | Both are there, as **FixoraX** and **FixoraX (Debug)**, each with its own data | |
+| A13 | In **FixoraX**, take the next update from inside the app | It installs over the old one and nothing is lost. The first time this channel is updated | |
 | A12 | Turn airplane mode on and tap the version footer | "No internet connection", with **Open releases** offered — not a silent failure | |
 | A13 | If you still have a device carrying a **pre-Batch-1** database (a build from before accounts existed), install the current APK over it | Launches, and old tasks are still listed. This is the one thing `AppDatabaseMigrationTest` cannot prove — it tests the migration, not this device's actual stored file | |
 
@@ -158,4 +160,4 @@ Do not file these:
 - **No distance on job cards.** Showing "2.5 km away" needs the worker's own position tracked, which it is not. The address is shown instead.
 - **No ratings, bidding or payments.** Removed rather than faked.
 - **Hindi is a stored preference only.** No string is translated yet.
-- **Release channel not enabled.** Only debug-signed APKs are published until the four signing secrets exist.
+- **Release channel not enabled.** Only debug-signed APKs are published until the owner's key exists (`08_RELEASE_KEY.md`).

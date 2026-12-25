@@ -1,5 +1,22 @@
 # Changelog
 
+## Batch 23 — Ready for the owner's signing key
+
+Number 6 of the owner's second review, second half. Nothing in the app changes. The key itself is made
+by the owner, on their own computer, and is not part of this.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| `scripts/make-release-keystore.ps1`, a key script for Windows, and the one for a Mac or Linux rewritten to match. They lead through every step, put the key where it can be backed up, and never make a second one | The old script needed bash, printed the whole key on the screen, and passed the password as an argument that other programs can see. | The Windows one was run with PowerShell 7 on Linux, not on Windows. |
+| Two secrets to add instead of four | The other two always had the same values. A key set up the old way still works. | None. |
+| CI checks the key in the first minute and says which secret to fix | A mistyped secret failed after ten minutes with a stack trace, for someone who is not a programmer. | A wrong secret still stops every release, the debug one too, until it is fixed. |
+| CI can refuse any key but the first (`keystore/release-fingerprint.txt`, added after the first real release) | An app signed with another key can never update the one on people's phones. | None until the file exists. |
+| Without a key, CI builds the release APK with a throwaway one and deletes it | That build has checks of its own and had never run in CI. | CI takes longer. |
+| Release notes say which of the two APKs is the app | They sit side by side with similar names. | None. |
+| The certificate names only FixoraX, no longer a city | It is public in every APK and can never be changed. | None: no key had been made. |
+
+**No schema change, no change to the app.**
+
 ## Batch 22 — A copy of the data
 
 Step 5 of the owner's second review (number 6, first half). The second half, a release signed with the

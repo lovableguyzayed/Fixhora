@@ -5,8 +5,12 @@ name: Build APK
 # Two channels, both updatable:
 #   debug   - always built, no secrets needed. Signed with the committed debug key, so every
 #             build from any machine updates the last. Installs as "FixoraX (Debug)".
-#   release - built only once the RELEASE_KEYSTORE_BASE64 secret exists. Signed with the private
-#             key, and the channel intended for real distribution.
+#   release - published only once the RELEASE_KEYSTORE_BASE64 secret exists. Signed with the private
+#             key, and the channel intended for real distribution. Until then it is built with a
+#             key that is thrown away, so that it is known to build on the day the real one arrives.
+#
+# The key needs two secrets, RELEASE_KEYSTORE_BASE64 and RELEASE_KEYSTORE_PASSWORD. How to make it is
+# in 08_RELEASE_KEY.md.
 
 on:
   push:
@@ -38,6 +42,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      # Before anything slow: a secret that was pasted wrongly should be known in a minute.
+      - name: Check the release key
+        id: keystore
+        if: env.HAS_RELEASE_KEY == 'true'
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          ./scripts/check-release-key.sh "$RUNNER_TEMP/signing/release.jks"
+          echo "path=$RUNNER_TEMP/signing/release.jks" >> "$GITHUB_OUTPUT"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -173,24 +189,31 @@ jobs:
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
 
-      - name: Decode release keystore
-        id: keystore
-        if: env.HAS_RELEASE_KEY == 'true'
-        env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/signing"
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing/release.jks"
-          echo "path=$RUNNER_TEMP/signing/release.jks" >> "$GITHUB_OUTPUT"
-
       - name: Build release APK
         if: env.HAS_RELEASE_KEY == 'true'
         env:
           RELEASE_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          # The key script always uses this name, and one password for both.
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || 'fixhora' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
+
+      # The release build has checks of its own, which the debug build never runs. Nothing signed here
+      # may ever be published: no later build could update it.
+      - name: Try the release build with a throwaway key
+        if: env.HAS_RELEASE_KEY != 'true'
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/throwaway.jks
+          RELEASE_KEYSTORE_PASSWORD: throwaway
+          RELEASE_KEY_ALIAS: throwaway
+          RELEASE_KEY_PASSWORD: throwaway
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -storetype PKCS12 -keystore "$RELEASE_KEYSTORE_PATH" -alias throwaway \
+            -keyalg RSA -keysize 2048 -validity 1 -storepass throwaway -dname "CN=Never published"
+          ./gradlew assembleRelease --stacktrace
+          rm -rf app/build/outputs/apk/release "$RELEASE_KEYSTORE_PATH"
 
       - name: Collect and verify APKs
         run: |
@@ -230,17 +253,21 @@ jobs:
           TAG="v$VERSION"
 
           if [ "$HAS_RELEASE_KEY" = "true" ]; then
-            SIGNING_NOTE="Signed with the project release key."
+            WHICH_APK="**To install FixoraX, download \`fixhora-$VERSION.apk\` below** and open it on your phone.
+
+          The file ending in \`-debug.apk\` is the old preview with sample jobs, a separate app. It is here
+          for phones that already have it. To move from it, save your data there (Profile & settings →
+          Save or bring back your data), install FixoraX, and bring the file back on the same page."
           else
-            SIGNING_NOTE="Debug-signed build. The release key is not configured yet — see README."
+            WHICH_APK="Download the .apk below on your phone and open it to install.
+
+          Debug-signed build. The release key is not configured yet, see 08_RELEASE_KEY.md."
           fi
 
           NOTES=$(cat <<EOF
           Version $VERSION (versionCode $VERSION_CODE)
 
-          Download the .apk below on your phone and open it to install.
-
-          $SIGNING_NOTE
+          $WHICH_APK
 
           Tests: $TEST_SUMMARY
 

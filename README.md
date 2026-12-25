@@ -12,6 +12,7 @@ single source of truth, so both roles work on one phone and nothing is synced to
 
 Every push builds a signed APK and publishes it to
 [**Releases**](../../releases). Open that page on your phone, download the `.apk`, and tap it.
+If there are two, `fixhora-<version>.apk` is the app and the one ending in `-debug.apk` the preview.
 
 Android will ask you to allow installing from your browser the first time. That is expected for
 any app that does not come from the Play Store.
@@ -91,23 +92,21 @@ To pin a build: `./gradlew assembleRelease -PversionCode=250`.
 
 ## Release signing
 
-The release key is **not** in this repository. It lives in GitHub Actions secrets.
-
-To set it up (once):
-
-```bash
-./scripts/make-release-keystore.sh
-```
-
-It generates `fixhora-release.jks` and prints the four values to add under
-**Settings → Secrets and variables → Actions**:
+The release key is **not** in this repository. Its owner makes it on their own computer, once, and
+stores it in GitHub Actions secrets. [08_RELEASE_KEY.md](08_RELEASE_KEY.md) is the step-by-step guide
+(in Hinglish); the scripts are `scripts/make-release-keystore.ps1` for Windows and
+`scripts/make-release-keystore.sh` for a Mac or Linux.
 
 | Secret | What |
 | :-- | :-- |
-| `RELEASE_KEYSTORE_BASE64` | the keystore, base64-encoded |
-| `RELEASE_KEYSTORE_PASSWORD` | the password you chose |
-| `RELEASE_KEY_ALIAS` | `fixhora` |
-| `RELEASE_KEY_PASSWORD` | the same password |
+| `RELEASE_KEYSTORE_PASSWORD` | the password chosen for the key |
+| `RELEASE_KEYSTORE_BASE64` | the keystore, base64-encoded. Add it last: it switches the release channel on |
+
+`RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are needed only for a key made some other way.
+
+`scripts/check-release-key.sh` checks both at the start of every build and says what to fix. Once
+`keystore/release-fingerprint.txt` exists, it also refuses any key but that one. Without the secrets,
+CI builds the release APK with a throwaway key, to know that it builds, and publishes only the debug one.
 
 **Back up the `.jks` file privately.** If it is lost, no future build can update an installed
 app — you would have to ship under a new application id and every user would reinstall from
