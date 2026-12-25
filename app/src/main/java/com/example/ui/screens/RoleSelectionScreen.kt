@@ -147,6 +147,18 @@ fun RoleSelectionScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(Spacing.md))
+            // The app opens past this screen from now on, so the way back to it is said here.
+            Text(
+                text = stringResource(R.string.role_remembered),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.xl)
+            )
+
             Spacer(modifier = Modifier.height(Spacing.xl))
 
             // Makes the session visible: without it there was no way to tell whether the app

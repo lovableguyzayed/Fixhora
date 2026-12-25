@@ -95,6 +95,7 @@
     <string name="role_worker_title">मुझे काम चाहिए</string>
     <string name="role_worker_description">काम खोजें और दूसरों की मदद करके कमाएं।</string>
     <string name="role_get_started">शुरू करें</string>
+    <string name="role_remembered">अगली बार ऐप सीधे आपकी चुनी हुई भूमिका में खुलेगा। बदलने के लिए सबसे ऊपर वापस वाला तीर दबाएँ।</string>
     <string name="cd_selected">चुना गया</string>
     <string name="signed_in_as">साइन इन: %1$s</string>
     <string name="action_sign_out">साइन आउट</string>

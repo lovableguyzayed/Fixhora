@@ -35,7 +35,6 @@ import com.example.ui.components.LanguagePicker
 import com.example.ui.components.WorkerArtAspect
 import com.example.ui.screens.legal.LegalDocument
 import com.example.ui.theme.*
-import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(onSplashComplete: () -> Unit) {
@@ -44,9 +43,9 @@ fun SplashScreen(onSplashComplete: () -> Unit) {
     LaunchedEffect(Unit) {
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing)
         )
-        delay(1200)
+        // No pause after it: this is seen on every launch, by people who came for something else.
         onSplashComplete()
     }
 

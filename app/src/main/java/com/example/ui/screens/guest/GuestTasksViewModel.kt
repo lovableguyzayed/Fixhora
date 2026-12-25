@@ -29,6 +29,28 @@ sealed interface GuestTasksPrompt {
   data class Moved(val userId: String, val count: Int) : GuestTasksPrompt
 }
 
+/** What [userId] still has to be asked or told, or null. The app also checks this before it opens. */
+internal fun guestTasksPrompt(
+  taskRepository: TaskRepository,
+  sessionManager: SessionManager,
+  userId: String,
+): Flow<GuestTasksPrompt?> =
+  combine(
+    taskRepository.guestTasksFor(userId),
+    taskRepository.tasksForOwner(userId),
+    sessionManager.guestTaskAnswers(userId),
+  ) { guestTasks, ownTasks, answers ->
+    // Counted from the tasks themselves: if the app was closed after noting the ids but before
+    // moving anything, there is nothing to report and the question is asked again.
+    val moved = ownTasks.count { it.id in answers.moved }
+    val unanswered = guestTasks.filterNot { it.id in answers.declined }
+    when {
+      moved > 0 -> GuestTasksPrompt.Moved(userId, moved)
+      unanswered.isNotEmpty() -> GuestTasksPrompt.Ask(userId, unanswered)
+      else -> null
+    }
+  }
+
 /**
  * Tasks posted as a guest used to vanish from "My tasks" the moment their owner made an account.
  *
@@ -52,21 +74,8 @@ class GuestTasksViewModel(
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
   private fun promptFor(userId: String): Flow<GuestTasksPrompt?> =
-    combine(
-      taskRepository.guestTasksFor(userId),
-      taskRepository.tasksForOwner(userId),
-      sessionManager.guestTaskAnswers(userId),
-      isPutOff,
-    ) { guestTasks, ownTasks, answers, later ->
-      // Counted from the tasks themselves: if the app was closed after noting the ids but before
-      // moving anything, there is nothing to report and the question is asked again.
-      val moved = ownTasks.count { it.id in answers.moved }
-      val unanswered = guestTasks.filterNot { it.id in answers.declined }
-      when {
-        moved > 0 -> GuestTasksPrompt.Moved(userId, moved)
-        unanswered.isNotEmpty() && !later -> GuestTasksPrompt.Ask(userId, unanswered)
-        else -> null
-      }
+    combine(guestTasksPrompt(taskRepository, sessionManager, userId), isPutOff) { prompt, later ->
+      prompt.takeUnless { later && it is GuestTasksPrompt.Ask }
     }
 
   /** Exactly the tasks that were shown become theirs, along with a form they had not finished. */

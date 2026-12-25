@@ -44,7 +44,7 @@ older one without being refused.
 | B7 | Sign out, sign in with the **wrong** password | "Incorrect mobile number or password". Still on the sign-in screen | |
 | B8 | Sign in correctly | Role selection, greeting your name | |
 | B9 | Press **Back** here | App exits. It must **not** return to the sign-in form | |
-| B10 | Force-stop the app and reopen | Straight to role selection, still signed in — no splash-to-welcome bounce | |
+| B10 | Force-stop the app and reopen | Straight to the role you used last, still signed in. Back leads to role selection | |
 
 ## C. Posting a task (customer)
 

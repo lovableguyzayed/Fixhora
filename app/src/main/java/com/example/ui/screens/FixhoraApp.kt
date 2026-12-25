@@ -35,6 +35,7 @@ import com.example.ui.screens.auth.SplashScreen
 import com.example.ui.screens.auth.WelcomeScreen
 import com.example.ui.screens.guest.GuestTasksDialog
 import com.example.ui.screens.guest.GuestTasksViewModel
+import com.example.ui.screens.guest.guestTasksPrompt
 import com.example.ui.screens.helper.HelperFlowContainer
 import com.example.ui.screens.helper.HelperViewModel
 import com.example.ui.screens.legal.LegalDocument
@@ -48,6 +49,7 @@ import com.example.ui.screens.settings.SettingsViewModel
 import com.example.ui.screens.update.UpdateDialog
 import com.example.ui.screens.update.UpdateViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed class Screen(val route: String) {
@@ -129,7 +131,7 @@ fun FixhoraApp() {
 }
 
 @Composable
-private fun AppNavHost(
+internal fun AppNavHost(
   navController: NavHostController,
   application: FixhoraApplication,
   scope: CoroutineScope,
@@ -142,12 +144,18 @@ private fun AppNavHost(
   ) {
     composable(Screen.Splash.route) {
       SplashRoute(
-        // A signed-in user is never bounced through the welcome screen on every launch.
         resolveStart = {
           val session = application.sessionManager.current()
-          if (session.isSignedIn) Screen.RoleSelection.route else Screen.Welcome.route
+          val guestTasksWaiting =
+            session.userId?.let { userId ->
+              guestTasksPrompt(application.taskRepository, application.sessionManager, userId).first()
+            } != null
+          startStack(session, guestTasksWaiting)
         },
-        onReady = { route -> navController.navigateClearingBackStack(route) },
+        onReady = { routes ->
+          navController.navigateClearingBackStack(routes.first())
+          routes.drop(1).forEach { navController.navigate(it) }
+        },
       )
     }
 
@@ -284,10 +292,7 @@ private fun AppNavHost(
         },
         onRoleSelected = { role ->
           scope.launch { application.sessionManager.setActiveRole(role) }
-          when (role) {
-            UserRole.CUSTOMER -> navController.navigate(Screen.TaskFlow.route)
-            UserRole.HELPER -> navController.navigate(Screen.HelperFlow.route)
-          }
+          navController.navigate(role.homeRoute())
         },
       )
 
@@ -399,6 +404,32 @@ private fun AppNavHost(
 private fun authViewModel(application: FixhoraApplication): AuthViewModel =
   viewModel(factory = AuthViewModel.Factory(application.userRepository, application.sessionManager))
 
+private fun UserRole.homeRoute(): String =
+  when (this) {
+    UserRole.CUSTOMER -> Screen.TaskFlow.route
+    UserRole.HELPER -> Screen.HelperFlow.route
+  }
+
+/**
+ * The screens the app opens with, the visible one last.
+ *
+ * The role used to be asked on every launch although it was stored, so seeing your own jobs took
+ * three taps. The screens that would have led there still lie underneath: "back" on a role's first
+ * screen is how the role is changed.
+ *
+ * [guestTasksWaiting] keeps a signed-in user on the role choice, because that is the screen that asks
+ * whose the tasks posted without an account are. Opened past it, they would never be asked.
+ */
+internal fun startStack(session: Session, guestTasksWaiting: Boolean): List<String> {
+  val home = session.activeRole?.homeRoute()
+  return when {
+    session.isSignedIn -> listOfNotNull(Screen.RoleSelection.route, home.takeUnless { guestTasksWaiting })
+    // A guest who has not been in either role yet is new here.
+    home == null -> listOf(Screen.Welcome.route)
+    else -> listOf(Screen.Welcome.route, Screen.RoleSelection.route, home)
+  }
+}
+
 /**
  * The splash, held until the app knows where to go next.
  *
@@ -407,13 +438,13 @@ private fun authViewModel(application: FixhoraApplication): AuthViewModel =
  * signed-in user was shown the welcome screen as if their account were gone.
  */
 @Composable
-internal fun SplashRoute(resolveStart: suspend () -> String, onReady: (route: String) -> Unit) {
+internal fun SplashRoute(resolveStart: suspend () -> List<String>, onReady: (routes: List<String>) -> Unit) {
   var animationDone by remember { mutableStateOf(false) }
-  var start by remember { mutableStateOf<String?>(null) }
+  var start by remember { mutableStateOf<List<String>?>(null) }
   LaunchedEffect(Unit) { start = resolveStart() }
 
-  val route = start
-  LaunchedEffect(animationDone, route) { if (animationDone && route != null) onReady(route) }
+  val routes = start
+  LaunchedEffect(animationDone, routes) { if (animationDone && routes != null) onReady(routes) }
   SplashScreen(onSplashComplete = { animationDone = true })
 }
 

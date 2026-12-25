@@ -1,5 +1,18 @@
 # Changelog
 
+## Batch 21 — Open where you left off
+
+Step 4 of the owner's second review (number 16).
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| The app opens on the role used last, for guests too. The role was already stored; nothing read it | Seeing your own jobs took three taps on every launch. | Low. The screens that used to lead there still lie underneath, so "back" works as before and is how the role is changed. |
+| The role choice says that it is remembered and how to change it | People no longer pass that screen every time. | None. |
+| The splash lasts 0.5 s instead of 2.1 s, of which 1.2 s was a pause after the animation. It still waits for the session | It is seen on every launch. | None. |
+| With a question about guest tasks still open, a signed-in user starts on the role choice | That screen asks it. Opened past it, they would never be asked. | None. |
+
+Signing out still forgets the role. **No schema change, nothing deleted.**
+
 ## Batch 20 — Report and block
 
 Step 3 of the owner's second review (number 10).

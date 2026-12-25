@@ -20,28 +20,30 @@ class SplashRouteTest {
 
   @Test
   fun `the splash waits for the session however long it takes`() {
-    val session = CompletableDeferred<String>()
-    val opened = mutableListOf<String>()
+    val session = CompletableDeferred<List<String>>()
+    val opened = mutableListOf<List<String>>()
     compose.mainClock.autoAdvance = false
     compose.setContent { MyApplicationTheme { SplashRoute(resolveStart = { session.await() }, onReady = { opened += it }) } }
 
     compose.mainClock.advanceTimeBy(10_000)
-    assertEquals("it guessed before it knew", emptyList<String>(), opened)
+    assertEquals("it guessed before it knew", emptyList<List<String>>(), opened)
 
-    session.complete("role_selection")
+    session.complete(listOf("role_selection", "task_flow"))
     compose.mainClock.advanceTimeBy(1_000)
     compose.waitForIdle()
-    assertEquals(listOf("role_selection"), opened)
+    assertEquals(listOf(listOf("role_selection", "task_flow")), opened)
   }
 
   @Test
-  fun `a session that is ready at once still lets the splash finish, and opens once`() {
-    val opened = mutableListOf<String>()
-    compose.setContent { MyApplicationTheme { SplashRoute(resolveStart = { "welcome" }, onReady = { opened += it }) } }
+  fun `a session that is ready at once opens once, within a second`() {
+    val opened = mutableListOf<List<String>>()
+    compose.mainClock.autoAdvance = false
+    compose.setContent { MyApplicationTheme { SplashRoute(resolveStart = { listOf("welcome") }, onReady = { opened += it }) } }
+
+    compose.mainClock.advanceTimeBy(1_000)
+    assertEquals(listOf(listOf("welcome")), opened)
 
     compose.mainClock.advanceTimeBy(10_000)
-    compose.waitForIdle()
-
-    assertEquals(listOf("welcome"), opened)
+    assertEquals(listOf(listOf("welcome")), opened)
   }
 }
