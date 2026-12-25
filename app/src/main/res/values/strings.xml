@@ -47,7 +47,7 @@
     <string name="legal_privacy_s1_title">What is stored</string>
     <string name="legal_privacy_s1_body">Your name and mobile number, and if you give them, your email, gender, birth year, city, state and PIN code. Also the tasks you post, their photos and addresses, your chat messages, and whom you have blocked or reported. A report keeps a copy of the chat it is about.</string>
     <string name="legal_privacy_s2_title">Where it is kept</string>
-    <string name="legal_privacy_s2_body">Everything stays in the app\'s private storage on this phone. Nothing is sent to a FixoraX server; there is none yet. Uninstalling the app deletes it all.</string>
+    <string name="legal_privacy_s2_body">Everything stays in the app\'s private storage on this phone. Nothing is sent to a FixoraX server; there is none yet. Uninstalling the app deletes it all. The exception is a copy you save yourself in Profile &amp; settings: it holds everything in the app on this phone, locked with a password you choose, and stays where you put it until you delete it.</string>
     <string name="legal_privacy_s3_title">Location</string>
     <string name="legal_privacy_s3_body">With your permission the app reads your location to fill in a task\'s address and to show jobs on the map. To do this it uses your phone\'s address lookup and OpenStreetMap\'s map tiles.</string>
     <string name="legal_privacy_s4_title">Who can see what</string>
@@ -65,6 +65,8 @@
     <string name="settings_help">Help &amp; questions</string>
     <string name="settings_safety">Safety</string>
     <string name="settings_safety_subtitle">Blocked people, your reports, emergency numbers</string>
+    <string name="settings_data">Save or bring back your data</string>
+    <string name="settings_data_subtitle">A copy in a file, for a new phone or before uninstalling</string>
     <string name="settings_section_about">About this app</string>
     <string name="settings_check_updates">Check for updates</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
@@ -94,6 +96,8 @@
     <string name="help_s6_body">Open Profile &amp; settings and tap Check for updates. The app also checks by itself every few hours.</string>
     <string name="help_s7_title">Someone is bothering me. What can I do?</string>
     <string name="help_s7_body">Tap Report at the top of the job or the chat. You can report the person, block them, or both. Reports are kept only on this phone for now. To unblock someone, open Profile &amp; settings, then Safety. If you are in danger, call 112.</string>
+    <string name="help_s8_title">How do I take my data to a new phone?</string>
+    <string name="help_s8_body">On the old phone, open Profile &amp; settings, then Your data, and save a copy. Send the file to the new phone. Install FixoraX there, open the same page, choose the file and enter its password.</string>
     <string name="action_read_terms">Terms</string>
     <string name="action_read_privacy">Privacy</string>
 
@@ -722,4 +726,50 @@
     <string name="guest_tasks_no">No</string>
     <string name="guest_tasks_moved_body">You will find it in My tasks.</string>
     <string name="guest_tasks_undo">Put back</string>
+
+    <!-- A copy of the data in a file -->
+    <string name="data_title">Your data</string>
+    <string name="data_save_title">Save a copy</string>
+    <string name="data_save_body">Everything in the app on this phone goes into one file: all accounts, tasks, chats and photos. Do this before you change phones or uninstall the app.</string>
+    <string name="data_save_password">Choose a password for the file and write it down. Without it nobody can open the file, not even FixoraX.</string>
+    <string name="data_file_password">The file\'s password</string>
+    <string name="data_bring_title">Bring back a saved copy</string>
+    <string name="data_bring_body">Choose the file you saved. You will see what is in it before anything changes.</string>
+    <string name="data_bring_password">Enter the password that was chosen when this file was saved. It is not the password of your account, unless you used the same one.</string>
+    <string name="data_bring_compare">The file is open. Nothing has changed yet.</string>
+    <string name="data_choose">Choose the file</string>
+    <string name="data_open">Open the file</string>
+    <string name="data_cannot_open">This password does not open the file. If you are sure it is right, the file is damaged.</string>
+    <string name="data_found">In the file, saved %1$s</string>
+    <string name="data_current">In the app now</string>
+    <string name="data_bring_warning">The file takes the place of everything in the app now, for every account on this phone. What is here now is kept, and you can put it back.</string>
+    <string name="data_bring_action">Bring this back</string>
+    <string name="data_replaced_title">What was here before</string>
+    <string name="data_replaced_body">On %1$s, other data took the place of what was in the app. The earlier data is still kept on this phone.</string>
+    <string name="data_replaced_action">Put it back</string>
+    <string name="data_replaced_question">Put the earlier data back?</string>
+    <string name="data_replaced_warning">It takes the place of everything in the app now. What is here now is kept instead, so you can change back.</string>
+    <string name="data_saved">Copy saved</string>
+    <string name="data_saved_body">Check that you can find the file, and keep its password safe. Anyone who has both can see everything in it.</string>
+    <string name="data_not_saved">The copy was not saved</string>
+    <string name="data_not_saved_body">Check that there is enough space, or choose another place, and try again. Nothing in the app has changed.</string>
+    <string name="data_back">The data is back</string>
+    <string name="data_back_body">The app now opens with it.</string>
+    <string name="data_back_sign_in">Now sign in with the mobile number and password of your account. Tasks posted without an account are there too.</string>
+    <string name="data_not_back">Nothing was changed</string>
+    <string name="data_not_back_body">The data could not be brought back. Everything in the app is as it was.</string>
+    <string name="data_not_a_copy">This file cannot be used</string>
+    <string name="data_not_a_copy_body">It is not a copy saved by FixoraX, or it is damaged. Choose another file.</string>
+    <string name="data_too_new">Update the app first</string>
+    <string name="data_too_new_body">This copy was saved by a newer version of FixoraX. Update the app, then try again.</string>
+    <string name="data_no_file_app">No app for files</string>
+    <string name="data_no_file_app_body">This phone has no app for choosing files. Install one, such as Files by Google, and try again.</string>
+    <plurals name="data_tasks">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
+    <plurals name="data_accounts">
+        <item quantity="one">%d account</item>
+        <item quantity="other">%d accounts</item>
+    </plurals>
 </resources>

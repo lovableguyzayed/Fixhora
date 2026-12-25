@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.HorizontalDivider
@@ -92,6 +93,7 @@ fun SettingsScreen(
   onDeleteAccount: () -> Unit,
   onDismissDeleteError: () -> Unit,
   onOpenSafety: () -> Unit,
+  onOpenDataCopy: () -> Unit,
   versionName: String = BuildConfig.VERSION_NAME,
   versionCode: Int = BuildConfig.VERSION_CODE,
 ) {
@@ -169,6 +171,17 @@ fun SettingsScreen(
             icon = Icons.Default.PrivacyTip,
             title = stringResource(R.string.legal_privacy_title),
             onClick = { onOpenDocument(LegalDocument.PRIVACY) },
+          )
+        }
+      }
+
+      SettingsSection(stringResource(R.string.data_title)) {
+        SettingsGroup {
+          SettingsRow(
+            icon = Icons.Default.Save,
+            title = stringResource(R.string.settings_data),
+            subtitle = stringResource(R.string.settings_data_subtitle),
+            onClick = onOpenDataCopy,
           )
         }
       }

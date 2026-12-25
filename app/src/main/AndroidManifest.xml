@@ -40,7 +40,8 @@
          the same file as the tasks, which Android cannot exclude a table at a time.
          This flag is not enough on its own: from Android 12 it stops cloud backup but leaves
          device-to-device transfer on, which data_extraction_rules.xml refuses separately.
-         The cost: changing phones no longer carries tasks across. That is the promise. -->
+         The cost: changing phones carries nothing across by itself. The user can save a copy in
+         settings (DataCopy), which is locked with a password they choose. -->
     <application
         android:name="com.example.FixhoraApplication"
         android:allowBackup="false"

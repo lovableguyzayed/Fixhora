@@ -37,7 +37,7 @@
     <string name="legal_privacy_s1_title">क्या सेव किया जाता है</string>
     <string name="legal_privacy_s1_body">आपका नाम और मोबाइल नंबर, और अगर आप दें तो ईमेल, लिंग, जन्म वर्ष, शहर, राज्य और पिन कोड। साथ ही आपके डाले गए काम, उनकी फ़ोटो और पते, आपके चैट मैसेज, और आपने किसे ब्लॉक किया या किसकी शिकायत की। शिकायत के साथ उस चैट की कॉपी भी रहती है।</string>
     <string name="legal_privacy_s2_title">यह कहाँ रहता है</string>
-    <string name="legal_privacy_s2_body">सब कुछ इसी फ़ोन पर ऐप की निजी स्टोरेज में रहता है। FixoraX के किसी सर्वर पर कुछ नहीं भेजा जाता; अभी कोई सर्वर है ही नहीं। ऐप हटाने पर सब मिट जाता है।</string>
+    <string name="legal_privacy_s2_body">सब कुछ इसी फ़ोन पर ऐप की निजी स्टोरेज में रहता है। FixoraX के किसी सर्वर पर कुछ नहीं भेजा जाता; अभी कोई सर्वर है ही नहीं। ऐप हटाने पर सब मिट जाता है। इससे अलग वह कॉपी है जो आप खुद प्रोफ़ाइल और सेटिंग्स में सेव करें: उसमें इस फ़ोन पर ऐप का सब कुछ होता है, वह आपके चुने पासवर्ड से बंद रहती है, और जब तक आप उसे न मिटाएँ, वहीं रहती है जहाँ आपने रखी।</string>
     <string name="legal_privacy_s3_title">लोकेशन</string>
     <string name="legal_privacy_s3_body">आपकी अनुमति से ऐप आपकी लोकेशन पढ़ता है ताकि काम का पता भरा जा सके और काम मैप पर दिखें। इसके लिए यह आपके फ़ोन की पता खोज सेवा और OpenStreetMap के मैप का इस्तेमाल करता है।</string>
     <string name="legal_privacy_s4_title">कौन क्या देख सकता है</string>
@@ -55,6 +55,8 @@
     <string name="settings_help">मदद और आम सवाल</string>
     <string name="settings_safety">सुरक्षा</string>
     <string name="settings_safety_subtitle">ब्लॉक किए लोग, आपकी शिकायतें, आपातकालीन नंबर</string>
+    <string name="settings_data">डेटा सेव करें या वापस लाएँ</string>
+    <string name="settings_data_subtitle">फ़ाइल में कॉपी, नए फ़ोन के लिए या ऐप हटाने से पहले</string>
     <string name="settings_section_about">ऐप के बारे में</string>
     <string name="settings_check_updates">अपडेट देखें</string>
     <string name="settings_version">वर्ज़न %1$s (%2$d)</string>
@@ -84,6 +86,8 @@
     <string name="help_s6_body">प्रोफ़ाइल और सेटिंग्स खोलें और ‘अपडेट देखें’ दबाएँ। ऐप हर कुछ घंटों में खुद भी जाँचता है।</string>
     <string name="help_s7_title">कोई मुझे परेशान कर रहा है। क्या करूँ?</string>
     <string name="help_s7_body">काम या चैट में सबसे ऊपर ‘शिकायत’ दबाएँ। आप शिकायत कर सकते हैं, ब्लॉक कर सकते हैं, या दोनों। शिकायतें अभी सिर्फ़ इसी फ़ोन पर रहती हैं। अनब्लॉक करने के लिए प्रोफ़ाइल और सेटिंग्स में ‘सुरक्षा’ खोलें। ख़तरा हो तो 112 पर कॉल करें।</string>
+    <string name="help_s8_title">अपना डेटा नए फ़ोन पर कैसे ले जाऊँ?</string>
+    <string name="help_s8_body">पुराने फ़ोन पर प्रोफ़ाइल और सेटिंग्स में ‘आपका डेटा’ खोलें और कॉपी सेव करें। फ़ाइल नए फ़ोन पर भेजें। वहाँ FixoraX डालें, यही पेज खोलें, फ़ाइल चुनें और उसका पासवर्ड डालें।</string>
     <string name="action_read_terms">शर्तें</string>
     <string name="action_read_privacy">गोपनीयता</string>
 
@@ -709,4 +713,50 @@
     <string name="guest_tasks_no">नहीं</string>
     <string name="guest_tasks_moved_body">यह “मेरे काम” में मिलेगा।</string>
     <string name="guest_tasks_undo">वापस करें</string>
+
+    <!-- A copy of the data in a file -->
+    <string name="data_title">आपका डेटा</string>
+    <string name="data_save_title">कॉपी सेव करें</string>
+    <string name="data_save_body">इस फ़ोन पर ऐप का सब कुछ एक फ़ाइल में जाएगा: सभी खाते, काम, चैट और फ़ोटो। फ़ोन बदलने या ऐप हटाने से पहले यह करें।</string>
+    <string name="data_save_password">फ़ाइल के लिए एक पासवर्ड चुनें और उसे लिख लें। इसके बिना फ़ाइल कोई नहीं खोल सकता, FixoraX भी नहीं।</string>
+    <string name="data_file_password">फ़ाइल का पासवर्ड</string>
+    <string name="data_bring_title">सेव की हुई कॉपी वापस लाएँ</string>
+    <string name="data_bring_body">अपनी सेव की हुई फ़ाइल चुनें। कुछ भी बदलने से पहले आपको दिखेगा कि उसमें क्या है।</string>
+    <string name="data_bring_password">वह पासवर्ड डालें जो यह फ़ाइल सेव करते समय चुना था। यह आपके खाते का पासवर्ड नहीं है, जब तक आपने वही न रखा हो।</string>
+    <string name="data_bring_compare">फ़ाइल खुल गई है। अभी कुछ नहीं बदला है।</string>
+    <string name="data_choose">फ़ाइल चुनें</string>
+    <string name="data_open">फ़ाइल खोलें</string>
+    <string name="data_cannot_open">इस पासवर्ड से फ़ाइल नहीं खुली। अगर पासवर्ड सही है, तो फ़ाइल ख़राब है।</string>
+    <string name="data_found">फ़ाइल में, %1$s को सेव की गई</string>
+    <string name="data_current">ऐप में अभी</string>
+    <string name="data_bring_warning">ऐप में अभी जो कुछ है, सभी खातों का, उसकी जगह फ़ाइल का डेटा आ जाएगा। अभी वाला डेटा अलग रखा जाएगा, और आप उसे वापस ला सकते हैं।</string>
+    <string name="data_bring_action">यह वापस लाएँ</string>
+    <string name="data_replaced_title">पहले वाला डेटा</string>
+    <string name="data_replaced_body">%1$s को ऐप के डेटा की जगह दूसरा डेटा आया था। पहले वाला डेटा अब भी इस फ़ोन पर रखा है।</string>
+    <string name="data_replaced_action">पहले वाला वापस लाएँ</string>
+    <string name="data_replaced_question">पहले वाला डेटा वापस लाएँ?</string>
+    <string name="data_replaced_warning">ऐप में अभी जो है, उसकी जगह यह आ जाएगा। अभी वाला डेटा अलग रखा जाएगा, ताकि आप फिर बदल सकें।</string>
+    <string name="data_saved">कॉपी सेव हो गई</string>
+    <string name="data_saved_body">देख लें कि फ़ाइल आपको मिल रही है, और उसका पासवर्ड संभालकर रखें। जिसके पास दोनों हों, वह उसमें सब कुछ देख सकता है।</string>
+    <string name="data_not_saved">कॉपी सेव नहीं हुई</string>
+    <string name="data_not_saved_body">देखें कि फ़ोन में जगह है, या कोई दूसरी जगह चुनें, और फिर कोशिश करें। ऐप में कुछ नहीं बदला है।</string>
+    <string name="data_back">डेटा वापस आ गया</string>
+    <string name="data_back_body">ऐप अब इसी डेटा के साथ खुलेगा।</string>
+    <string name="data_back_sign_in">अब अपने खाते के मोबाइल नंबर और पासवर्ड से साइन इन करें। बिना खाते के डाले गए काम भी वापस आ गए हैं।</string>
+    <string name="data_not_back">कुछ नहीं बदला</string>
+    <string name="data_not_back_body">डेटा वापस नहीं लाया जा सका। ऐप में सब कुछ पहले जैसा ही है।</string>
+    <string name="data_not_a_copy">यह फ़ाइल काम नहीं करेगी</string>
+    <string name="data_not_a_copy_body">यह FixoraX की सेव की हुई कॉपी नहीं है, या ख़राब है। दूसरी फ़ाइल चुनें।</string>
+    <string name="data_too_new">पहले ऐप अपडेट करें</string>
+    <string name="data_too_new_body">यह कॉपी FixoraX के नए वर्ज़न से सेव की गई है। ऐप अपडेट करें, फिर कोशिश करें।</string>
+    <string name="data_no_file_app">फ़ाइलों वाला ऐप नहीं है</string>
+    <string name="data_no_file_app_body">इस फ़ोन में फ़ाइल चुनने वाला ऐप नहीं है। Files by Google जैसा कोई ऐप डालें और फिर कोशिश करें।</string>
+    <plurals name="data_tasks">
+        <item quantity="one">%d काम</item>
+        <item quantity="other">%d काम</item>
+    </plurals>
+    <plurals name="data_accounts">
+        <item quantity="one">%d खाता</item>
+        <item quantity="other">%d खाते</item>
+    </plurals>
 </resources>

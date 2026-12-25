@@ -27,7 +27,7 @@ older one without being refused.
 | A8 | Turn the switch on and come back | The download starts on its own, with a progress bar | |
 | A9 | Let it finish | The system installer opens by itself | |
 | A10 | Confirm the install | App reopens; footer shows the **higher** version | |
-| A11 | **After updating, sign in state and posted tasks** | Still there. An update must not wipe data — only an uninstall does | |
+| A11 | **After updating, sign in state and posted tasks** | Still there. An update must not wipe data. Only an uninstall does, and then a saved copy (section G) brings it back | |
 | A12 | Turn airplane mode on and tap the version footer | "No internet connection", with **Open releases** offered — not a silent failure | |
 | A13 | If you still have a device carrying a **pre-Batch-1** database (a build from before accounts existed), install the current APK over it | Launches, and old tasks are still listed. This is the one thing `AppDatabaseMigrationTest` cannot prove — it tests the migration, not this device's actual stored file | |
 
@@ -127,13 +127,28 @@ The section this app went longest without: seeing what you posted.
 | F4 | Fill storage, then try an update download | Reports the download failed and offers the releases page | |
 | F5 | Rotate the device on each screen | No crash, no lost input | |
 
+## G. A copy of the data
+
+Use two phones, or one phone and an uninstall. Post a task with a photo and send a chat message first.
+
+| # | Step | Expected | P/F |
+| :-- | :--- | :--- | :-- |
+| G1 | Profile & settings → Save or bring back your data → two different passwords → Save a copy | "Both passwords must match". No file app opens | |
+| G2 | The same password twice → Save a copy → choose Downloads | A file `FixoraX-<date>.fixorax`, and "Copy saved" | |
+| G3 | Open that file in another app | Nothing readable | |
+| G4 | On the second phone: Choose the file → wrong password | "This password does not open the file". Nothing has changed | |
+| G5 | The right password | The date, the number of tasks and accounts in the file, and those in the app now | |
+| G6 | Bring this back → OK → sign in with the old mobile number and password | Tasks, photos, chats and offers as on the first phone | |
+| G7 | The same page again → What was here before → Put it back | What the second phone had before G6 | |
+| G8 | Choose the file → pick a photo instead | "This file cannot be used". Nothing has changed | |
+
 ---
 
 ## Known limitations — expected, not bugs
 
 Do not file these:
 
-- **No backend.** Accounts and tasks live only on this device. A second phone sees nothing, and an uninstall loses everything.
+- **No backend.** Accounts and tasks live only on this device. A second phone sees nothing, and an uninstall loses everything unless a copy was saved first (section G).
 - **OTP is demo-only.** There is no SMS gateway; debug builds show the code on screen and the app says so.
 - **The map is not a map.** `WorkerMapScreen` browses by category and states plainly that no maps SDK is integrated.
 - **No distance on job cards.** Showing "2.5 km away" needs the worker's own position tracked, which it is not. The address is shown instead.

@@ -14,7 +14,7 @@ import com.example.data.room.photoUriList
 class AccountRepository(
   private val database: AppDatabase,
   /** Removes what lives outside the database, such as the copies kept before an upgrade. */
-  private val onAccountDeleted: () -> Unit = {},
+  private val onAccountDeleted: suspend () -> Unit = {},
 ) {
 
   /**

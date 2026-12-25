@@ -52,6 +52,10 @@ object PasswordHasher {
   fun hash(password: String, saltHex: String, iterations: Int = ITERATIONS): String =
     pbkdf2(password.toCharArray(), saltHex.hexToBytes(), iterations, KEY_BYTES).toHex()
 
+  /** A key for encrypting something with [password]. Not for storing: see [hash] for that. */
+  fun deriveKey(password: String, salt: ByteArray, iterations: Int): ByteArray =
+    pbkdf2(password.toCharArray(), salt, iterations, KEY_BYTES)
+
   /**
    * True when [password] matches [expectedHashHex] under [saltHex].
    *

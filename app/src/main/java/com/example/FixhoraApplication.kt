@@ -2,6 +2,7 @@ package com.example
 
 import android.app.Application
 import androidx.room.Room
+import com.example.data.backup.DataCopy
 import com.example.data.location.LocationProvider
 import com.example.data.media.TaskPhotoStore
 import com.example.data.repository.AccountRepository
@@ -50,6 +51,9 @@ class FixhoraApplication : Application() {
   lateinit var taskPhotoStore: TaskPhotoStore
     private set
 
+  lateinit var dataCopy: DataCopy
+    private set
+
   lateinit var locationProvider: LocationProvider
     private set
 
@@ -81,8 +85,16 @@ class FixhoraApplication : Application() {
     safetyRepository = SafetyRepository(database, taskRepository)
     userRepository = UserRepository(database.userDao())
     sessionManager = SessionManager(this)
-    accountRepository = AccountRepository(database, onAccountDeleted = databaseBackup::deleteAll)
     taskPhotoStore = TaskPhotoStore(this)
+    dataCopy = DataCopy(this, database, taskPhotoStore, keepSamples = BuildConfig.DEBUG)
+    accountRepository =
+      AccountRepository(
+        database,
+        onAccountDeleted = {
+          databaseBackup.deleteAll()
+          dataCopy.forgetEverything()
+        },
+      )
     locationProvider = LocationProvider(this)
     updateRepository = UpdateRepository()
     apkInstaller = ApkInstaller(this)

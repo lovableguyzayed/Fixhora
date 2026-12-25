@@ -63,6 +63,30 @@ class TaskPhotoStore(context: Context) {
     storedUris.forEach { delete(it) }
   }
 
+  /** The stored copy behind [storedUri], or null if it is gone or was never ours. */
+  fun find(storedUri: String): File? = fileFor(storedUri)?.takeIf { it.parentFile == photoDirectory && it.isFile }
+
+  /** The URI a photo called [name] has in this store. */
+  fun uriFor(name: String): String = Uri.fromFile(File(photoDirectory, name)).toString()
+
+  /** Takes in a photo from a saved copy under its own name. One already here is the same photo. */
+  fun adopt(photo: File) {
+    val target = File(photoDirectory, photo.name)
+    if (target.exists()) return
+    try {
+      photo.copyTo(target)
+    } catch (e: IOException) {
+      target.delete()
+      throw e
+    }
+  }
+
+  /** Removes every stored photo that is not among [storedUris]. */
+  fun deleteAllExcept(storedUris: Collection<String>) {
+    val kept = storedUris.mapNotNull(::fileFor).toSet()
+    photoDirectory.listFiles().orEmpty().filterNot { it in kept }.forEach { it.delete() }
+  }
+
   private fun fileFor(storedUri: String): File? =
     try {
       Uri.parse(storedUri).path?.let(::File)

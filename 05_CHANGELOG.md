@@ -1,5 +1,22 @@
 # Changelog
 
+## Batch 22 — A copy of the data
+
+Step 5 of the owner's second review (number 6, first half). The second half, a release signed with the
+owner's own key, is a different app to Android: without this, moving to it would start from nothing.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| Profile & settings → **Your data** → save a copy: every account, task, chat and photo in one file, wherever the user puts it | There is no server. A lost phone, a new phone or an uninstall took everything. | Medium: the file leaves the app's private storage. It is encrypted (AES-256-GCM) with a password the user chooses, and is never written unlocked. |
+| The same page brings a copy back, after showing what is in the file and what is in the app now | It replaces everything, for every account on the phone. | Medium. It is one database transaction, so it happens completely or not at all. |
+| What was replaced is kept on the phone, with a button to exchange the two | A mistake must not cost anything. | Low: it takes space, and goes when an account is deleted, as the copies made before upgrades do. |
+| Before it is handed over, the file is opened again and everything in it read | A copy found to be damaged on the new phone is worse than none. | None. |
+| A copy from an older version is brought up to date by the same migrations as the app; one from a newer version is refused | Copies outlive versions. | Low. |
+| The privacy policy and the help page say all this | "Uninstalling deletes it all" was no longer the whole truth. | None. |
+
+Anyone who can use the app on a phone can save a copy with every account on that phone in it. A
+forgotten file password cannot be recovered. **No schema change, nothing deleted.**
+
 ## Batch 21 — Open where you left off
 
 Step 4 of the owner's second review (number 16).

@@ -33,6 +33,8 @@ import com.example.ui.screens.auth.ProfileSetupScreen
 import com.example.ui.screens.auth.SignInScreen
 import com.example.ui.screens.auth.SplashScreen
 import com.example.ui.screens.auth.WelcomeScreen
+import com.example.ui.screens.datacopy.DataCopyScreen
+import com.example.ui.screens.datacopy.DataCopyViewModel
 import com.example.ui.screens.guest.GuestTasksDialog
 import com.example.ui.screens.guest.GuestTasksViewModel
 import com.example.ui.screens.guest.guestTasksPrompt
@@ -80,6 +82,8 @@ sealed class Screen(val route: String) {
   object EditProfile : Screen("edit_profile")
 
   object Safety : Screen("safety")
+
+  object DataCopy : Screen("data_copy")
 
   object TaskFlow : Screen("task_flow")
 
@@ -328,6 +332,22 @@ internal fun AppNavHost(
         onDeleteAccount = { settingsViewModel.deleteAccount(onDeleted = toWelcome) },
         onDismissDeleteError = settingsViewModel::dismissDeleteError,
         onOpenSafety = { navController.navigate(Screen.Safety.route) },
+        onOpenDataCopy = { navController.navigate(Screen.DataCopy.route) },
+      )
+    }
+
+    composable(Screen.DataCopy.route) {
+      val dataCopyViewModel: DataCopyViewModel =
+        viewModel(
+          factory =
+            DataCopyViewModel.Factory(application.dataCopy, application.userRepository, application.sessionManager)
+        )
+      DataCopyScreen(
+        viewModel = dataCopyViewModel,
+        onBack = { navController.popBackStack() },
+        onBroughtBack = { signedIn ->
+          navController.navigateClearingBackStack(if (signedIn) Screen.RoleSelection.route else Screen.Welcome.route)
+        },
       )
     }
 
