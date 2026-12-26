@@ -1,5 +1,24 @@
 # Changelog
 
+## Reviews that others can read
+
+Number 22 of the third product audit.
+
+| Changed | Reason | Risk |
+| :--- | :--- | :--- |
+| A helper who offers is shown with the latest review, and a page with all of them | Customers could write a review, and nobody but they ever saw it. | Low |
+| Reviews carry a first name; "A customer" for a guest | Enough to be believed, without handing a full name to strangers. | Low |
+| The helper reads the review on the finished job | They saw only the stars. | Low |
+| The rating card and the Privacy Policy say who will read it | They mentioned only the rating. | None |
+
+**Schema: version 8 → 9.** `MIGRATION_8_9` adds one empty column, `reviewShared`. Reviews from before this
+version stay hidden, because their authors were not told; their stars count as before.
+
+**Backup:** `DatabaseBackup` copies the database aside before the upgrade. **Rollback:** not by a revert
+alone, because the app cannot open a newer schema; it takes a version 10 without the column.
+
+**Not run on a device.**
+
 ## The price of a job, and what a helper earned
 
 Number 18 of the third product audit.

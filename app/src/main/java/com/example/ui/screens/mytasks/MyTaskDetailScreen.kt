@@ -127,6 +127,7 @@ fun MyTaskDetailScreen(
   onChooseHelper: (helperId: String, price: Int?) -> Unit = { _, _ -> },
   onAnswerPrice: (price: Int, accept: Boolean) -> Unit = { _, _ -> },
   onReportHelper: (helperId: String) -> Unit = {},
+  onSeeReviews: (helperId: String) -> Unit = {},
   onEditTask: () -> Unit = {},
   onPostAgain: () -> Unit = {},
 ) {
@@ -352,6 +353,7 @@ fun MyTaskDetailScreen(
             price = offer.price,
             onChoose = { choosing = offer.helperId },
             onReport = { onReportHelper(offer.helperId) },
+            onSeeReviews = { onSeeReviews(offer.helperId) },
             modifier = Modifier.padding(bottom = Spacing.sm),
           )
         }
@@ -479,6 +481,7 @@ private fun OfferCard(
   price: Int?,
   onChoose: () -> Unit,
   onReport: () -> Unit,
+  onSeeReviews: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val bento = Bento.Cream
@@ -508,7 +511,15 @@ private fun OfferCard(
     } else {
       Text(stringResource(R.string.offer_no_price), style = MaterialTheme.typography.bodyMedium, color = bento.onFill)
     }
-    Spacer(Modifier.height(Spacing.md))
+    helper.reviews.firstOrNull()?.let { latest ->
+      Spacer(Modifier.height(Spacing.md))
+      ReviewText(latest, bento, maxLines = 2)
+      Spacer(Modifier.height(Spacing.md))
+      BentoActionRow {
+        BentoAction(stringResource(R.string.reviews_see_all, helper.reviews.size), onSeeReviews, bento, filled = false)
+      }
+    }
+    Spacer(Modifier.height(Spacing.sm))
     BentoActionRow { BentoAction(stringResource(R.string.action_choose_helper), onChoose, bento, filled = true) }
     ReportAction(
       name = helper.name,
@@ -810,13 +821,7 @@ private fun TaskSummary(
         style = MaterialTheme.typography.labelMedium,
         color = bento.onFillSecondary,
       )
-      val starsDescription = stringResource(R.string.cd_rate_stars, given)
-      Text(
-        "★".repeat(given) + "☆".repeat(5 - given),
-        style = MaterialTheme.typography.titleMedium,
-        color = bento.onFill,
-        modifier = Modifier.semantics { contentDescription = starsDescription },
-      )
+      Stars(given, bento.onFill)
       task.review?.let {
         Text("“$it”", style = MaterialTheme.typography.bodyMedium, color = bento.onFillSecondary)
       }

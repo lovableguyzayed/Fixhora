@@ -7,6 +7,15 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+/** A review as stored, with the full name of its author; null for a guest. */
+data class ReviewRow(
+  val taskId: Int,
+  val rating: Int,
+  val review: String,
+  val confirmedAt: Long?,
+  val authorName: String?,
+)
+
 @Dao
 interface TaskDao {
 
@@ -50,6 +59,20 @@ interface TaskDao {
    */
   @Query("SELECT rating FROM tasks WHERE acceptedByHelperId = :helperId AND ownerId != :helperId AND rating IS NOT NULL")
   fun observeRatingsFor(helperId: String): Flow<List<Int?>>
+
+  /**
+   * What customers wrote about this helper for others to read, latest first. Leaves out the same rows
+   * as [observeRatingsFor], and reviews whose author was not told that they would be shown.
+   */
+  @Query(
+    "SELECT tasks.id AS taskId, tasks.rating AS rating, tasks.review AS review, " +
+      "tasks.confirmedAt AS confirmedAt, users.fullName AS authorName " +
+      "FROM tasks LEFT JOIN users ON users.id = tasks.ownerId " +
+      "WHERE tasks.acceptedByHelperId = :helperId AND tasks.ownerId != :helperId AND tasks.reviewShared = 1 " +
+      "AND tasks.rating BETWEEN 1 AND 5 AND TRIM(tasks.review) != '' " +
+      "ORDER BY tasks.confirmedAt DESC, tasks.id DESC"
+  )
+  fun observeReviewsFor(helperId: String): Flow<List<ReviewRow>>
 
   /** One task as it is right now, for changes that must not act on a stale copy. */
   @Query("SELECT * FROM tasks WHERE id = :id") suspend fun findById(id: Int): TaskEntity?

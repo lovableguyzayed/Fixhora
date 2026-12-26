@@ -20,6 +20,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
+/** What a customer wrote about a helper. [firstName] is null for somebody without an account. */
+data class HelperReview(
+  val taskId: Int,
+  val rating: Int,
+  val text: String,
+  val firstName: String?,
+  val writtenAt: Long?,
+)
+
 class TaskRepository(private val database: AppDatabase) {
 
   private val taskDao = database.taskDao()
@@ -42,6 +51,23 @@ class TaskRepository(private val database: AppDatabase) {
   /** The ratings customers have given [helperId], watched. */
   fun ratingsFor(helperId: String): Flow<List<Int>> =
     taskDao.observeRatingsFor(helperId).map { it.filterNotNull() }
+
+  /**
+   * The reviews of [helperId] that others may read, latest first. Only the first name of whoever wrote
+   * one goes any further than this.
+   */
+  fun reviewsFor(helperId: String): Flow<List<HelperReview>> =
+    taskDao.observeReviewsFor(helperId).map { rows ->
+      rows.map { row ->
+        HelperReview(
+          taskId = row.taskId,
+          rating = row.rating,
+          text = row.review.trim(),
+          firstName = row.authorName?.trim()?.split(Regex("\\s+"))?.first()?.ifEmpty { null },
+          writtenAt = row.confirmedAt,
+        )
+      }
+    }
 
   /** One task, watched. Emits null once the row is gone, so a detail screen can close itself. */
   fun observeTask(id: Int): Flow<TaskEntity?> = taskDao.observeTask(id)

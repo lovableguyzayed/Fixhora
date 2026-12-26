@@ -60,6 +60,11 @@ data class TaskEntity(
   val agreedPrice: Int? = null,
   /** What the helper asks for instead of [agreedPrice], until the customer answers. */
   val proposedPrice: Int? = null,
+  /**
+   * True when whoever wrote [review] had been told that others would read it. Null on one from before
+   * they were told, which stays between them and the app.
+   */
+  val reviewShared: Boolean? = null,
 ) {
   companion object {
     /** Owner id used for tasks created before signing in ("Continue as Guest"). */

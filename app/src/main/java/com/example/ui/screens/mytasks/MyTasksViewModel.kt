@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.media.TaskPhotoStore
 import com.example.data.repository.ChatRepository
+import com.example.data.repository.HelperReview
 import com.example.data.repository.SafetyRepository
 import com.example.data.repository.TaskRepository
 import com.example.data.repository.UserRepository
@@ -47,6 +48,8 @@ data class AssignedHelper(
   val rating: RatingSummary?,
   /** Either of the two has blocked the other, so there is no calling or messaging any more. */
   val contactClosed: Boolean = false,
+  /** What customers wrote for others to read, latest first. */
+  val reviews: List<HelperReview> = emptyList(),
 )
 
 /**
@@ -133,13 +136,14 @@ class MyTasksViewModel(
   private fun helperProfile(helperId: String): Flow<AssignedHelper> {
     val users = userRepository
     val profile = if (users == null) flowOf(null) else users.observeUser(helperId)
-    return combine(profile, taskRepository.ratingsFor(helperId)) { user, ratings ->
+    return combine(profile, taskRepository.ratingsFor(helperId), taskRepository.reviewsFor(helperId)) { user, ratings, reviews ->
       AssignedHelper(
         name = user?.fullName,
         mobile = user?.mobile?.takeIf { it.isNotBlank() },
         skills = user?.skillIds().orEmpty(),
         about = user?.about?.trim()?.takeIf { it.isNotEmpty() },
         rating = ratingSummaryOf(ratings),
+        reviews = reviews,
       )
     }
   }
@@ -246,11 +250,14 @@ class MyTasksViewModel(
   fun confirmCompletion(rating: Int, review: String) {
     val task = openTask.value ?: return
     if (!awaitsCustomerConfirmation(task) || rating !in 1..5) return
+    val words = review.trim().take(MAX_REVIEW_LENGTH).ifEmpty { null }
     viewModelScope.launch {
       taskRepository.updateTask(
         task.copy(
           rating = rating,
-          review = review.trim().take(MAX_REVIEW_LENGTH).ifEmpty { null },
+          review = words,
+          // The card this comes from says who will read it.
+          reviewShared = if (words != null) true else null,
           confirmedAt = System.currentTimeMillis(),
         )
       )

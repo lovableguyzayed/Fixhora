@@ -322,6 +322,11 @@ private fun ColumnScope.TakenJobActions(
                 style = MaterialTheme.typography.labelLarge
             )
         }
+        // Only what its author knew would be read.
+        task.review?.takeIf { task.reviewShared == true }?.let { review ->
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            CardNote("“$review”", bento)
+        }
         return
     }
     BentoActionRow {

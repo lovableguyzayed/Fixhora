@@ -41,7 +41,7 @@
     <string name="legal_privacy_s3_title">लोकेशन</string>
     <string name="legal_privacy_s3_body">आपकी अनुमति से ऐप आपकी लोकेशन पढ़ता है ताकि काम का पता भरा जा सके और काम मैप पर दिखें। इसके लिए यह आपके फ़ोन की पता खोज सेवा और OpenStreetMap के मैप का इस्तेमाल करता है।</string>
     <string name="legal_privacy_s4_title">कौन क्या देख सकता है</string>
-    <string name="legal_privacy_s4_body">इस फ़ोन पर ऐप इस्तेमाल करने वाला कोई भी व्यक्ति इस पर डाले गए काम देख सकता है। जब तक आप किसी एक हेल्पर को नहीं चुनते, हेल्परों को सिर्फ़ आपका इलाका दिखता है। पूरा पता, मकान नंबर, लैंडमार्क और फ़ोन नंबर सिर्फ़ उसी हेल्पर को दिखता है जिसे आप चुनते हैं। जब आप कोई काम करने को कहते हैं, तो उस ग्राहक को आपका नाम, आपका दाम, आपकी रेटिंग और आपने अपने बारे में जो लिखा है, वह दिखता है।</string>
+    <string name="legal_privacy_s4_body">इस फ़ोन पर ऐप इस्तेमाल करने वाला कोई भी व्यक्ति इस पर डाले गए काम देख सकता है। जब तक आप किसी एक हेल्पर को नहीं चुनते, हेल्परों को सिर्फ़ आपका इलाका दिखता है। पूरा पता, मकान नंबर, लैंडमार्क और फ़ोन नंबर सिर्फ़ उसी हेल्पर को दिखता है जिसे आप चुनते हैं। जब आप कोई काम करने को कहते हैं, तो उस ग्राहक को आपका नाम, आपका दाम, आपकी रेटिंग और आपने अपने बारे में जो लिखा है, वह दिखता है। जब आप किसी हेल्पर को रेटिंग देते हैं, तो दूसरों को आपके स्टार, आपकी लिखी बात और आपका पहला नाम दिखता है।</string>
     <string name="legal_privacy_s5_title">इंटरनेट का इस्तेमाल</string>
     <string name="legal_privacy_s5_body">ऐप सिर्फ़ GitHub पर अपडेट देखने, OpenStreetMap के मैप लोड करने और आपके फ़ोन पर पता खोजने के लिए इंटरनेट इस्तेमाल करता है।</string>
     <string name="legal_privacy_s6_title">आपके विकल्प</string>
@@ -612,7 +612,7 @@
     <string name="helper_no_ratings">नया, अभी कोई रेटिंग नहीं</string>
     <string name="cd_call_name">%1$s को कॉल करें</string>
     <string name="confirm_title">क्या काम पूरा हो गया?</string>
-    <string name="confirm_body">%1$s ने यह काम पूरा बताया है। अगर सच में पूरा है, तो पक्का करें और रेटिंग दें। इस फ़ोन पर ऐप चलाने वाले दूसरे लोग भी आपकी रेटिंग देखेंगे।</string>
+    <string name="confirm_body">%1$s ने यह काम पूरा बताया है। अगर सच में पूरा है, तो पक्का करें और रेटिंग दें। इस फ़ोन पर ऐप चलाने वाले दूसरे लोग आपके स्टार, आपकी लिखी बात और आपका पहला नाम देखेंगे।</string>
     <string name="confirm_stars_first">पहले स्टार चुनें</string>
     <string name="review_hint">कुछ और कहना है? (ज़रूरी नहीं)</string>
     <string name="action_not_done">अभी पूरा नहीं</string>
@@ -805,4 +805,10 @@
         <item quantity="one">%1$d काम का दाम दर्ज नहीं</item>
         <item quantity="other">%1$d कामों का दाम दर्ज नहीं</item>
     </plurals>
+
+    <!-- Reviews of a helper -->
+    <string name="reviews_title">रिव्यू</string>
+    <string name="reviews_see_all">सभी रिव्यू देखें (%1$d)</string>
+    <string name="reviews_note">ग्राहकों ने जो लिखा। कुछ ने सिर्फ़ स्टार दिए।</string>
+    <string name="review_author_unknown">एक ग्राहक</string>
 </resources>

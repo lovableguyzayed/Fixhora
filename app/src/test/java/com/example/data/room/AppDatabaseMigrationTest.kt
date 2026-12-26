@@ -546,4 +546,28 @@ class AppDatabaseMigrationTest {
       db.close()
     }
   }
+
+  @Test
+  fun `moving to v9 keeps old reviews and does not show them to others`() = runBlocking {
+    createPopulatedDatabase(version = 8)
+    SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+      db.execSQL("UPDATE tasks SET review = 'Came late', confirmedAt = 5, agreedPrice = 600 WHERE id = 4")
+    }
+
+    val db = openMigrated()
+    try {
+      val rated = db.taskDao().findById(4)!!
+      assertEquals("Came late", rated.review)
+      assertEquals(4, rated.rating)
+      assertEquals(600, rated.agreedPrice)
+      assertNull(rated.reviewShared)
+      assertEquals(listOf<Int?>(4), db.taskDao().observeRatingsFor("h1").first())
+      assertTrue(db.taskDao().observeReviewsFor("h1").first().isEmpty())
+
+      db.taskDao().updateTask(rated.copy(reviewShared = true))
+      assertEquals("Came late", db.taskDao().observeReviewsFor("h1").first().single().review)
+    } finally {
+      db.close()
+    }
+  }
 }

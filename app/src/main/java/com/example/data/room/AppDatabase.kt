@@ -42,7 +42,7 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun earningDao(): EarningDao
 
   companion object {
-    const val VERSION = 8
+    const val VERSION = 9
 
     const val DATABASE_NAME = "fixhora-database"
 
@@ -253,7 +253,18 @@ abstract class AppDatabase : RoomDatabase() {
         }
       }
 
+    /**
+     * v8 -> v9: whether a review may be shown to others. Empty on every review already written: the
+     * app had only said that the stars would be seen.
+     */
+    val MIGRATION_8_9 =
+      object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL("ALTER TABLE `tasks` ADD COLUMN `reviewShared` INTEGER")
+        }
+      }
+
     /** Every step from the first schema a phone may still have. A new one must be added here. */
-    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+    val MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
   }
 }

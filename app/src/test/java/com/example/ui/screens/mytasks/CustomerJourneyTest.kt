@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -450,5 +451,52 @@ class CustomerJourneyTest {
     scrollAndTap(text(R.string.paid_action, "₹800"))
     waitForText(text(R.string.paid_note))
     assertEquals(listOf(800), runBlocking { app.taskRepository.earningsOf(helperId).first() }.map { it.amount })
+  }
+
+  @Test
+  fun `what one customer writes about a helper is read by the next, and by the helper`() {
+    val helperId = signInAsHelper()
+    val customerId = runBlocking {
+      val id = (app.userRepository.register("Anita Rao", "9876500001", null, "password123") as AuthResult.Success).user.id
+      app.sessionManager.signIn(id)
+      id
+    }
+    val done = seedJob(TaskStatus.COMPLETED, helperId = helperId, ownerId = customerId)
+    tap(text(R.string.customer_tab_my_tasks))
+    tap("Fix the geyser")
+    // Said before anything is written.
+    waitForText(text(R.string.confirm_body, "Suresh Kumar"))
+    compose.onNodeWithContentDescription(text(R.string.cd_rate_stars, 4)).performScrollTo().performClick()
+    compose.onNode(hasSetTextAction() and hasText(text(R.string.review_hint))).performScrollTo().performTextInput("Came on time")
+    scrollAndTap(text(R.string.action_confirm_rate))
+    compose.waitUntil(15_000) { row(done).confirmedAt != null }
+    assertEquals(true, row(done).reviewShared)
+    compose.onNodeWithContentDescription(text(R.string.cd_back_to_my_tasks)).performClick()
+
+    // The next customer, a guest on this phone.
+    val open = seedJob(TaskStatus.SUBMITTED)
+    runBlocking {
+      app.taskRepository.offerToHelp(open, helperId, 600)
+      app.sessionManager.signOut()
+    }
+    waitForText(compose.activity.resources.getQuantityString(R.plurals.offers_ready, 1, 1))
+    tap("Fix the geyser")
+    waitForText("“Came on time”")
+    scrollAndTap(text(R.string.reviews_see_all, 1))
+    waitForText(text(R.string.reviews_title))
+    compose.onNodeWithText("“Came on time”").assertIsDisplayed()
+    compose.onNodeWithText("Anita", substring = true).assertExists()
+    compose.onAllNodesWithText("Rao", substring = true).assertCountEquals(0)
+    compose.onNodeWithContentDescription(text(R.string.cd_back)).performClick()
+    waitForText(text(R.string.action_choose_helper))
+
+    runBlocking {
+      app.taskRepository.deleteTask(open)
+      app.sessionManager.signIn(helperId)
+    }
+    side = Side.HELPER
+    tap(text(R.string.nav_tasks))
+    waitForText(text(R.string.worker_rated, 4))
+    compose.onNodeWithText("“Came on time”").assertExists()
   }
 }

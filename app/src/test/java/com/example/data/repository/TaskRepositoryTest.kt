@@ -9,6 +9,7 @@ import com.example.data.room.ChatMessageEntity
 import com.example.data.room.JobOfferEntity
 import com.example.data.room.TaskEntity
 import com.example.data.room.TaskStatus
+import com.example.data.room.UserEntity
 import com.example.data.room.declinedHelperIds
 import com.example.data.room.helperLeft
 import com.example.data.room.wasReplaced
@@ -667,5 +668,40 @@ class TaskRepositoryTest {
     repository.deleteTask(id)
 
     assertEquals(listOf(id to 500), paidTo("h1"))
+  }
+
+  // ---------------------------------------------------------------- reviews
+
+  @Test
+  fun `others read the reviews written for them, latest first, under a first name`() = runBlocking {
+    database
+      .userDao()
+      .insert(
+        UserEntity(
+          id = owner,
+          fullName = " Anita  Rao",
+          mobile = "9876500001",
+          email = null,
+          passwordHash = "hash",
+          passwordSalt = "salt",
+          preferredLanguage = "en",
+          createdAt = 1L,
+        )
+      )
+    val done =
+      draft("Leak").copy(status = TaskStatus.COMPLETED, acceptedByHelperId = "h1", rating = 4, reviewShared = true)
+    suspend fun add(task: TaskEntity) = database.taskDao().insertTask(task)
+    add(done.copy(review = "On time", confirmedAt = 10))
+    add(done.copy(ownerId = TaskEntity.GUEST_OWNER_ID, review = "Neat work", rating = 5, confirmedAt = 20))
+    add(done.copy(review = "From before", reviewShared = null, confirmedAt = 30))
+    add(done.copy(review = null, confirmedAt = 40))
+    add(done.copy(ownerId = "h1", review = "I am great", confirmedAt = 50))
+    add(done.copy(acceptedByHelperId = "h2", review = "Another helper", confirmedAt = 60))
+
+    val reviews = repository.reviewsFor("h1").first()
+
+    assertEquals(listOf("Neat work" to null, "On time" to "Anita"), reviews.map { it.text to it.firstName })
+    assertEquals(listOf(5, 4), reviews.map { it.rating })
+    assertEquals("the stars of all but their own count", 4, repository.ratingsFor("h1").first().size)
   }
 }

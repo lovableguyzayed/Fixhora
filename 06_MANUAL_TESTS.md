@@ -98,6 +98,10 @@ The section this app went longest without: seeing what you posted.
 | C2.19 | As C2.18 after a helper offered: change the day, then only the landmark | The day: told that offers go, and they do. The landmark: no question, the offer stays | |
 | C2.20 | Cancel a task that has a photo, tap **Post it again** and post; then delete the cancelled one | A new task appears and keeps its photo | |
 | C2.21 | Open a task whose helper has been chosen | No **Change this task** | |
+| C2.22 | Confirm a finished task with stars and a few words | The card says beforehand that others see the stars, the words and your first name | |
+| C2.23 | Let that helper offer on another customer's task and open it | The review with a first name only; **See all reviews** opens the page, Back leads to the task | |
+| C2.24 | As the helper, open the finished job | The words are under the stars | |
+| C2.25 | Update over an older version that has a written review in it | Nobody else sees that review; its stars still count | |
 
 ## D. Worker side
 

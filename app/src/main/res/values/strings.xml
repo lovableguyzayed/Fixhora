@@ -51,7 +51,7 @@
     <string name="legal_privacy_s3_title">Location</string>
     <string name="legal_privacy_s3_body">With your permission the app reads your location to fill in a task\'s address and to show jobs on the map. To do this it uses your phone\'s address lookup and OpenStreetMap\'s map tiles.</string>
     <string name="legal_privacy_s4_title">Who can see what</string>
-    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Helpers see only your area until you choose one of them. Your full address, house number, landmark and phone number are shown only to the helper you choose. When you offer to do a job, its customer sees your name, your price, your ratings and what you wrote about yourself.</string>
+    <string name="legal_privacy_s4_body">Anyone using the app on this phone can see the tasks posted on it. Helpers see only your area until you choose one of them. Your full address, house number, landmark and phone number are shown only to the helper you choose. When you offer to do a job, its customer sees your name, your price, your ratings and what you wrote about yourself. When you rate a helper, others see your stars, what you write and your first name.</string>
     <string name="legal_privacy_s5_title">Internet use</string>
     <string name="legal_privacy_s5_body">The app goes online only to check for updates on GitHub, to load OpenStreetMap map tiles, and for address search on your phone.</string>
     <string name="legal_privacy_s6_title">Your choices</string>
@@ -625,7 +625,7 @@
     <string name="helper_no_ratings">New, no ratings yet</string>
     <string name="cd_call_name">Call %1$s</string>
     <string name="confirm_title">Is the work done?</string>
-    <string name="confirm_body">%1$s marked this job as finished. If it is, confirm and rate the work. Other people using the app on this phone will see your rating.</string>
+    <string name="confirm_body">%1$s marked this job as finished. If it is, confirm and rate the work. Other people using the app on this phone will see your stars, what you write and your first name.</string>
     <string name="confirm_stars_first">Choose the stars first</string>
     <string name="review_hint">Anything to add? (optional)</string>
     <string name="action_not_done">Not done yet</string>
@@ -818,4 +818,10 @@
         <item quantity="one">%1$d job has no price recorded</item>
         <item quantity="other">%1$d jobs have no price recorded</item>
     </plurals>
+
+    <!-- Reviews of a helper -->
+    <string name="reviews_title">Reviews</string>
+    <string name="reviews_see_all">See all reviews (%1$d)</string>
+    <string name="reviews_note">What customers wrote. Some gave only stars.</string>
+    <string name="review_author_unknown">A customer</string>
 </resources>

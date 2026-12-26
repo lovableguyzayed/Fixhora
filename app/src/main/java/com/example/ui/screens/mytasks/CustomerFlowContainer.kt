@@ -15,10 +15,12 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
@@ -93,7 +95,19 @@ fun CustomerFlowContainer(
     return
   }
 
+  // Whose reviews are open, over the task they offered to do. Gone with the offer.
+  var reviewsOf by remember { mutableStateOf<String?>(null) }
+  val reviewed = offers.firstOrNull { it.helperId == reviewsOf }?.profile
+  LaunchedEffect(reviewed == null) { if (reviewed == null) reviewsOf = null }
+  // Keeps a half-written message while the reviews are read.
+  val taskScreens = rememberSaveableStateHolder()
+
   val task = openTask
+  if (tab == CustomerTab.MY_TASKS && task != null && reviewed != null) {
+    BackHandler { reviewsOf = null }
+    HelperReviewsScreen(helper = reviewed, onBack = { reviewsOf = null })
+    return
+  }
   if (tab == CustomerTab.MY_TASKS && task != null) {
     // Without this, system back skips the open task and leaves the customer flow entirely, losing
     // the conversation they were reading.
@@ -101,24 +115,27 @@ fun CustomerFlowContainer(
 
     // Full screen, no bottom bar: the conversation needs the height, and the tab strip would
     // compete with the input row for the bottom of the screen.
-    MyTaskDetailScreen(
-      task = task,
-      messages = messages,
-      onBack = viewModel::closeTask,
-      onSend = viewModel::sendMessage,
-      onCancelTask = viewModel::cancelOpenTask,
-      onDeleteTask = viewModel::deleteOpenTask,
-      helper = helper,
-      onConfirmCompletion = viewModel::confirmCompletion,
-      onReopenTask = viewModel::reopenTask,
-      onFindAnotherHelper = viewModel::findAnotherHelper,
-      offers = offers,
-      onChooseHelper = viewModel::chooseHelper,
-      onAnswerPrice = viewModel::answerPrice,
-      onReportHelper = { helperId -> reporting = viewModel.safetyTarget(helperId) },
-      onEditTask = { form = TaskFormPurpose.Edit(task.id) },
-      onPostAgain = { form = TaskFormPurpose.Again(task.id) },
-    )
+    taskScreens.SaveableStateProvider(task.id) {
+      MyTaskDetailScreen(
+        task = task,
+        messages = messages,
+        onBack = viewModel::closeTask,
+        onSend = viewModel::sendMessage,
+        onCancelTask = viewModel::cancelOpenTask,
+        onDeleteTask = viewModel::deleteOpenTask,
+        helper = helper,
+        onConfirmCompletion = viewModel::confirmCompletion,
+        onReopenTask = viewModel::reopenTask,
+        onFindAnotherHelper = viewModel::findAnotherHelper,
+        offers = offers,
+        onChooseHelper = viewModel::chooseHelper,
+        onAnswerPrice = viewModel::answerPrice,
+        onSeeReviews = { reviewsOf = it },
+        onReportHelper = { helperId -> reporting = viewModel.safetyTarget(helperId) },
+        onEditTask = { form = TaskFormPurpose.Edit(task.id) },
+        onPostAgain = { form = TaskFormPurpose.Again(task.id) },
+      )
+    }
     return
   }
 
